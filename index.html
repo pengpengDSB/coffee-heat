@@ -805,7 +805,7 @@
   function defaultMilk(p){ return (state.milkSel[p.id]) || (p.milkOptions[0]) || ""; }
   function nz(v){ if(v===0) return "0"; return v>0 ? r1(v).toFixed(1) : "—"; }
   function thumb(p){
-    if(p.image) return '<div class="thumb"><img src="'+esc(p.image)+'" alt=""></div>';
+    if(p.image) return '<div class="thumb"><img loading="lazy" decoding="async" src="'+esc(p.image)+'" alt=""></div>';
     return '<div class="thumb"><div class="ph">暂无图片</div></div>';
   }
   /* 有没有「真能换」的牛奶：开关开着但选项为空/选项全失效，都算没有 */
@@ -926,7 +926,7 @@
     }).map(function(x){
       var k=productKcal(x.p,defaultMilk(x.p)).total;
       return '<button class="pcard" data-sel="'+x.p.id+'">'+
-        '<div class="pth">'+(x.p.image?'<img src="'+esc(x.p.image)+'" alt="">':'')+'</div>'+
+        '<div class="pth">'+(x.p.image?'<img loading="lazy" decoding="async" src="'+esc(x.p.image)+'" alt="">':'')+'</div>'+
         '<div class="ptag">'+esc(x.tag)+'</div>'+
         '<div class="pn">'+esc(x.p.name)+'</div>'+
         '<div class="pk"><b>'+r1(k).toFixed(1)+'</b> 大卡</div>'+
@@ -1031,7 +1031,7 @@
       '<div class="mrows">' + (list.length?list.map(function(p){
         var c=productKcal(p,defaultMilk(p));
         return '<div class="mrow" data-p="'+p.id+'">' +
-          (p.image?'<div class="th"><img src="'+esc(p.image)+'" alt=""></div>':'<div class="th"></div>') +
+          (p.image?'<div class="th"><img loading="lazy" decoding="async" src="'+esc(p.image)+'" alt=""></div>':'<div class="th"></div>') +
           '<div class="in"><div class="n">'+esc(p.name)+'</div><div class="s">'+esc(subline(p))+'</div>' +
             '<div class="k"><b>'+nz(c.total)+'</b> 大卡 · '+esc(tier(c.total,p.big))+'</div></div>' +
           '<div class="pr">'+(p.price!=null&&p.price!==""?"¥"+p.price:'<span style="color:#B5B3AA">—</span>')+
@@ -1123,7 +1123,7 @@
     var sheet=document.getElementById("qsheet");
     sheet.innerHTML=
       '<div class="qtop">'+
-        '<div class="qt">'+(p.image?'<img src="'+esc(p.image)+'" alt="">':'<span>'+esc((p.name||'·').charAt(0))+'</span>')+'</div>'+
+        '<div class="qt">'+(p.image?'<img loading="lazy" decoding="async" src="'+esc(p.image)+'" alt="">':'<span>'+esc((p.name||'·').charAt(0))+'</span>')+'</div>'+
         '<div class="qmeta"><b>'+esc(p.name)+'</b>'+
           '<div class="kk">'+nz(c.total)+' 大卡 · '+esc(tier(c.total,p.big))+'</div>'+
           '<div class="qs">'+esc([p.big,p.size||"",(p.items||[]).length+' 项配料'].filter(Boolean).join(' · '))+'</div>'+
