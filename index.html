@@ -383,6 +383,7 @@
   .step.on i{background:var(--ink)}
   .step.on b{color:var(--ink)}
   .step.now i{background:var(--brown);width:9px;height:9px;margin-bottom:7px}
+  .waitline{margin-top:14px;background:var(--line-2);padding:11px 13px;font-size:10.5px;color:var(--ink);letter-spacing:.03em;line-height:1.7}
 
   .morder{display:block;width:100%;background:none;border:none;border-bottom:1px solid var(--line-2);
     font:inherit;text-align:left;padding:14px 0;cursor:pointer}
@@ -1637,6 +1638,7 @@
         '<div class="ordhead"><div class="l">取餐号 · ORDER</div>'+
           '<div class="ordno">'+esc(o.order_no||"—")+'<small>'+(o.total?"¥"+money(o.total):"")+'</small></div></div>'+
         '<div class="steps">'+stepHtml+'</div>'+
+        '<div class="waitline" id="waitline">正在查排队情况…</div>'+
         '<div class="blk"><div class="lb"><b>本单清单</b><span>整单 '+(o.total_kcal||0)+' 大卡</span></div>'+items+
           (o.note?'<div class="specnote">备注：'+esc(o.note)+'</div>':"")+'</div>'+
         '<div class="foot" style="margin:22px 0 0">到店自取，柜台叫号。状态每 6 秒自动刷新，也可以去「订单」页查看全部。</div>'+
@@ -1649,7 +1651,28 @@
     document.getElementById("ordback").addEventListener("click",function(){ state.viewOrder=null; state.tab="menu"; render(); });
     document.getElementById("ordme").addEventListener("click",function(){ state.viewOrder=null; state.tab="orders"; render(); loadOrders().then(function(){ if(state.tab==="orders"&&!state.viewOrder) render(); }); });
 
+    refreshQueue(o.order_no);
     if(supaReady() && o.status!=="已取餐") pollOrder(o.order_no);
+  }
+
+  /* 前面还有几单、出品台在做几杯、预计等多久 —— 服务端 t_queue_ahead 给出，缺函数时静默降级 */
+  var queueSeq=0;
+  async function refreshQueue(no){
+    var el=document.getElementById("waitline"); if(!el) return;
+    if(!supaReady()){ el.textContent="本机预览模式，看不到云端排队情况"; return; }
+    var mine=++queueSeq;
+    try{
+      var r=await sb.rpc("t_queue_ahead",{p_tenant:TENANT,p_order_no:no});
+      if(mine!==queueSeq) return;
+      if(r.error){ el.textContent="排队情况暂时查不到"; return; }
+      var d=Array.isArray(r.data)?r.data[0]:r.data;
+      if(!d || d.ok===false){ el.textContent="排队情况暂时查不到"; return; }
+      var t;
+      if(d.done){ t="已出杯 · 请到柜台取餐"; }
+      else if(d.status==="制作中"){ t="出品台正在做你这单 · 预计约 "+d.wait_min+" 分钟"; }
+      else { t="前面还有 "+d.ahead+" 单待做"+(d.making>0?"，出品台 "+d.making+" 杯在做":"")+" · 预计约 "+d.wait_min+" 分钟"; }
+      el.textContent=t;
+    }catch(e){ el.textContent="排队情况暂时查不到"; }
   }
 
   async function pollOrder(no){
@@ -1660,12 +1683,14 @@
       var st=(r.data && r.data.status) || (Array.isArray(r.data)&&r.data[0]&&r.data[0].status) || "";
       if(!r.error && st){
         if(st!==state.viewOrder.status){ state.viewOrder.status=st; render(); }
+        else { refreshQueue(no); }
         return;
       }
       var q=await sb.from("orders").select("status").eq("tenant_id",TENANT).eq("order_no",no).limit(1);
       if(!q.error && q.data && q.data[0] && q.data[0].status && q.data[0].status!==state.viewOrder.status){
         state.viewOrder.status=q.data[0].status; render();
       }
+      refreshQueue(no);
     }catch(e){}
   }
 
