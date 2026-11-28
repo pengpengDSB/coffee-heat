@@ -958,9 +958,14 @@
 
   // 预取全部商品大图：空闲时逐张下载，拖动刻度尺时命中缓存，换图即时
   function warmImages(){
-    var urls=db.products.map(function(p){ return p.image; }).filter(Boolean);
     var cur=byId(db.products,state.selId);
-    var queue=urls.filter(function(u){ return !(cur && u===cur.image); });
+    if(!cur) return;
+    var ck=productKcal(cur,defaultMilk(cur)).total;
+    // 按热量距离由近到远排队：拖动时最可能换到的那几杯先到
+    var queue=db.products.filter(function(p){ return p.image && p.id!==cur.id; })
+      .map(function(p){ return {u:p.image,d:Math.abs(productKcal(p,defaultMilk(p)).total-ck)}; })
+      .sort(function(a,b){ return a.d-b.d; })
+      .map(function(x){ return x.u; });
     var i=0;
     function next(){
       if(i>=queue.length) return;
