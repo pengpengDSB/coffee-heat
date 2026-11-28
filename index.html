@@ -1675,23 +1675,30 @@
     }catch(e){ el.textContent="排队情况暂时查不到"; }
   }
 
-  async function pollOrder(no){
-    await new Promise(function(r){ setTimeout(r,6000); });
-    if(!state.viewOrder || state.viewOrder.order_no!==no) return;
-    try{
-      var r=await sb.rpc('t_get_order',{p_tenant:TENANT, p_order_no:no, p_visitor:visitorId()});
-      var st=(r.data && r.data.status) || (Array.isArray(r.data)&&r.data[0]&&r.data[0].status) || "";
-      if(!r.error && st){
-        if(st!==state.viewOrder.status){ state.viewOrder.status=st; render(); }
-        else { refreshQueue(no); }
-        return;
-      }
-      var q=await sb.from("orders").select("status").eq("tenant_id",TENANT).eq("order_no",no).limit(1);
-      if(!q.error && q.data && q.data[0] && q.data[0].status && q.data[0].status!==state.viewOrder.status){
-        state.viewOrder.status=q.data[0].status; render();
-      }
-      refreshQueue(no);
-    }catch(e){}
+  /* 状态轮询：自己接力，不靠 render 重新触发。
+     老版只在「状态变了」时才 render -> 才重新 poll，状态一直不变时第一次查完就不再刷了。
+     token 保证同一时刻只有一条链在跑（render 会开新链，旧链自动失效）。 */
+  var pollToken=0, pollTimer=null;
+  function pollOrder(no){
+    if(pollTimer){ clearTimeout(pollTimer); pollTimer=null; }
+    var token=++pollToken;
+    (function tick(){
+      pollTimer=setTimeout(async function(){
+        if(token!==pollToken) return;
+        if(!state.viewOrder || state.viewOrder.order_no!==no) return;
+        if(state.viewOrder.status==="已取餐") return;
+        try{
+          var r=await sb.rpc('t_get_order',{p_tenant:TENANT, p_order_no:no, p_visitor:visitorId()});
+          var st=(r.data && r.data.status) || (Array.isArray(r.data)&&r.data[0]&&r.data[0].status) || "";
+          if(!r.error && st && st!==state.viewOrder.status){
+            state.viewOrder.status=st; render(); return;
+          }
+        }catch(e){}
+        if(token!==pollToken) return;
+        refreshQueue(no);
+        tick();
+      }, 6000);
+    })();
   }
 
   var app=document.getElementById("app");
