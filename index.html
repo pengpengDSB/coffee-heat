@@ -528,7 +528,7 @@
   <nav class="tabbar" id="tabbar"></nav>
 </div>
 
-<script src="supabase.min.js"></script>
+<script src="https://fastly.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script>
 (function(){
   "use strict";
@@ -904,7 +904,7 @@
 
   function heroFor(p){
     var c=productKcal(p,defaultMilk(p));
-    var img=p.image?'<img id="himg" src="'+esc(p.image)+'" alt="">':"";
+    var img=p.image?'<img id="himg" src="'+esc(p.image)+'" alt="" decoding="async">':"";
     return '<div class="hero"><div class="hmedia">'+img+'<div class="hscrim"></div></div>'+
       '<div class="hbrand"><span>'+esc(siteName())+'</span><span>NANJING · 2026</span></div>'+
       '<div class="hmeta"><div class="hname" id="hname">'+esc(p.name)+'</div>'+
@@ -953,6 +953,25 @@
       '<div class="foot">热量由配料逐项累加，1 大卡 = 4.184 千焦。<br>刻度按 0–'+mx+' 等比，实心段是最密的 '+denseRun().n+' 款。</div>';
 
     bindHome();
+    warmImages();
+  }
+
+  // 预取全部商品大图：空闲时逐张下载，拖动刻度尺时命中缓存，换图即时
+  function warmImages(){
+    var urls=db.products.map(function(p){ return p.image; }).filter(Boolean);
+    var cur=byId(db.products,state.selId);
+    var queue=urls.filter(function(u){ return !(cur && u===cur.image); });
+    var i=0;
+    function next(){
+      if(i>=queue.length) return;
+      var u=queue[i++];
+      var im=new Image(); im.decoding="async";
+      im.onload=im.onerror=function(){ setTimeout(next,50); };
+      im.src=u;
+    }
+    function kick(){ next(); next(); }
+    if(window.requestIdleCallback){ requestIdleCallback(kick,{timeout:1200}); }
+    else setTimeout(kick,300);
   }
 
   function rankOf(id){
@@ -1006,7 +1025,13 @@
       if(t && !drag) updateSel(t.dataset.sel);
     });
     ruler.addEventListener("pointerdown",function(e){ drag=true; ruler.setPointerCapture(e.pointerId); at(e); });
-    ruler.addEventListener("pointermove",function(e){ if(drag) at(e); });
+    var pmRaf=0, pmEv=null;
+    ruler.addEventListener("pointermove",function(e){
+      if(!drag) return;
+      pmEv=e;
+      if(pmRaf) return;
+      pmRaf=requestAnimationFrame(function(){ pmRaf=0; var ev=pmEv; if(ev) at(ev); });
+    });
     ruler.addEventListener("pointerup",function(){ setTimeout(function(){ drag=false; },0); });
     ruler.addEventListener("pointercancel",function(){ drag=false; });
   }
