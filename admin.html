@@ -6006,7 +6006,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         '<div class="prod-top"><span class="prod-name" style="font-size:19px">'+esc(p.name)+'<span class="prod-cat">'+esc(p.big)+(p.size?' · '+esc(p.size):"")+'</span></span>' +
         '<span>'+(p.price!=null&&p.price!==""?'<span class="price" style="margin-right:8px">¥'+p.price+'</span>':"")+'<span class="tag '+t.cls+'">'+t.label+'</span></span></div>' +
         '<div class="split-list">'+rows+'</div>' +
-        '<div class="total-bar"><span>整杯合计</span><span class="big">'+r1(c.total)+' <small>大卡</small></span></div>' +
+        '<div class="total-bar"><span>整杯合计</span><span class="big">≈'+r1(c.total)+' <small>大卡</small></span></div>' +
       '</div></div>';
 
     document.getElementById("backBtn").addEventListener("click",function(){state.selProduct=null;render();});
