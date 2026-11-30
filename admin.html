@@ -3338,7 +3338,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     var dq=function(g){ return ((g.nick||"")+" "+(g.phone||"")+" "+(g.vid||"")).toLowerCase(); };
 
     var kpis='<div class="cm-kpis">'+
-      '<div class="cmk"><div class="k">顾客 · 去重人数</div><div class="v">'+n+'<small>位</small></div><div class="m">'+n+' 人共 '+(adminOrders||[]).length+' 单（不含作废）</div></div>'+
+      '<div class="cmk"><div class="k">顾客 · 去重人数</div><div class="v">'+n+'<small>位</small></div><div class="m">累计 '+(adminOrders||[]).length+' 单 · 不含作废</div></div>'+
       '<div class="cmk"><div class="k">回头客 · 来过 2 次以上</div><div class="v">'+back+'<small>位</small></div><div class="m">'+(back? '其中最多的一人来过 '+Math.max.apply(null,all.map(function(g){return g.orders;}))+' 次' : '还没有回头客')+'</div></div>'+
       '<div class="cmk"><div class="k">回头率</div><div class="v">'+rate+'<small>%</small></div><div class="m">回头看客 / 全部顾客</div></div>'+
       '<div class="cmk"><div class="k">人均消费</div><div class="v">¥'+r2(avg)+'</div><div class="m">累计 ¥'+r2(totalSpent)+'</div></div>'+
