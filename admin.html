@@ -1984,6 +1984,62 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     return { total:total, complete:complete, any:any };
   }
 
+  /* ---------- 今日对账导出（CSV，Excel 可直接打开） ---------- */
+  function csvCell(v){
+    var t=(v===null||v===undefined)?"":String(v);
+    if(/[",\n\r]/.test(t)) t='"'+t.replace(/"/g,'""')+'"';
+    return t;
+  }
+  function exportTodayCsv(){
+    var d=new Date();
+    var prefix="A"+String(d.getMonth()+1).padStart(2,"0")+String(d.getDate()).padStart(2,"0")+"-";
+    var list=(adminOrders||[]).filter(function(o){ return String(o.order_no||"").indexOf(prefix)===0; })
+      .sort(function(a,b){ return String(a.created_at||"").localeCompare(String(b.created_at||"")); });
+    if(!list.length){ toast("今天还没有订单，导不了"); return; }
+    var rows=[["取餐号","下单时间","状态","顾客","品项","金额","原料成本","毛利","热量(大卡)","备注"]];
+    var n=0, amount=0, cost=0, profitKnown=0, cntKnown=0, kcal=0, voidCnt=0, noPrice=0;
+    list.forEach(function(o){
+      var st=o.status||"待制作", isVoid=(st==="作废");
+      var sc=costOfOrder(o);
+      var items=(o.items||[]).map(function(x){
+        var bits=[x.milk?milkName(x.milk):"",x.sugar||"",x.ice||""].filter(Boolean).join("/");
+        return x.name+"×"+(x.qty||1)+(bits?"("+bits+")":"");
+      }).join("；");
+      var money=+o.total||0;
+      var cst=sc.any?sc.total:null;
+      if(sc.any && !sc.complete) noPrice++;
+      rows.push([
+        o.order_no,
+        String(o.created_at||"").replace("T"," ").slice(0,19),
+        st,
+        (o.buyer_nick||"")+(o.buyer_phone?(" "+String(o.buyer_phone).replace(/(\d{3})\d{4}(\d{4})/,"$1****$2")):""),
+        items,
+        money.toFixed(2),
+        cst!=null?cst.toFixed(2):"",
+        cst!=null?(money-cst).toFixed(2):"",
+        (o.total_kcal!=null?String(o.total_kcal):""),
+        o.note||""
+      ]);
+      if(isVoid){ voidCnt++; return; }
+      n++; amount+=money; kcal+=(+o.total_kcal||0);
+      if(cst!=null){ cost+=cst; profitKnown+=(money-cst); cntKnown++; }
+    });
+    rows.push([]);
+    rows.push(["合计（不含作废）","","",n+" 单","",amount.toFixed(2),cost.toFixed(2),profitKnown.toFixed(2),kcal.toFixed(1),
+      cntKnown<n?("毛利只含原料已定价的 "+cntKnown+" 单"):""]);
+    if(voidCnt) rows.push(["其中作废","","",voidCnt+" 单（不计入合计）","","","","","",""]);
+    if(noPrice) rows.push(["注意","","","","","","","","",noPrice+" 单含未定价配料，原料成本偏低"]);
+    var csv="\ufeff"+rows.map(function(r){ return r.map(csvCell).join(","); }).join("\r\n");
+    var blob=new Blob([csv],{type:"text/csv;charset=utf-8"});
+    var a=document.createElement("a");
+    a.href=URL.createObjectURL(blob);
+    a.download=(typeof shopFile==="function"?shopFile():"杯记")+"对账_"+d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")+".csv";
+    document.body.appendChild(a); a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); if(a.parentNode) a.parentNode.removeChild(a); },1500);
+    toast("已导出今日对账 CSV");
+  }
+
+
   /* ---------- 内联线稿图标（纯代码兜底，无外部素材） ---------- */
   var IC = {
     cup:'<path d="M5 9h11v4.5A4.5 4.5 0 0 1 11.5 18h-2A4.5 4.5 0 0 1 5 13.5V9z"/><path d="M16 10h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M4 20h12"/><path d="M8 5.5c0-1 .8-1 .8-2M11 5.5c0-1 .8-1 .8-2"/>',
@@ -2905,6 +2961,103 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     ordLoaded=true;
   }
 
+  /* ---------- 新单提醒：全局轮询 + 响铃 + 标题闪 + 桌面通知 ---------- */
+  var orderWatchTimer=null, seenLive=null, audioCtx=null, titleFlash=null, titleBase=document.title, remindArmed=false;
+
+  function unlockAudio(){
+    try{
+      if(!audioCtx){
+        var AC=window.AudioContext||window.webkitAudioContext;
+        if(AC) audioCtx=new AC();
+      }
+      if(audioCtx && audioCtx.state==="suspended") audioCtx.resume();
+    }catch(e){}
+  }
+
+  function ding(){
+    if(!audioCtx) return false;
+    try{
+      if(audioCtx.state==="suspended") audioCtx.resume();
+      var t0=audioCtx.currentTime;
+      [880,1046.5].forEach(function(f,i){
+        var o=audioCtx.createOscillator(), g=audioCtx.createGain();
+        var t=t0+i*0.16;
+        o.type="sine"; o.frequency.value=f;
+        g.gain.setValueAtTime(0.0001,t);
+        g.gain.exponentialRampToValueAtTime(0.22,t+0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001,t+0.15);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(t); o.stop(t+0.17);
+      });
+      return true;
+    }catch(e){ return false; }
+  }
+
+  function flashTitle(msg){
+    if(titleFlash) return;
+    titleBase=document.title;
+    var on=false;
+    titleFlash=setInterval(function(){ on=!on; try{ document.title=on?msg:titleBase; }catch(e){} },1200);
+  }
+  function stopFlash(){
+    if(!titleFlash) return;
+    clearInterval(titleFlash); titleFlash=null;
+    try{ document.title=titleBase; }catch(e){}
+  }
+  document.addEventListener("visibilitychange",function(){ if(!document.hidden) stopFlash(); });
+  window.addEventListener("focus",stopFlash);
+
+  function alertNew(nos){
+    var no=nos[0];
+    ding();
+    flashTitle("🔔 新单 "+no+(nos.length>1?(" 等 "+nos.length+" 单"):""));
+    try{
+      if(window.Notification && Notification.permission==="granted"){
+        new Notification("杯记 · 有新订单",{body:"取餐号 "+no+(nos.length>1?("，还有 "+(nos.length-1)+" 单"):"")+"，点开后台处理",tag:"cup-new-order"});
+      }
+    }catch(e){}
+  }
+
+  function armReminder(){
+    unlockAudio();
+    remindArmed=true;
+    ding();
+    try{
+      if(window.Notification && Notification.permission==="default"){
+        Notification.requestPermission().then(function(){ if(state.view==="admin"&&state.tab==="orders") renderOrders(); });
+        return;
+      }
+    }catch(e){}
+    if(state.view==="admin"&&state.tab==="orders") renderOrders();
+  }
+
+  function checkNewOrders(){
+    if(ordMock) return;
+    if(!adminPass() || !supaReady()) return;
+    loadAdminOrders().then(function(){
+      var live=(adminOrders||[]).filter(function(o){ return o.status==="待制作"; });
+      var nos=live.map(function(o){ return o.order_no; });
+      if(seenLive){
+        var fresh=nos.filter(function(x){ return seenLive.indexOf(x)<0; });
+        if(fresh.length) alertNew(fresh);
+      }
+      seenLive=nos;
+      if(state.view==="admin" && state.tab==="orders") renderOrders();
+    }).catch(function(){});
+  }
+
+  function startOrderWatch(){
+    if(orderWatchTimer) return;
+    checkNewOrders();
+    orderWatchTimer=setInterval(checkNewOrders,8000);
+  }
+
+  /* 任何一次点击或按键都先解锁音频，保证来单时能响 */
+  (function(){
+    document.addEventListener("pointerdown",function(){ unlockAudio(); },{once:true,passive:true});
+    document.addEventListener("keydown",function(){ unlockAudio(); },{once:true});
+  })();
+
   function stCls(st){ return st==="待制作"?"wait": st==="制作中"?"make": st==="已取餐"?"done":"void"; }
   function hm(iso){
     if(!iso) return "";
@@ -3005,7 +3158,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     var revenue=list.filter(function(o){ return o.status!=="作废"; }).reduce(function(a,x){ return a+(+x.total||0); },0);
 
     var head=(ordMock?'<div class="mockbar">示例数据 · 仅用于预览版式，接入云端后自动显示真实订单</div>':'')+'<div class="ordbar"><div class="cnt"><b>'+waiting+'</b>单待制作 · <b>'+making+'</b>单制作中</div>'+
-      '<div class="cnt">今日 '+list.length+' 单 · 合计 ¥'+r2(revenue)+'　10 秒自动刷新</div></div>';
+      '<div class="cnt">今日 '+list.length+' 单 · 合计 ¥'+r2(revenue)+'　自动刷新</div>'+
+      '<div class="cnt" style="margin-left:auto"><button class="btn sm ghost" id="armRemind">'+(remindArmed?'提醒已开启':'开启新单提醒')+'</button> <button class="btn sm ghost" id="exportCsv">导出对账 CSV</button></div></div>';
 
     var rows=list.map(function(o){
       var items=(o.items||[]).map(function(x){
@@ -3042,6 +3196,10 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         (list.length? '<div class="ordlist">'+rows+'</div>' : '<div class="empty">今天还没有订单。顾客端下单后会实时出现在这里。</div>')) +
       '<div class="note"><b>说明</b>　状态由商家手动推进：待制作 → 制作中 → 已取餐。顾客端每 6 秒自动刷新状态。<br>本 Demo 不接在线支付，到店付款；「作废」用于处理下了不来的单。</div>';
 
+    var ar=body.querySelector("#armRemind");
+    if(ar) ar.addEventListener("click",function(){ armReminder(); });
+    var ex=body.querySelector("#exportCsv");
+    if(ex) ex.addEventListener("click",function(){ if(ordMock){ alert("示例数据，导出来的不是真账。"); return; } exportTodayCsv(); });
     var mb=body.querySelector("#mockOrd");
     if(mb) mb.addEventListener("click",function(){ ordMock=true; adminOrders=mockOrders(); ordErr=""; renderOrders(); });
     var cb=body.querySelector("#copySql");
@@ -3066,11 +3224,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       });
     });
 
-    if(ordTimer) clearInterval(ordTimer);
-    ordTimer=setInterval(function(){
-      if(ordMock) return;
-      if(state.view==="admin" && state.tab==="orders"){ loadAdminOrders().then(function(){ if(state.tab==="orders") renderOrders(); }); }
-    },10000);
+    startOrderWatch();   /* 新单提醒：全局 8 秒轮询，取代原先只在本页生效的 10 秒定时器 */
   }
 
   async function setOrderStatus(no,st){

@@ -693,8 +693,8 @@
       if(!m){
         m=document.createElement("div"); m.id="lgMask"; m.className="lgmask";
         m.innerHTML='<div class="lgcard">'+
-          '<h2>留个身份，订单跑不丢</h2>'+
-          '<p>手机号只用于柜台叫号和找回订单，不发短信、不验真。<br>不想留也可以跳过，本机照样能查单。</p>'+
+          '<h2>留个身份，柜台好叫号</h2>'+
+          '<p>手机号只用于柜台叫号和后台统计，不发短信、不验真。<br>不想留也可以跳过，本机照样能查单；换设备或清缓存后，这台设备上的历史订单不会跟过去。</p>'+
           '<div class="lgf"><label>手机号</label><input id="lgPhone" type="tel" inputmode="numeric" maxlength="11" placeholder="11 位手机号"></div>'+
           '<div class="lgf"><label>称呼（可选）</label><input id="lgNick" maxlength="20" placeholder="例：小岳"></div>'+
           '<div class="lgerr" id="lgErr"></div>'+
@@ -1382,7 +1382,7 @@
     var me=buyer();
     var whoBlock = me
       ? '<button class="merow" data-me="who"><div class="t"><b>'+esc(maskPhone(me.phone))+(me.nick?(' · '+esc(me.nick)):'')+'</b><span>已绑定本机 · 点击修改手机号或称呼</span></div><div class="go">'+IC.go+'</div></button>'
-      : '<button class="merow" data-me="who"><div class="t"><b>完善身份（可选）</b><span>留个手机号，柜台叫号更顺，换手机也能找回订单</span></div><div class="go">'+IC.go+'</div></button>';
+      : '<button class="merow" data-me="who"><div class="t"><b>完善身份（可选）</b><span>留个手机号，柜台叫号更顺，后台也能按号码统计</span></div><div class="go">'+IC.go+'</div></button>';
     var ordBlock = '<button class="merow" data-go="orders"><div class="t"><b>我的订单</b><span>'+
         ((state.orders&&state.orders.length) ? ('共 '+state.orders.length+' 单' + (liveCount?(' · '+liveCount+' 单进行中'):'')) : '还没有下过单' )+
         '</span></div><div class="go">'+IC.go+'</div></button>';
