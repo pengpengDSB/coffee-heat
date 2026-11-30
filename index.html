@@ -1653,7 +1653,7 @@
     if(supaReady() && o.status!=="已取餐") pollOrder(o.order_no);
   }
 
-  /* 前面还有几单、出品台在做几杯、预计等多久 —— 服务端 t_queue_ahead 给出，缺函数时静默降级 */
+  /* 前面还有几单、出品台在做几杯 —— 服务端 t_queue_ahead 给出，缺函数时静默降级 */
   var queueSeq=0;
   async function refreshQueue(no){
     var el=document.getElementById("waitline"); if(!el) return;
@@ -1667,8 +1667,8 @@
       if(!d || d.ok===false){ el.textContent="排队情况暂时查不到"; return; }
       var t;
       if(d.done){ t="已出杯 · 请到柜台取餐"; }
-      else if(d.status==="制作中"){ t="出品台正在做你这单 · 预计约 "+d.wait_min+" 分钟"; }
-      else { t="前面还有 "+d.ahead+" 单待做"+(d.making>0?"，出品台 "+d.making+" 杯在做":"")+" · 预计约 "+d.wait_min+" 分钟"; }
+      else if(d.status==="制作中"){ t="出品台正在做你这单"; }
+      else { t="前面还有 "+d.ahead+" 单待做"+(d.making>0?"，出品台 "+d.making+" 杯在做":""); }
       el.textContent=t;
     }catch(e){ el.textContent="排队情况暂时查不到"; }
   }
