@@ -1400,7 +1400,7 @@
           whoBlock +
           '<button class="merow" data-me="about"><div class="t"><b>热量怎么算</b><span>单位热量 × 用量，逐项相加</span></div><div class="go">'+IC.go+'</div></button>' +
           '<button class="merow" data-me="legend"><div class="t"><b>热量档位</b><span>低于 100 / 100–250 / 高于 250</span></div><div class="go">'+IC.go+'</div></button>' +
-          '<button class="merow" data-me="milk"><div class="t"><b>牛奶可换</b><span>风味拿铁 / 轻因拿铁可换，美式家族 / 气泡特调固定</span></div><div class="go">'+IC.go+'</div></button>' +
+          '<button class="merow" data-me="milk"><div class="t"><b>本店牛奶</b><span>固定配方，不同饮品搭配不同牛奶</span></div><div class="go">'+IC.go+'</div></button>' +
           ordBlock +
         '</div>' +
         '<div class="foot" style="margin:30px 0 0">数据来自本店配料库与饮品配方，由商家后台统一维护。<br>下单到店自取，本 Demo 不含在线支付。</div>' +
@@ -1425,7 +1425,7 @@
 
   function renderMeSub(){
     var t={
-      about:{t:"热量怎么算",b:["每一项配料都有单位热量，按每 1g 或 1ml 的大卡值记录。","饮品热量 = Σ（单位热量 × 该配料用量）。","换牛奶只替换牛奶位，其余配料保持不变。"],
+      about:{t:"热量怎么算",b:["每一项配料都有单位热量，按每 1g 或 1ml 的大卡值记录。","饮品热量 = Σ（单位热量 × 该配料用量）。","配方固定，配料与用量以店内标注为准。"],
         rows:[["拿铁 · 全脂奶 280ml","222.0"],["拿铁 · 燕麦奶 280ml","186.4"],["拿铁 · 去糖浆","190.0"]]},
       legend:{t:"热量档位",b:["低于 100 大卡为低卡，100–250 为中卡，高于 250 为高卡，四类统一。","以每日 2000 大卡为参照：100 大卡约 5%，250 大卡约 12.5%（一份主食量级）。","饮料行业没有官方整杯分级，此口径按每杯占日需能量的比例划分；如按每 100ml 的「低能量」声称阈值（≤80 千焦 ≈19 大卡），大杯全奶拿铁都会是高卡。"],
         rows:(function(){
@@ -1433,7 +1433,7 @@
             return p?[p.name+" · 中杯", nz(productKcal(p,defaultMilk(p)).total)]:null; };
           return [pick("冰美式"),pick("澳白"),pick("桂花拿铁")].filter(Boolean);
         })()},
-      milk:{t:"牛奶可换",b:["风味拿铁 / 轻因拿铁支持换奶，热量随牛奶类型自动重算；美式家族与气泡特调不提供换奶。","牛奶位按每 1ml 的单位热量换算，具体数值以配料库为准。"],
+      milk:{t:"本店牛奶",b:["每款饮品搭配固定牛奶，对外统一展示通用名与用量。","牛奶品牌与每 1ml 单位热量以店内配料库为准。"],
         rows:[["威士特全脂牛奶","62 / 100ml"],["优诺牛奶","待填"],["悦鲜活牛奶","待填"]]}
     }[state.mePage] || {t:"",b:[],rows:[]};
     app.innerHTML =
