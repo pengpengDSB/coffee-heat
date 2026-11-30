@@ -776,11 +776,12 @@
   }
 
   function rowToIng(r){ return { id:r.lid, name:r.name, category:r.category, unit:r.unit,
-    base:Number(r.base)||100, kJ:Number(r.kJ)||0, note:r.note||"", image:r.image||"" }; }
+    base:Number(r.base)||100, kJ:Number(r.kJ)||0, note:r.note||"", image:r.image||"",
+    brand:r.brand||"", milk_sub:r.milk_sub||"", active:r.active!==false }; }
   function rowToProduct(r){ return { id:r.lid, name:r.name, big:r.big, milkSwitch:!!r.milk_switch,
     milkOptions:Array.isArray(r.milk_options)?r.milk_options:[],
     items:Array.isArray(r.items)?r.items:[], desc:r.desc||"",
-    price:(r.price==null||r.price==="")?"":Number(r.price), size:r.size||"", image:r.image||"" }; }
+    price:(r.price==null||r.price==="")?"":Number(r.price), size:r.size||"", image:r.image||"", active:r.active!==false }; }
 
   function isLocalEnv(){ var h=location.hostname||""; return location.protocol==="file:"||h==="localhost"||h==="127.0.0.1"||h==="::1"||h==="[::1]"; }
   function supaReady(){ return !!SUPA_CONFIG.url && !!SUPA_CONFIG.anonKey && typeof supabase!=="undefined" && !isLocalEnv(); }
@@ -803,18 +804,15 @@
     });
     return { total:total, rows:rows };
   }
-  function defaultMilk(p){ return (state.milkSel[p.id]) || (p.milkOptions[0]) || ""; }
+  /* 固定配方配比：不再支持顾客换奶，牛奶一律用配方里的固定款 */
+  function defaultMilk(p){ return ""; }
   function nz(v){ if(v===0) return "0"; return v>0 ? r1(v).toFixed(1) : "—"; }
   function thumb(p){
     if(p.image) return '<div class="thumb"><img loading="lazy" decoding="async" src="'+esc(p.image)+'" alt=""></div>';
     return '<div class="thumb"><div class="ph">暂无图片</div></div>';
   }
-  /* 有没有「真能换」的牛奶：开关开着但选项为空/选项全失效，都算没有 */
-  function milkAvail(p){
-    if(!p || !p.milkSwitch) return false;
-    if(NO_MILK_CATS.indexOf(p.big)>=0) return false;
-    return (p.milkOptions||[]).some(function(mid){ return !!ing(mid); });
-  }
+  /* 固定配方：统一按不可换奶处理，顾客端不再有换奶入口 */
+  function milkAvail(p){ return false; }
   function subline(p){
     var a=[p.big,p.size].filter(Boolean);
     if(milkAvail(p)) a.push("可换牛奶");
@@ -1142,7 +1140,7 @@
     var cf=detailCfg(p), c=productKcal(p,cf.milkId), price=Number(p.price);
     var milk="";
     var validMilk=(p.milkOptions||[]).filter(function(mid){ return !!ing(mid); });
-    if(p.milkSwitch && validMilk.length){
+    if(false && validMilk.length){ /* 固定配方，禁用换奶 */
       var hasGap=validMilk.some(function(mid){ var m=ing(mid); return m && (+m.kJ||0)<=0; });
       milk='<div class="qmilk"><div class="lb"><b>牛奶</b>换奶后热量重算</div><div class="milks">'+
         p.milkOptions.map(function(mid){
@@ -1738,7 +1736,8 @@
       if(cat.error) throw cat.error;
       const pack = cat.data || {};
       if(pack.status==="off"){ state.closed=true; db={ings:[],products:[]}; render(); return; }
-      var ings=(pack.ingredients||[]).map(rowToIng), prods=(pack.products||[]).map(rowToProduct);
+      var ings=(pack.ingredients||[]).map(rowToIng),
+          prods=(pack.products||[]).map(rowToProduct).filter(function(p){ return p.active!==false; });
       db=(ings.length||prods.length)?{ings:ings,products:prods}:defaultData();
     }catch(e){
       db=defaultData();

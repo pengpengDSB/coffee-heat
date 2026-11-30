@@ -228,6 +228,13 @@
   .ing-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
   .ing-name{font-weight:400;font-size:14px;color:var(--ink);letter-spacing:.04em}
   .ing-cat{font-size:10.5px;color:var(--ink-faint);margin-left:9px;font-weight:400;letter-spacing:.06em}
+  .ing-brand{font-size:9.5px;color:var(--brown);margin-left:7px;letter-spacing:.04em;border:1px solid var(--brown);padding:1px 6px;border-radius:2px}
+  .ing-off{font-size:9px;color:#A8635A;margin-left:7px;letter-spacing:.1em}
+  .ing-row.off{opacity:.48}
+  .rp-static{font-size:13px;color:var(--ink);padding:6px 0;line-height:1.6}
+  .rp-list{margin:8px 0 0;padding-left:18px;font-size:12px;color:var(--ink-soft);max-height:170px;overflow:auto;line-height:1.7}
+  .rp-list li{margin:2px 0}
+  .chk-line{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--ink-soft);margin:14px 0 4px}
   .ing-meta{margin-top:7px;font-size:11.5px;color:var(--ink-soft);display:flex;flex-wrap:wrap;gap:4px 16px;letter-spacing:.02em}
   /* 豆价计算 · 询比价 */
   .bean-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
@@ -595,6 +602,8 @@
   .prod-kcal{font-weight:400;font-size:19px;color:var(--ink);white-space:nowrap}
   .prod-kcal small{font-size:10.5px;color:var(--ink-soft);font-weight:400;letter-spacing:.1em}
   .prod-meta{margin-top:7px;font-size:11.5px;color:var(--ink-soft);letter-spacing:.02em}
+  .prod-off{font-size:9px;color:#A8635A;margin-left:7px;letter-spacing:.1em}
+  .prod.off{opacity:.5}
   .tag{display:inline-block;font-size:10px;padding:3px 8px;border-radius:0;font-weight:400;letter-spacing:.08em}
   .tag.low{background:var(--low-bg);color:var(--low)}
   .tag.mid{background:var(--mid-bg);color:var(--mid)}
@@ -1319,7 +1328,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   <div class="modal" id="modal"></div>
 </div>
 
-<script src="supabase.min.js"></script>
+<script src="https://fastly.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script>
 (function(){
   "use strict";
@@ -1584,25 +1593,27 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   /* ---------- 云端字段映射（前端字段名不变，仅在边界转换） ---------- */
   function ingToRow(i){
     return { lid:i.id, name:i.name, category:i.category, unit:i.unit,
-      base:Number(i.base)||100, kJ:Number(i.kJ)||0, note:i.note||"", image:i.image||"" };
+      base:Number(i.base)||100, kJ:Number(i.kJ)||0, note:i.note||"", image:i.image||"",
+      brand:i.brand||"", milk_sub:i.milk_sub||"", active:i.active!==false };
   }
   function rowToIng(r){
     return { id:r.lid, name:r.name, category:r.category, unit:r.unit,
-      base:Number(r.base)||100, kJ:Number(r.kJ)||0, note:r.note||"", image:r.image||"" };
+      base:Number(r.base)||100, kJ:Number(r.kJ)||0, note:r.note||"", image:r.image||"",
+      brand:r.brand||"", milk_sub:r.milk_sub||"", active:r.active!==false };
   }
   function prodToRow(p){
     return { lid:p.id, name:p.name, big:p.big, milk_switch:!!p.milkSwitch,
       milk_options:(p.milkOptions||[]).slice(),
       items:JSON.parse(JSON.stringify(p.items||[])), desc:p.desc||"",
       price:(p.price===null||p.price==="")?null:Number(p.price)||null,
-      size:p.size||"", image:p.image||"" };
+      size:p.size||"", image:p.image||"", active:p.active!==false };
   }
   function rowToProduct(r){
     return { id:r.lid, name:r.name, big:r.big, milkSwitch:!!r.milk_switch,
       milkOptions:Array.isArray(r.milk_options)?r.milk_options:[],
       items:Array.isArray(r.items)?r.items:[], desc:r.desc||"",
       price:(r.price==null||r.price==="")?"":Number(r.price), size:r.size||"",
-      image:r.image||"" };
+      image:r.image||"", active:r.active!==false };
   }
 
   /* ---------- 饮品图片：前端压缩 + Storage 上传 ---------- */
@@ -1925,11 +1936,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   function r1(n){ return Math.round((+n||0)*10)/10; }
   function byId(arr,id){ return arr.find(function(x){return x.id===id;}); }
   function ing(id){ return byId(db.ings,id); }
-  function milkAvail(p){
-    if(!p || !p.milkSwitch) return false;
-    if(noMilkCat(p.big)) return false;
-    return (p.milkOptions||[]).some(function(mid){ return !!ing(mid); });
-  }
+  function milkAvail(p){ return false; } /* 固定配方：顾客不可换奶 */
   function kcalPerUnit(i){ if(!i) return 0; return (+i.kJ||0)/KJ/(+i.base||100); }
 
   /* ---------- 原料成本：单价 = 采购价 / 净含量（元 / 每 g·ml） ---------- */
@@ -2299,7 +2306,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     setTimeout(function(){ var i=document.getElementById("lgUser"); if(i) i.focus(); },160);
   }
 
-  function defaultMilk(p){ return (state.milkSel[p.id]) || (p.milkOptions[0]) || ""; }
+  function defaultMilk(p){ return ""; } /* 固定配方：统一用配方里的固定奶 */
 
   /* ================= 平台运营（跨店层）================= */
   /* 入口对所有已登录商户可见，真正的门禁是超管口令本身：不认商户口令，只认 platform_auth 那一条 */
@@ -3325,17 +3332,20 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     });
     var rows = list.map(function(i,idx){
       var k = kcalPerUnit(i);
-      return '<div class="ing-row">' +
+      var refsN = refsOfIng(i.id).length;
+      return '<div class="ing-row'+(i.active===false?' off':'')+'">' +
         '<div class="idx">'+String(idx+1).padStart(2,"0")+'</div>' +
         (i.image?'<img class="ing-thumb" src="'+esc(i.image)+'" alt="">':'<div class="ing-thumb thumb-ic mono">'+esc(String(i.name||"").slice(0,1))+'</div>') +
         '<div class="ing-body">' +
-        '<div class="ing-top"><span class="ing-name">'+esc(i.name)+'<span class="ing-cat">'+esc(i.category)+' · '+esc(i.unit)+'</span></span></div>' +
+        '<div class="ing-top"><span class="ing-name">'+esc(i.name)+(i.brand?'<span class="ing-brand">'+esc(i.brand)+'</span>':"")+(i.active===false?'<span class="ing-off">已停用</span>':"")+'<span class="ing-cat">'+esc(i.category)+(i.milk_sub?' / '+esc(i.milk_sub):"")+' · '+esc(i.unit)+'</span></span></div>' +
         '<div class="ing-meta"><span>基准 每 '+esc(i.base)+esc(i.unit)+' · '+esc(i.kJ)+' 千焦</span>'+(i.note?'<span>'+esc(i.note)+'</span>':"")+'</div>' +
+        '<div class="ing-meta"><span style="color:var(--ink-faint)">被 '+refsN+' 款饮品使用</span></div>' +
         '<div class="ing-meta"><span style="'+(hasCost(i)?"":"opacity:.55")+'">'+(hasCost(i)
           ? ('单价 ¥'+(unitCostOf(i)<0.01?unitCostOf(i).toFixed(4):r2(unitCostOf(i)))+' / '+esc(i.unit)+'　（'+r2(i.packQty)+esc(i.unit)+' @ ¥'+r2(i.packPrice)+'）'+
              (String(i.beanLabel||"").trim()?'　·　豆：'+esc(i.beanLabel):""))
           : '未填采购价')+'</span></div>' +
         '<div class="ing-ops"><button class="btn sm ghost" data-edit-ing="'+i.id+'">编辑</button>' +
+        '<button class="btn sm" data-replace-ing="'+i.id+'"'+(refsN?'':' disabled')+'>替换</button>' +
         '<button class="btn sm danger" data-del-ing="'+i.id+'">删除</button></div>' +
         '</div>' +
         '<div class="kblock"><span class="ing-kcal">'+r1(k)+'<small style="color:var(--ink-soft);font-weight:400;font-size:10px"> 大卡/'+esc(i.unit)+'</small></span>' +
@@ -3355,6 +3365,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     document.getElementById("ingSearch").addEventListener("input",function(e){ state.ingQuery=e.target.value; renderIngs(); document.getElementById("ingSearch").focus(); var s=document.getElementById("ingSearch"); s.setSelectionRange(s.value.length,s.value.length); });
     document.getElementById("addIngBtn").addEventListener("click",function(){ openIngModal(null); });
     body.querySelectorAll("[data-edit-ing]").forEach(function(b){ b.addEventListener("click",function(){ openIngModal(b.dataset.editIng); }); });
+    body.querySelectorAll("[data-replace-ing]").forEach(function(b){ b.addEventListener("click",function(){ openReplaceModal(b.dataset.replaceIng); }); });
     body.querySelectorAll("[data-del-ing]").forEach(function(b){ b.addEventListener("click",async function(){
       var id=b.dataset.delIng, target=byId(db.ings,id);
       if(!target) return;
@@ -3373,11 +3384,16 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   }
 
   function openIngModal(id){
-    var i = id ? ing(id) : {name:"",category:"糖浆",unit:"g",base:100,kJ:"",note:"",image:""};
+    var i = id ? ing(id) : {name:"",category:"糖浆",unit:"g",base:100,kJ:"",note:"",image:"",brand:"",milk_sub:"",active:true};
     state.modal={type:"ing",id:id};
     document.getElementById("modal").innerHTML =
       '<h2>'+(id?"编辑配料":"新增配料")+'</h2>' +
-      '<div class="field"><label>配料名称</label><input id="f_name" value="'+esc(i.name)+'"></div>' +
+      '<div class="field"><label>配料名称（对外通用名）</label><input id="f_name" value="'+esc(i.name)+'" placeholder="例：牛奶 / 焦糖糖浆"></div>' +
+      '<div class="row2">' +
+        '<div class="field"><label>品牌 / 厂商</label><input id="f_brand" value="'+esc(i.brand||"")+'" placeholder="例：威士特 / 莫林"></div>' +
+        '<div class="field" id="milkSubField"><label>牛奶细分</label><input id="f_milk_sub" list="milkSubList" value="'+esc(i.milk_sub||"")+'" placeholder="鲜牛奶 / 纯牛奶…"></div>' +
+      '</div>' +
+      '<datalist id="milkSubList"><option>鲜牛奶</option><option>纯牛奶</option><option>鲜牛乳</option><option>燕麦奶</option></datalist>' +
       '<div class="row2">' +
         '<div class="field"><label>类别</label><select id="f_cat">'+CATEGORIES.map(function(c){return '<option '+(i.category===c?"selected":"")+'>'+c+'</option>';}).join("")+'</select></div>' +
         '<div class="field"><label>单位</label><select id="f_unit"><option value="g"'+(i.unit==="g"?"selected":"")+'>克 g</option><option value="ml"'+(i.unit==="ml"?"selected":"")+'>毫升 ml</option></select></div>' +
@@ -3402,11 +3418,21 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
             '<span class="img-hint">原料标签 / 实物图，前端自动压缩</span>' +
           '</div>' +
         '</div></div>' +
+      '<div class="row2">' +
+        '<div class="field"><label>状态</label><select id="f_active"><option value="1"'+(i.active!==false?"selected":"")+'>启用</option><option value="0"'+(i.active===false?"selected":"")+'>停用（不出现在选料里）</option></select></div>' +
+      '</div>' +
       '<div class="field"><label>备注</label><input id="f_note" value="'+esc(i.note||"")+'"></div>' +
       '<div class="btn-row"><button class="btn" id="saveIng">保存</button><button class="btn ghost" id="closeModal">取消</button></div>';
     document.getElementById("overlay").classList.add("open");
 
     document.getElementById("closeModal").addEventListener("click",closeModal);
+
+    /* 牛奶细分只在「牛奶」类别显示 */
+    var ingCatSel=document.getElementById("f_cat");
+    var ingMilkSubField=document.getElementById("milkSubField");
+    function syncIngMilkSub(){ ingMilkSubField.style.display = (ingCatSel.value==="牛奶") ? "" : "none"; }
+    ingCatSel.addEventListener("change",syncIngMilkSub);
+    syncIngMilkSub();
 
     /* 配料图片状态 */
     var ingImg = { current:i.image||"", blob:null, dataUrl:"", removed:false };
@@ -3482,7 +3508,10 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         image:image,
         packQty:parseFloat(document.getElementById("f_packQty").value)||0,
         packPrice:parseFloat(document.getElementById("f_packPrice").value)||0,
-        beanLabel:document.getElementById("f_beanLabel").value.trim()
+        beanLabel:document.getElementById("f_beanLabel").value.trim(),
+        brand:document.getElementById("f_brand").value.trim(),
+        milk_sub:(document.getElementById("f_cat").value==="牛奶")?document.getElementById("f_milk_sub").value.trim():"",
+        active:document.getElementById("f_active").value==="1"
       };
       if(id){ Object.assign(byId(db.ings,id),data); }
       else{ data.id=ingId; db.ings.push(data); }
@@ -3492,6 +3521,88 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       else if(costRes.local){ /* 本机模式，价格只留在浏览器 */ }
       else { toast("已保存「"+name+"」的采购价"); }
     });
+  }
+
+  /* ----- 配料批量替换：牛奶A → 牛奶B，用量不变、热量按新配料重算 ----- */
+  function openReplaceModal(fromId){
+    var from = byId(db.ings, fromId);
+    if(!from) return;
+    var refs = refsOfIng(fromId);
+    if(!refs.length){ alert("该配料未被任何饮品引用，无需替换"); return; }
+    var cands = db.ings.filter(function(x){ return x.id!==fromId; });
+    cands.sort(function(a,b){
+      var sa=(a.category===from.category)?0:1, sb=(b.category===from.category)?0:1;
+      return sa-sb;
+    });
+    var opts = cands.map(function(x){
+      return '<option value="'+esc(x.id)+'">'+esc(x.name)+(x.brand?'（'+esc(x.brand)+'）':'')+' ['+esc(x.category)+']</option>';
+    }).join("");
+    var refsHtml = refs.map(function(p){ return '<li>'+esc(p.name)+'</li>'; }).join("");
+    state.modal={type:"replace",id:fromId};
+    document.getElementById("modal").innerHTML =
+      '<h2>批量替换配料</h2>' +
+      '<div class="field"><label>原配料</label><div class="rp-static">'+esc(from.name)+(from.brand?'（'+esc(from.brand)+'）':'')+'</div></div>' +
+      '<div class="field"><label>替换为</label><select id="rp_to">'+opts+'</select></div>' +
+      '<div class="field"><label>影响范围</label><div class="rp-static">以下 '+refs.length+' 款饮品会改用新配料，<b>用量不变</b>、热量按新配料重算：</div><ul class="rp-list">'+refsHtml+'</ul></div>' +
+      '<label class="chk-line"><input type="checkbox" id="rp_off">替换后把「'+esc(from.name)+'」停用（保留在库里，不再出现在选料中）</label>' +
+      '<div class="btn-row"><button class="btn" id="rpGo">确认替换</button><button class="btn ghost" id="closeModal">取消</button></div>';
+    document.getElementById("overlay").classList.add("open");
+    document.getElementById("closeModal").addEventListener("click",closeModal);
+    document.getElementById("rpGo").addEventListener("click",async function(){
+      var toId=document.getElementById("rp_to").value;
+      var off=document.getElementById("rp_off").checked;
+      var to=byId(db.ings,toId);
+      if(!to){ alert("请选择目标配料"); return; }
+      var n=await doReplaceIngredient(fromId,toId);
+      if(n===null) return;
+      if(off) Object.assign(from,{active:false});
+      save(); await syncRemote(); closeModal(); render();
+      toast("已把 "+n+" 款饮品从「"+from.name+"」换成「"+to.name+"」"+(off?"，原配料已停用":""));
+    });
+  }
+
+  async function doReplaceIngredient(fromId, toId){
+    if(!supaReady()){
+      var n=0;
+      db.products.forEach(function(p){
+        var hit=false;
+        (p.items||[]).forEach(function(it){ if(it.ingId===fromId){ it.ingId=toId; hit=true; } });
+        if(Array.isArray(p.milkOptions) && p.milkOptions.length){
+          p.milkOptions=p.milkOptions.map(function(m){ return m===fromId?toId:m; });
+        }
+        if(hit) n++;
+      });
+      return n;
+    }
+    var pass=adminPass();
+    if(!pass){ alert("登录状态已失效，请重新登录"); return null; }
+    try{
+      var r=await sb.rpc("t_admin_replace_ingredient",{p_tenant:adminTenant(),p_pass:pass,p_from:fromId,p_to:toId});
+      if(r.error) throw r.error;
+      var n=(typeof r.data==="number")?r.data:(r.data||0);
+      db.products.forEach(function(p){
+        (p.items||[]).forEach(function(it){ if(it.ingId===fromId) it.ingId=toId; });
+        if(Array.isArray(p.milkOptions) && p.milkOptions.length){
+          p.milkOptions=p.milkOptions.map(function(m){ return m===fromId?toId:m; });
+        }
+      });
+      return n;
+    }catch(e){ alert("替换失败："+((e&&e.message)||e)); return null; }
+  }
+
+  async function doSetProductsByIngredient(ingId, active){
+    if(!supaReady()){
+      var n=0;
+      db.products.forEach(function(p){ if((p.items||[]).some(function(it){return it.ingId===ingId;})){ p.active=active; n++; } });
+      return n;
+    }
+    var pass=adminPass();
+    if(!pass){ alert("登录状态已失效，请重新登录"); return null; }
+    try{
+      var r=await sb.rpc("t_admin_set_products_by_ingredient",{p_tenant:adminTenant(),p_pass:pass,p_ing:ingId,p_active:active});
+      if(r.error) throw r.error;
+      return (typeof r.data==="number")?r.data:(r.data||0);
+    }catch(e){ alert("操作失败："+((e&&e.message)||e)); return null; }
   }
 
   /* ----- 豆价计算：单杯咖啡豆成本 ----- */
@@ -4532,11 +4643,20 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   function renderProducts(){
     var body = document.getElementById("adminBody");
     var q = state.prodQuery.trim();
-    var list = db.products.filter(function(p){ return !q || p.name.toLowerCase().indexOf(q.toLowerCase())>=0; });
+    var ingFilter = state.prodIngFilter || "";
+    var list = db.products.filter(function(p){
+      var qOk = !q || p.name.toLowerCase().indexOf(q.toLowerCase())>=0;
+      var ingOk = !ingFilter || (p.items||[]).some(function(it){return it.ingId===ingFilter;});
+      return qOk && ingOk;
+    });
+    var filtIng = ingFilter ? ing(ingFilter) : null;
+    var anyOn = list.some(function(p){ return p.active!==false; });
     var rows = list.map(function(p,idx){
       var c = productKcal(p, defaultMilk(p));
       var t = tier(c.total, p.big);
-      var milkLabel = milkAvail(p) ? "可换牛奶" : "无牛奶位";
+      var milkRowP = (p.items||[]).find(function(x){return x.role==="milk";});
+      var milkIngP = milkRowP ? ing(milkRowP.ingId) : null;
+      var milkLabel = (milkRowP && milkIngP) ? ('固定牛奶 '+esc(milkIngP.name)+(milkRowP.qty?' '+milkRowP.qty+'ml':'')) : "无牛奶";
       var cost = costOfProduct(p, defaultMilk(p));
       var rng = costRangeOf(p);
       var price = (p.price!=null && p.price!=="") ? (+p.price||0) : null;
@@ -4561,11 +4681,11 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         }
         costHtml = costTxt;
       }
-      return '<div class="prod">' +
+      return '<div class="prod'+(p.active===false?' off':'')+'">' +
         '<div class="idx">'+String(idx+1).padStart(2,"0")+'</div>' +
         (p.image?'<img class="prod-thumb" src="'+esc(p.image)+'" alt="">':'<div class="prod-thumb thumb-ic">'+ic(catIcon(p.big))+'</div>') +
         '<div class="prod-body">' +
-        '<div class="prod-top"><span class="prod-name">'+esc(p.name)+'<span class="prod-cat">'+esc(p.big)+' · '+milkLabel+(p.size?' · '+esc(p.size):"")+'</span></span></div>' +
+        '<div class="prod-top"><span class="prod-name">'+esc(p.name)+(p.active===false?'<span class="prod-off">已停用</span>':"")+'<span class="prod-cat">'+esc(p.big)+' · '+milkLabel+(p.size?' · '+esc(p.size):"")+'</span></span></div>' +
         '<div class="prod-meta">'+p.items.length+' 项配料'+(p.milkOptions.length?' · 牛奶候选 '+p.milkOptions.length+' 款':"")+'</div>' +
         '<div class="prod-meta" style="font-size:11px;letter-spacing:.02em">'+costHtml+'</div>' +
         '<div class="ing-ops"><button class="btn sm ghost" data-edit-p="'+p.id+'">编辑</button>' +
@@ -4577,16 +4697,38 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         (p.price!=null&&p.price!==""?'<span class="price">¥'+p.price+'</span>':'')+'</div></div>';
     }).join("");
 
+    var ingFilterOpts = db.ings.filter(function(i){ return refsOfIng(i.id).length; }).map(function(i){
+      return '<option value="'+esc(i.id)+'"'+(ingFilter===i.id?"selected":"")+'>'+esc(i.name)+'</option>';
+    }).join("");
     body.innerHTML =
       '<div class="toolbar">' +
         '<input type="search" id="prodSearch" class="search" placeholder="搜索饮品名称…" value="'+esc(state.prodQuery)+'">' +
+        '<select id="prodIngFilter" class="search" style="max-width:180px"><option value="">按配料筛选…</option>'+ingFilterOpts+'</select>' +
         '<button class="btn" id="addProdBtn">＋ 新增饮品</button>' +
       '</div>' +
+      (ingFilter ? '<div class="toolbar" style="border:none;padding:0 0 12px"><span class="legend" style="margin:0">「'+esc(filtIng?filtIng.name:"")+'」共 '+list.length+' 款产品　</span><button class="btn sm" id="prodIngToggle">'+(anyOn?'停用':'启用')+'这 '+list.length+' 款</button></div>' : '') +
       '<div class="legend">右侧刻度 = 整杯热量（0–300 大卡）</div>' +
       '<div class="prod-list">'+(rows||'<div class="empty">没有匹配的饮品</div>')+'</div>';
 
     document.getElementById("prodSearch").addEventListener("input",function(e){ state.prodQuery=e.target.value; renderProducts(); var s=document.getElementById("prodSearch"); s.focus(); s.setSelectionRange(s.value.length,s.value.length); });
+    document.getElementById("prodIngFilter").addEventListener("change",function(e){ state.prodIngFilter=e.target.value; renderProducts(); });
     document.getElementById("addProdBtn").addEventListener("click",function(){ openProductModal(null); });
+    if(ingFilter){
+      document.getElementById("prodIngToggle").addEventListener("click",async function(){
+        var to = anyOn ? false : true;
+        var ok = await askConfirm({
+          title: (to?"启用":"停用")+"产品",
+          body: "确认"+(to?"启用":"停用")+"「<b>"+esc(filtIng?filtIng.name:"")+"</b>」相关的 <b>"+list.length+"</b> 款产品？<br>停用后顾客端不再展示这些产品。",
+          ok: to?"启用":"停用", danger: !to
+        });
+        if(!ok) return;
+        var n = await doSetProductsByIngredient(ingFilter, to);
+        if(n===null) return;
+        db.products.forEach(function(p){ if((p.items||[]).some(function(it){return it.ingId===ingFilter;})) p.active=to; });
+        save(); await syncRemote(); render();
+        toast("已"+(to?"启用":"停用")+" "+n+" 款产品");
+      });
+    }
     body.querySelectorAll("[data-edit-p]").forEach(function(b){ b.addEventListener("click",function(){ openProductModal(b.dataset.editP); }); });
     body.querySelectorAll("[data-copy-p]").forEach(function(b){ b.addEventListener("click",function(){ cloneProduct(byId(db.products,b.dataset.copyP)); }); });
     body.querySelectorAll("[data-del-p]").forEach(function(b){ b.addEventListener("click",async function(){
@@ -4606,7 +4748,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     }); });
   }
 
-  function milkIngs(){ return db.ings.filter(function(i){return i.category==="牛奶";}); }
+  function milkIngs(){ return db.ings.filter(function(i){return i.category==="牛奶" && i.active!==false;}); }
   function quickQty(cat){
     if(cat==="牛奶") return [180,280,360];
     if(cat==="糖浆"||cat==="风味酱"||cat==="果酱") return [10,15,20];
@@ -4616,16 +4758,16 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   }
 
   function openProductModal(id){
-    var p = id ? byId(db.products,id) : {name:"",big:BIG_CATS[0],milkSwitch:true,milkOptions:[],items:[{ingId:"",qty:0,role:"other"}],desc:"",price:"",size:"",image:""};
+    var p = id ? byId(db.products,id) : {name:"",big:BIG_CATS[0],milkSwitch:false,milkOptions:[],items:[{ingId:"",qty:0,role:"other"}],desc:"",price:"",size:"",image:"",active:true};
     state.modal={type:"product",id:id};
 
     var milkOpts = milkIngs();
-    var milkRow = p.items.find(function(x){return x.role==="milk";}) || {ingId:milkOpts[0]?milkOpts[0].id:"",qty:0};
+    var milkRow = p.items.find(function(x){return x.role==="milk";}) || {ingId:"",qty:0};
     var otherRows = p.items.filter(function(x){return x.role!=="milk";});
-    var checked = new Set((p.milkOptions && p.milkOptions.length) ? p.milkOptions : (milkOpts[0]?[milkOpts[0].id]:[]));
 
     function ingOptions(sel){
-      return '<option value="">选择配料</option>' + db.ings.map(function(i){return '<option value="'+i.id+'"'+(i.id===sel?"selected":"")+'>'+esc(i.name)+'（'+esc(i.category)+'）</option>';}).join("");
+      var opts = db.ings.filter(function(i){ return i.active!==false || i.id===sel; });
+      return '<option value="">选择配料</option>' + opts.map(function(i){return '<option value="'+i.id+'"'+(i.id===sel?"selected":"")+'>'+esc(i.name)+(i.active===false?'（已停用）':'')+'（'+esc(i.category)+'）</option>';}).join("");
     }
 
     function otherRowHtml(row, idx){
@@ -4644,11 +4786,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     document.getElementById("modal").innerHTML =
       '<h2>'+(id?"编辑饮品":"新增饮品")+'</h2>' +
       '<div class="field"><label>饮品名称</label><input id="p_name" value="'+esc(p.name)+'"></div>' +
-      '<div class="row2">' +
-        '<div class="field"><label>大分类</label><select id="p_big">'+BIG_CATS.map(function(c){return '<option '+(p.big===c?"selected":"")+'>'+c+'</option>';}).join("")+'</select></div>' +
-        '<div class="field"><label>牛奶可切换</label><select id="p_milkSwitch"><option value="1"'+((p.milkSwitch && !noMilkCat(p.big))?"selected":"")+'>是（可换奶）</option><option value="0"'+((!p.milkSwitch || noMilkCat(p.big))?"selected":"")+'>否</option></select>'+
-          '<div class="field-hint" id="milkLockHint"></div></div>' +
-      '</div>' +
+      '<div class="field"><label>大分类</label><select id="p_big">'+BIG_CATS.map(function(c){return '<option '+(p.big===c?"selected":"")+'>'+c+'</option>';}).join("")+'</select></div>' +
       '<div class="row2">' +
         '<div class="field"><label>售价（元）</label><input type="number" id="p_price" min="0" step="0.5" value="'+esc(p.price)+'"></div>' +
         '<div class="field"><label>杯型</label><select id="p_size">' +
@@ -4657,6 +4795,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
           '<option value="中杯"'+(p.size==="中杯"?"selected":"")+'>中杯</option>' +
           '<option value="大杯"'+(p.size==="大杯"?"selected":"")+'>大杯</option>' +
         '</select></div>' +
+      '</div>' +
+      '<div class="row2">' +
+        '<div class="field"><label>状态</label><select id="p_active"><option value="1"'+(p.active!==false?"selected":"")+'>启用（顾客端可见）</option><option value="0"'+(p.active===false?"selected":"")+'>停用（顾客端隐藏）</option></select></div>' +
       '</div>' +
       '<div class="field"><label>饮品图片</label>' +
         '<div class="img-uploader">' +
@@ -4668,12 +4809,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
             '<span class="img-hint">建议成品图，前端自动压缩后上传</span>' +
           '</div>' +
         '</div></div>' +
-      '<div class="field" id="milkBlock"><label>候选牛奶（勾选可切换款）</label>' +
-        '<div class="check-list" id="milkChecks">'+milkOpts.map(function(m){
-          return '<label class="check-row"><input type="checkbox" data-mid="'+m.id+'"'+(checked.has(m.id)?" checked":"")+'> '+esc(m.name)+'</label>';
-        }).join("")+'</div>' +
-        '<div class="row2" style="margin-top:10px">' +
-          '<div class="field"><label>默认牛奶位</label><select id="p_milk"></select></div>' +
+      '<div class="field" id="milkBlock"><label>牛奶（固定配方，顾客不可换）</label>' +
+        '<div class="row2">' +
+          '<div class="field"><label>牛奶</label><select id="p_milk"></select></div>' +
           '<div class="field"><label>牛奶用量（ml）</label><input type="number" id="p_milkQty" min="0" step="1" value="'+esc(milkRow.qty)+'"></div>' +
         '</div>' +
         '<div class="qty-chips" id="milkChips">'+[180,280,360].map(function(q){return '<button type="button" class="qty-chip" data-q="'+q+'">'+q+'</button>';}).join("")+'</div></div>' +
@@ -4685,42 +4823,19 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     document.getElementById("closeModal").addEventListener("click",closeModal);
 
     var milkBlock=document.getElementById("milkBlock");
-    var switchSel=document.getElementById("p_milkSwitch");
     var bigSel=document.getElementById("p_big");
-    var lockHint=document.getElementById("milkLockHint");
-    function syncMilkBlock(){ milkBlock.style.display = (switchSel.value==="1" && !switchSel.disabled) ? "" : "none"; }
-    function syncCatRule(){
-      var locked=noMilkCat(bigSel.value);
-      if(locked){
-        switchSel.value="0";
-        switchSel.disabled=true;
-        switchSel.style.opacity=".55";
-        if(lockHint) lockHint.textContent="「"+bigSel.value+"」固定不换奶：牛奶位、牛奶用量随配料自己填。";
-      }else{
-        switchSel.disabled=false;
-        switchSel.style.opacity="";
-        if(lockHint) lockHint.textContent="";
-      }
-      syncMilkBlock();
-    }
-    bigSel.addEventListener("change",syncCatRule);
-    switchSel.addEventListener("change",syncMilkBlock);
-    syncCatRule();
+    function syncMilkBlock(){ milkBlock.style.display = noMilkCat(bigSel.value) ? "none" : ""; }
+    bigSel.addEventListener("change",syncMilkBlock);
+    syncMilkBlock();
 
-    function refreshMilkSelect(){
-      var sel=document.getElementById("p_milk");
-      var chosen=milkOpts.filter(function(m){return checked.has(m.id);});
-      var cur=sel.value;
-      sel.innerHTML=chosen.map(function(m){return '<option value="'+m.id+'"'+(m.id===cur?"selected":"")+'>'+esc(m.name)+'</option>';}).join("");
-      if(!checked.has(cur) && chosen.length) sel.value=chosen[0].id;
-    }
-    document.getElementById("milkChecks").querySelectorAll("input[data-mid]").forEach(function(cb){
-      cb.addEventListener("change",function(){
-        if(cb.checked) checked.add(cb.dataset.mid); else checked.delete(cb.dataset.mid);
-        refreshMilkSelect();
-      });
-    });
-    refreshMilkSelect();
+    var milkSel=document.getElementById("p_milk");
+    var milkRowIng = milkRow.ingId ? ing(milkRow.ingId) : null;
+    var milkExtra = (milkRowIng && milkOpts.indexOf(milkRowIng)<0)
+      ? '<option value="'+milkRowIng.id+'" selected>'+esc(milkRowIng.name)+(milkRowIng.brand?'（'+esc(milkRowIng.brand)+'）':'')+'（已停用）</option>'
+      : "";
+    milkSel.innerHTML='<option value="">无牛奶</option>'+milkExtra+milkOpts.map(function(m){
+      return '<option value="'+m.id+'"'+(m.id===milkRow.ingId?"selected":"")+'>'+esc(m.name)+(m.brand?'（'+esc(m.brand)+'）':'')+'</option>';
+    }).join("");
     document.getElementById("milkChips").querySelectorAll(".qty-chip").forEach(function(ch){
       ch.addEventListener("click",function(){ document.getElementById("p_milkQty").value=ch.dataset.q; });
     });
@@ -4775,11 +4890,10 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       var name=document.getElementById("p_name").value.trim();
       if(!name){ alert("请填写饮品名称"); return; }
       var bigVal=document.getElementById("p_big").value;
-      var milkSwitch=document.getElementById("p_milkSwitch").value==="1" && !noMilkCat(bigVal);
       var milkId=document.getElementById("p_milk").value;
       var milkQty=parseFloat(document.getElementById("p_milkQty").value)||0;
       var items=[];
-      if(milkSwitch && milkId) items.push({ingId:milkId,qty:milkQty,role:"milk"});
+      if(milkId) items.push({ingId:milkId,qty:milkQty,role:"milk"});
       otherState.forEach(function(r){ if(r.ingId) items.push({ingId:r.ingId,qty:r.qty||0,role:"other"}); });
       var priceVal=document.getElementById("p_price").value.trim();
       var prodId = id || ("p"+Date.now());
@@ -4801,17 +4915,13 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         }
       }
 
-      var milkOpts=milkSwitch?Array.from(checked):[];
-      if(milkSwitch && milkOpts.length===0){
-        milkSwitch=false;
-        toast("没勾牛奶选项，已按「无牛奶位」保存");
-      }
       var data={
-        name:name, big:bigVal, milkSwitch:milkSwitch,
-        milkOptions:milkOpts,
+        name:name, big:bigVal, milkSwitch:false,
+        milkOptions:[],
         items:items, desc:"",
         price:priceVal===""?"":Number(priceVal), size:document.getElementById("p_size").value,
-        image:image
+        image:image,
+        active:document.getElementById("p_active").value==="1"
       };
       if(id){ Object.assign(byId(db.products,id),data); }
       else{ data.id=prodId; db.products.push(data); }
@@ -5877,13 +5987,6 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     var milkId=defaultMilk(p);
     var c=productKcal(p,milkId); var t=tier(c.total,p.big);
 
-    var milkSwitchHtml="";
-    if(p.milkSwitch){
-      var opts=p.milkOptions.map(function(mid){ var m=ing(mid); if(!m) return "";
-        return '<button class="chip '+(milkId===mid?"active":"")+'" data-milk="'+mid+'">'+esc(m.name)+'</button>';}).join("");
-      milkSwitchHtml='<div class="field"><label>选择牛奶</label><div class="milk-switch">'+opts+'</div></div>';
-    }
-
     var rows=c.rows.map(function(r){
       if(r.missing){
         return '<div class="split-row"><span><span class="s-name">配料缺失</span><br><span class="s-meta">原配料已被删除，请在后台补全</span></span>' +
@@ -5902,13 +6005,11 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         (p.image?'<img class="detail-img" src="'+esc(p.image)+'" alt="">':'<div class="detail-img thumb-ic">'+ic(catIcon(p.big))+'</div>') +
         '<div class="prod-top"><span class="prod-name" style="font-size:19px">'+esc(p.name)+'<span class="prod-cat">'+esc(p.big)+(p.size?' · '+esc(p.size):"")+'</span></span>' +
         '<span>'+(p.price!=null&&p.price!==""?'<span class="price" style="margin-right:8px">¥'+p.price+'</span>':"")+'<span class="tag '+t.cls+'">'+t.label+'</span></span></div>' +
-        milkSwitchHtml +
         '<div class="split-list">'+rows+'</div>' +
         '<div class="total-bar"><span>整杯合计</span><span class="big">'+r1(c.total)+' <small>大卡</small></span></div>' +
       '</div></div>';
 
     document.getElementById("backBtn").addEventListener("click",function(){state.selProduct=null;render();});
-    app.querySelectorAll("[data-milk]").forEach(function(b){ b.addEventListener("click",function(){ state.milkSel[p.id]=b.dataset.milk; render(); }); });
   }
 
   /* ---------- 首页 hero 模板切换 ---------- */
