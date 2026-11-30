@@ -1684,7 +1684,7 @@
       pollTimer=setTimeout(async function(){
         if(token!==pollToken) return;
         if(!state.viewOrder || state.viewOrder.order_no!==no) return;
-        if(state.viewOrder.status==="已取餐") return;
+        /* 已取餐也继续轮询：后台有「退回制作中」，一旦停链顾客端就追不回状态变化 */
         try{
           var r=await sb.rpc('t_get_order',{p_tenant:TENANT, p_order_no:no, p_visitor:visitorId()});
           var st=(r.data && r.data.status) || (Array.isArray(r.data)&&r.data[0]&&r.data[0].status) || "";
