@@ -3030,7 +3030,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         '<div class="ord-items">'+items+'</div>'+
         (o.note?'<div class="ord-note">备注：'+esc(o.note)+'</div>':"")+
         ((o.buyer_phone||o.buyer_nick)?'<div class="ord-note">顾客：'+esc((o.buyer_nick||"")+(o.buyer_nick&&o.buyer_phone?" · ":"")+(o.buyer_phone?String(o.buyer_phone).replace(/(\d{3})\d{4}(\d{4})/,"$1****$2"):""))+'</div>':'')+
-        '<div class="ord-foot"><div class="ord-sum">'+(o.total!=null?('¥<b>'+r2(o.total)+'</b>'):"—")+'　·　'+(o.total_kcal||0)+' 大卡'+costBit+'</div>'+
+        '<div class="ord-foot"><div class="ord-sum">'+(o.total!=null?('¥<b>'+r2(o.total)+'</b>'):"—")+'　·　≈'+(o.total_kcal||0)+' 大卡'+costBit+'</div>'+
           '<div class="ord-ops">'+ops+'</div></div>'+
         '</div>';
     }).join("");
@@ -3290,7 +3290,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
           '<span class="st '+stCls(st)+'">'+esc(st)+'</span></div>'+
         items+
         (o.note?'<div class="m">备注：'+esc(o.note)+'</div>':'')+
-        '<div class="m">¥'+r2(o.total)+(o.total_kcal?'　·　'+o.total_kcal+' 大卡':'')+(voided?'　·　不计入统计':'')+'</div>'+
+        '<div class="m">¥'+r2(o.total)+(o.total_kcal?'　·　≈'+o.total_kcal+' 大卡':'')+(voided?'　·　不计入统计':'')+'</div>'+
       '</div>';
     }).join("");
     var mask=document.createElement("div");
@@ -4692,7 +4692,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         '<button class="btn sm ghost" data-copy-p="'+p.id+'">复制</button>' +
         '<button class="btn sm danger" data-del-p="'+p.id+'">删除</button></div>' +
         '</div>' +
-        '<div class="kblock"><span class="prod-kcal">'+r1(c.total)+'<small> 大卡</small></span>' +
+        '<div class="kblock"><span class="prod-kcal">≈'+r1(c.total)+'<small> 大卡</small></span>' +
         ruler(c.total,0,300) + '<span class="tag '+t.cls+'">'+t.label+'</span>' +
         (p.price!=null&&p.price!==""?'<span class="price">¥'+p.price+'</span>':'')+'</div></div>';
     }).join("");
@@ -5009,14 +5009,14 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
           '<p>'+p+'</p>'+
           actions+
           '<div class="hc-rows">'+
-            '<div class="hc-row"><span>最轻一杯</span><b>'+(t.min?r1(t.min.kcal):'—')+'<i>大卡 · '+esc(t.min?t.min.p.name:'')+'</i></b></div>'+
-            '<div class="hc-row"><span>今日最重</span><b>'+(t.max?r1(t.max.kcal):'—')+'<i>大卡 · '+esc(t.max?t.max.p.name:'')+'</i></b></div>'+
+            '<div class="hc-row"><span>最轻一杯</span><b>'+(t.min?'≈'+r1(t.min.kcal):'—')+'<i>大卡 · '+esc(t.min?t.min.p.name:'')+'</i></b></div>'+
+            '<div class="hc-row"><span>今日最重</span><b>'+(t.max?'≈'+r1(t.max.kcal):'—')+'<i>大卡 · '+esc(t.max?t.max.p.name:'')+'</i></b></div>'+
             '<div class="hc-row"><span>配料条目</span><b>'+t.m+'<i>项</i></b></div>'+
           '</div>'+
         '</div>'+
         '<div class="hc-meter"><span class="track"></span><span class="fill" style="height:'+maxPct.toFixed(1)+'%"></span>'+
           '<em class="top">300</em><em class="base">0</em>'+
-          (t.max?'<div class="lm" style="bottom:'+maxPct.toFixed(1)+'%"><b>'+r1(t.max.kcal)+'</b><span>'+esc(t.max.p.name)+' / 大卡</span></div>':'')+
+          (t.max?'<div class="lm" style="bottom:'+maxPct.toFixed(1)+'%"><b>≈'+r1(t.max.kcal)+'</b><span>'+esc(t.max.p.name)+' / 大卡</span></div>':'')+
         '</div>'+
       '</section>';
     }
@@ -5046,7 +5046,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       return '<div class="landing-card" data-p="'+p.id+'">' +
         (p.image?'<img class="lc-img" src="'+esc(p.image)+'" alt="">':'<div class="lc-img thumb-ic">'+ic(catIcon(p.big))+'</div>') +
         '<div class="lc-body"><div class="lc-name">'+esc(p.name)+'<span class="prod-cat">'+esc(p.big)+'</span></div>' +
-        '<div class="lc-meta"><span class="m">'+r1(c.total)+' 大卡 · '+p.items.length+' 项配料</span>' +
+        '<div class="lc-meta"><span class="m">≈'+r1(c.total)+' 大卡 · '+p.items.length+' 项配料</span>' +
         (p.price!=null&&p.price!==""?'<span class="price">¥'+p.price+'</span>':'')+'</div></div></div>';
     }).join("");
     var html =
@@ -5995,7 +5995,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       var pct = c.total>0 ? Math.round(r.kcal/c.total*100) : 0;
       var thumb = r.ing.image ? '<img class="s-thumb" src="'+esc(r.ing.image)+'" alt="">' : '<div class="s-thumb thumb-ic">'+ic(ingIcon(r.ing))+'</div>';
       return '<div class="split-row"><span class="s-left">'+thumb+'<span><span class="s-name">'+esc(r.ing.name)+'</span><br><span class="s-meta">'+r.qty+esc(r.ing.unit)+(r.role==="milk"?" · 牛奶位":"")+'</span></span></span>' +
-        '<span class="s-kcal">'+r1(r.kcal)+' 大卡<br><span class="s-pct">占 '+pct+'%</span></span></div>';
+        '<span class="s-kcal">≈'+r1(r.kcal)+' 大卡<br><span class="s-pct">占 '+pct+'%</span></span></div>';
     }).join("");
 
     app.innerHTML =

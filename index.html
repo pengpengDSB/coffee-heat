@@ -908,7 +908,7 @@
       '<div class="hbrand"><span>'+esc(siteName())+'</span><span>NANJING · 2026</span></div>'+
       '<div class="hmeta"><div class="hname" id="hname">'+esc(p.name)+'</div>'+
         '<div class="hsub" id="hsub">'+esc(subline(p))+'</div></div>'+
-      '<div class="hval"><b id="hnum">'+nz(c.total)+'</b><span>大卡</span><em id="htier">'+esc(tier(c.total,p.big))+'</em></div>'+
+      '<div class="hval"><b id="hnum">≈'+nz(c.total)+'</b><span>大卡</span><em id="htier">'+esc(tier(c.total,p.big))+'</em></div>'+
       '<button class="hgo" id="hgo" data-sel="'+p.id+'">看配料</button>'+
       '</div>';
   }
@@ -928,7 +928,7 @@
         '<div class="pth">'+(x.p.image?'<img loading="lazy" decoding="async" src="'+esc(x.p.image)+'" alt="">':'')+'</div>'+
         '<div class="ptag">'+esc(x.tag)+'</div>'+
         '<div class="pn">'+esc(x.p.name)+'</div>'+
-        '<div class="pk"><b>'+r1(k).toFixed(1)+'</b> 大卡</div>'+
+        '<div class="pk"><b>≈'+r1(k).toFixed(1)+'</b> 大卡</div>'+
         '</button>';
     }).join("");
   }
@@ -992,7 +992,7 @@
     if(img){ if(p.image) img.src=p.image; }
     document.getElementById("hname").textContent=p.name;
     document.getElementById("hsub").textContent=subline(p);
-    document.getElementById("hnum").textContent=nz(c.total);
+    document.getElementById("hnum").textContent="≈"+nz(c.total);
     document.getElementById("htier").textContent=tier(c.total,p.big);
     document.getElementById("hgo").dataset.sel=id;
     var sv=document.getElementById("stripval");
@@ -1062,7 +1062,7 @@
         return '<div class="mrow" data-p="'+p.id+'">' +
           (p.image?'<div class="th"><img loading="lazy" decoding="async" src="'+esc(p.image)+'" alt=""></div>':'<div class="th"></div>') +
           '<div class="in"><div class="n">'+esc(p.name)+'</div><div class="s">'+esc(subline(p))+'</div>' +
-            '<div class="k"><b>'+nz(c.total)+'</b> 大卡 · '+esc(tier(c.total,p.big))+'</div></div>' +
+            '<div class="k"><b>≈'+nz(c.total)+'</b> 大卡 · '+esc(tier(c.total,p.big))+'</div></div>' +
           '<div class="pr">'+(p.price!=null&&p.price!==""?"¥"+p.price:'<span style="color:#B5B3AA">—</span>')+
             '<button class="qadd" data-q="'+p.id+'">选规格'+(inCartQty(p.id)?'<span class="dot">'+inCartQty(p.id)+'</span>':'')+'</button>'+
           '</div></div>';
@@ -1154,7 +1154,7 @@
       '<div class="qtop">'+
         '<div class="qt">'+(p.image?'<img loading="lazy" decoding="async" src="'+esc(p.image)+'" alt="">':'<span>'+esc((p.name||'·').charAt(0))+'</span>')+'</div>'+
         '<div class="qmeta"><b>'+esc(p.name)+'</b>'+
-          '<div class="kk">'+nz(c.total)+' 大卡 · '+esc(tier(c.total,p.big))+'</div>'+
+          '<div class="kk">≈'+nz(c.total)+' 大卡 · '+esc(tier(c.total,p.big))+'</div>'+
           '<div class="qs">'+esc([p.big,p.size||"",(p.items||[]).length+' 项配料'].filter(Boolean).join(' · '))+'</div>'+
         '</div>'+
         '<button id="qclose" aria-label="关闭">✕</button>'+
@@ -1334,7 +1334,7 @@
         '<div class="orow1"><span class="no">'+esc(o.order_no||"—")+'</span>'+
           '<span class="st'+(o.status==="已取餐"?"":" hot")+'">'+esc(o.status||"待制作")+'</span></div>'+
         '<div class="orow2"><span class="m">'+n+' 件 · '+(o.total!=null&&o.total!==""?("¥"+money(o.total)):"—")+
-          ' · '+r1(Number(o.total_kcal)||0)+' 大卡</span>'+
+          ' · ≈'+r1(Number(o.total_kcal)||0)+' 大卡</span>'+
           '<span class="m">'+esc(o.created_at?String(o.created_at).replace("T"," ").slice(5,16):"")+'</span></div>'+
         '<div class="oprog">'+prog+'</div>'+
       '</button>';
@@ -1453,7 +1453,7 @@
     var el=document.getElementById("cartbar");
     if(!el) return;
     if(!state.cart.length || state.selProduct || state.viewOrder || state.mePage || state.tab==="orders" || state.sheet || qPid){ el.innerHTML=""; return; }
-    el.innerHTML='<div class="cartbar" id="cbar"><div class="l"><b>'+cartCount()+'</b>件 · ¥'+money(cartTotal())+' · '+r1(cartKcal())+' 大卡</div>'+
+    el.innerHTML='<div class="cartbar" id="cbar"><div class="l"><b>'+cartCount()+'</b>件 · ¥'+money(cartTotal())+' · ≈'+r1(cartKcal())+' 大卡</div>'+
       '<button class="go" id="checkout">去结算</button></div>';
     document.getElementById("cbar").addEventListener("click",function(){ openSheet(); });
   }
@@ -1482,7 +1482,7 @@
       '<div class="sh"><b>确认订单</b><button id="shclose">关闭</button></div>'+
       '<div style="margin-top:4px">'+rows+'</div>'+
       '<div class="cknote"><input id="cknote" type="text" placeholder="备注：少甜、不要吸管…（可不填）" maxlength="60"></div>'+
-      '<div class="cktot"><div class="l">共 '+cartCount()+' 件 · 到店自取<br>整单热量 '+r1(cartKcal())+' 大卡</div>'+
+      '<div class="cktot"><div class="l">共 '+cartCount()+' 件 · 到店自取<br>整单热量 ≈'+r1(cartKcal())+' 大卡</div>'+
         '<div class="r"><b>'+(cartTotal()?money(cartTotal()):"—")+'</b><em>元</em></div></div>'+
       '<button class="cksub" id="cksub">提交订单</button>'+
       '<div class="specnote" style="margin-top:12px">提交后生成取餐号，制作状态在「订单」页随时可查。本 Demo 不含在线支付，到店付款。</div>';
@@ -1637,7 +1637,7 @@
           '<div class="ordno">'+esc(o.order_no||"—")+'<small>'+(o.total?"¥"+money(o.total):"")+'</small></div></div>'+
         '<div class="steps">'+stepHtml+'</div>'+
         '<div class="waitline" id="waitline">正在查排队情况…</div>'+
-        '<div class="blk"><div class="lb"><b>本单清单</b><span>整单 '+(o.total_kcal||0)+' 大卡</span></div>'+items+
+        '<div class="blk"><div class="lb"><b>本单清单</b><span>整单 ≈'+(o.total_kcal||0)+' 大卡</span></div>'+items+
           (o.note?'<div class="specnote">备注：'+esc(o.note)+'</div>':"")+'</div>'+
         '<div class="foot" style="margin:22px 0 0">到店自取，柜台叫号。状态每 6 秒自动刷新，也可以去「订单」页查看全部。</div>'+
         '<div style="display:flex;gap:10px;margin-top:22px">'+
