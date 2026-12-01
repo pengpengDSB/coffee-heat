@@ -1234,6 +1234,13 @@
     if(typeof SpecCore === "undefined") return { id:"none", name:"", dims:[] };
     return SpecCore.active(SPEC_TPL || SpecCore.DEFAULT);
   }
+
+  /* 底部说明里的维度名跟着模板走：商家关掉冰量后，别再写「糖度与冰量」 */
+  function specFootNote(){
+    var names = specTpl().dims.map(function(d){ return d.label; }).filter(Boolean);
+    if(!names.length) return "这店不提供规格选择，热量按标准配方标注。";
+    return names.join("与") + "只记录做法，热量按标准配方标注。";
+  }
   function specOf(p){
     if(typeof SpecCore === "undefined") return {};
     return SpecCore.pick(specTpl(), state.specs[p.id]);
@@ -1335,7 +1342,7 @@
           '<table class="tbl">'+rows+'</table>' +
           '<div class="totrow"><div class="l">整杯合计</div><div class="r"><b>≈'+nz(c.total)+'</b><em>大卡</em></div></div>' +
         '</div>' +
-        '<div class="foot" style="margin:24px 0 0">按每 1g / 1ml 单位热量 × 配方用量逐项累加，1 大卡 = 4.184 千焦。<br>糖度与冰量只记录做法，热量按标准配方标注。</div>' +
+        '<div class="foot" style="margin:24px 0 0">按每 1g / 1ml 单位热量 × 配方用量逐项累加，1 大卡 = 4.184 千焦。<br>'+specFootNote()+'</div>' +
       '</div>' + addbar;
 
     document.getElementById("bk").addEventListener("click",function(){ state.selProduct=null; render(); });
