@@ -530,6 +530,7 @@
 </div>
 
 <script src="https://fastly.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="./bom-core.js"></script>
 <script>
 (function(){
   "use strict";
@@ -793,7 +794,26 @@
   function kcalPerUnit(i){ if(!i) return 0; return (+i.kJ||0)/KJ/(+i.base||100); }
   function tier(k,big){ return k<100?"低卡":k<=250?"中卡":"高卡"; }
   function inHeat(k,f){ if(f==="全部") return true; if(f==="低") return k<100; if(f==="中") return k>=100&&k<=250; return k>250; }
-  function productKcal(p, milkId){
+  /* ===== BomCore 接入（M1 第一步：单点替换，对外行为不变） =====
+     饮品原来的算法是 kJ / 4.184 / base × 用量，餐食核心认 kcal/100g。
+     这里做口径换算，其余一律交给 bom-core.js，避免两套算法算出两个数。
+     核心没加载上时退回旧实现，不赌网络。 */
+  var BC_CACHE = { ref:null, cat:null };
+  function bomCatalog(){
+    if(typeof BomCore === "undefined") return null;
+    if(BC_CACHE.ref !== db.ings){
+      BC_CACHE.ref = db.ings;
+      BC_CACHE.cat = BomCore.buildCatalog(db.ings.map(function(i){
+        return { id:i.id, group:i.category||"其他",
+          kcal:(+i.kJ||0)/KJ/(+i.base||100)*100,   // kJ/base → kcal/100g
+          edible:1,
+          density:1,      // 饮品不做 ml→g 换算，保持 1 才与旧算法等价
+          perItem:0 };
+      }));
+    }
+    return BC_CACHE.cat;
+  }
+  function legacyProductKcal(p, milkId){
     var total=0, rows=[];
     p.items.forEach(function(it){
       var iid = it.role==="milk" ? (milkId||it.ingId) : it.ingId;
@@ -803,6 +823,25 @@
       rows.push({ing:i, qty:+it.qty||0, role:it.role, kcal:k});
     });
     return { total:total, rows:rows };
+  }
+  function productKcal(p, milkId){
+    var cat = bomCatalog();
+    if(!cat) return legacyProductKcal(p, milkId);
+    var meta=[], lines=[];
+    p.items.forEach(function(it){
+      var iid = it.role==="milk" ? (milkId||it.ingId) : it.ingId;
+      var i = ing(iid);
+      meta.push({it:it, ing:i, iid:iid});
+      lines.push({ id:iid, amount:+it.qty||0, unit: i?i.unit:"克" });
+    });
+    var r = BomCore.compute(lines, cat, { serving:1, rules:{ precision:8 } });
+    var byAt = {}; r.items.forEach(function(x){ byAt[x.at]=x; });
+    var rows = meta.map(function(m, idx){
+      var x = byAt[idx];
+      if(!m.ing) return {missing:true, ingId:m.iid, qty:+m.it.qty||0, role:m.it.role, kcal:0};
+      return {ing:m.ing, qty:+m.it.qty||0, role:m.it.role, kcal: x?x.kcal:0};
+    });
+    return { total:r.total, rows:rows };
   }
   /* 固定配方配比：不再支持顾客换奶，牛奶一律用配方里的固定款 */
   function defaultMilk(p){ return ""; }
