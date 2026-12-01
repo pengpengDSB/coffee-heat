@@ -1329,6 +1329,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 </div>
 
 <script src="https://fastly.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="./bom-core.js?v=1"></script>
 <script>
 (function(){
   "use strict";
@@ -1763,19 +1764,19 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       const oldIng = new Set((pack.ingredients||[]).map(function(r){return r.lid;}));
       const oldProd = new Set((pack.products||[]).map(function(r){return r.lid;}));
 
-      if(db.ings.length) await writeRows('ingredients', db.ings.map(ingToRow), 'admin_save_ingredient');
-      if(db.products.length) await writeRows('products', db.products.map(prodToRow), 'admin_save_product');
+      if(db.ings.length) await writeRows('ingredients', db.ings.map(ingToRow), 't_admin_save_ingredient');
+      if(db.products.length) await writeRows('products', db.products.map(prodToRow), 't_admin_save_product');
 
       const newIng = new Set(db.ings.map(function(x){return x.id;}));
       const newProd = new Set(db.products.map(function(x){return x.id;}));
       /* 注意：supabase-js 的请求是惰性的，必须 await / .then 才会真正发出 */
       for(const lid of Array.from(oldIng)){
         if(newIng.has(lid)) continue;
-        await removeRow('ingredients', lid, 'admin_delete_ingredient');
+        await removeRow('ingredients', lid, 't_admin_delete_ingredient');
       }
       for(const lid of Array.from(oldProd)){
         if(newProd.has(lid)) continue;
-        await removeRow('products', lid, 'admin_delete_product');
+        await removeRow('products', lid, 't_admin_delete_product');
       }
       syncNotify("catalog");   /* 通知大屏窗口重拉数据 */
       return true;
@@ -2071,7 +2072,28 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     return k<100?{cls:"low",label:"偏低"}: k<=250?{cls:"mid",label:"中等"}:{cls:"high",label:"偏高"};
   }
 
-  function productKcal(p, milkId){
+  /* ===== BomCore 接入（M1：后台与顾客端共用同一份核心） =====
+     饮品原来的口径是 kJ / 4.184 / base × 用量，餐食核心认 kcal/100g。
+     这里只做口径换算，density 保持 1（饮品不做 ml→g 换算），
+     与顾客端完全同构：同一份数据，两边必须算出同一个数。 */
+  var BC_CACHE = { ref:null, cat:null };
+  function bomCatalog(){
+    if(typeof BomCore === "undefined") return null;
+    if(BC_CACHE.ref !== db.ings){
+      BC_CACHE.ref = db.ings;
+      try{
+        BC_CACHE.cat = BomCore.buildCatalog(db.ings.map(function(i){
+          return { id:i.id, group:i.category||"其他",
+            kcal:(+i.kJ||0)/KJ/(+i.base||100)*100,   // kJ/base → kcal/100g
+            edible:1,
+            density:1,
+            perItem:0 };
+        }));
+      }catch(e){ BC_CACHE.cat = null; }
+    }
+    return BC_CACHE.cat;
+  }
+  function legacyProductKcal(p, milkId){
     var total=0, rows=[];
     p.items.forEach(function(it){
       var iid = it.role==="milk" ? (milkId||it.ingId) : it.ingId;
@@ -2082,6 +2104,25 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       rows.push({ing:i, qty:+it.qty||0, role:it.role, kcal:k});
     });
     return { total:total, rows:rows };
+  }
+  function productKcal(p, milkId){
+    var cat = bomCatalog();
+    if(!cat) return legacyProductKcal(p, milkId);
+    var meta=[], lines=[];
+    p.items.forEach(function(it){
+      var iid = it.role==="milk" ? (milkId||it.ingId) : it.ingId;
+      var i = ing(iid);
+      meta.push({it:it, ing:i, iid:iid});
+      lines.push({ id:iid, amount:+it.qty||0, unit: i?i.unit:"克" });
+    });
+    var r = BomCore.compute(lines, cat, { serving:1, rules:{ precision:8 } });
+    var byAt = {}; r.items.forEach(function(x){ byAt[x.at]=x; });
+    var rows = meta.map(function(m, idx){
+      var x = byAt[idx];
+      if(!m.ing) return {missing:true, ingId:m.iid, qty:+m.it.qty||0, role:m.it.role, kcal:0};
+      return {ing:m.ing, qty:+m.it.qty||0, role:m.it.role, kcal: x?x.kcal:0};
+    });
+    return { total:r.total, rows:rows };
   }
   /* ================= 前台模板预设 ================= */
   function presets(){
