@@ -960,6 +960,25 @@
     align-items:center;justify-content:center}
   .set-row.on .set-pick{border-color:var(--ink)}
   .set-row.on .set-pick::after{content:"";width:10px;height:10px;border-radius:50%;background:var(--ink)}
+  /* 规格设置 */
+  .spec-panel{margin-top:24px;border-top:1px solid var(--line-strong);max-width:920px}
+  .spec-card{padding:18px 0;border-bottom:1px solid var(--line)}
+  .spec-card.off .spec-name,.spec-card.off .spec-opts{opacity:.4}
+  .spec-name{display:flex;align-items:center;gap:9px;font-size:15px;font-weight:600;color:var(--ink)}
+  .spec-key{font-size:10px;font-weight:400;letter-spacing:.1em;color:var(--ink-faint);
+    border:1px solid var(--line);border-radius:999px;padding:1px 8px;text-transform:uppercase}
+  .spec-opts{margin-top:6px;font-size:11.5px;color:var(--ink-soft);line-height:1.9}
+  .spec-ctrl{display:flex;flex-wrap:wrap;gap:20px;align-items:center;margin-top:13px}
+  .spec-sw{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;color:var(--ink);cursor:pointer;user-select:none}
+  .spec-sw input{width:15px;height:15px;accent-color:var(--ink);cursor:pointer;margin:0}
+  .spec-def{display:inline-flex;align-items:center;gap:8px;font-size:11.5px;color:var(--ink-faint);letter-spacing:.06em}
+  .spec-def select{font:inherit;font-size:12.5px;color:var(--ink);background:var(--card);letter-spacing:0;
+    border:1px solid var(--line-strong);border-radius:2px;padding:6px 10px;outline:none;cursor:pointer}
+  .spec-def select:focus{border-color:var(--ink)}
+  .spec-acts{display:flex;align-items:center;gap:14px;margin-top:22px;flex-wrap:wrap}
+  .spec-acts .hint{font-size:11px;color:var(--ink-faint)}
+  .spec-note{margin-top:18px;padding:12px 14px;border:1px solid var(--line);background:var(--card-2);
+    font-size:11.5px;color:var(--ink-soft);line-height:1.9;max-width:920px}
   .set-pass{display:flex;align-items:center;gap:10px;margin-top:24px;max-width:1040px;flex-wrap:wrap}
   .set-pass label{font-size:9.5px;letter-spacing:.16em;color:var(--ink-faint)}
   .set-pass input{width:260px;border:none;border-bottom:1.5px solid var(--line-strong);background:none;font:inherit;
@@ -1330,6 +1349,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
 <script src="https://fastly.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="./bom-core.js?v=1"></script>
+<script src="./spec-core.js?v=1"></script>
 <script>
 (function(){
   "use strict";
@@ -2894,6 +2914,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       '<button data-tab="beans" class="'+(state.tab==="beans"?"active":"")+'">豆价计算</button>' +
       '<button data-tab="quotes" class="'+(state.tab==="quotes"?"active":"")+'">辅料比价</button>' +
       '<button data-tab="settings" class="'+(state.tab==="settings"?"active":"")+'">前台设置</button>' +
+      '<button data-tab="spec" class="'+(state.tab==="spec"?"active":"")+'">规格设置</button>' +
       '</div>';
     html += '<input type="file" id="importFile" accept="application/json" hidden>';
     html += '<div id="adminBody"></div>';
@@ -2934,6 +2955,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     else if(state.tab==="beans") renderBeans();
     else if(state.tab==="quotes") renderQuotes();
     else if(state.tab==="settings") renderSettings();
+    else if(state.tab==="spec") renderSpec();
     else if(state.tab==="customers"){
       renderCustomers();
       if(!ordLoaded){ loadAdminOrders().then(function(){ if(state.tab==="customers") renderCustomers(); }); }
@@ -3186,6 +3208,147 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       var url=location.origin+location.pathname;
       try{ navigator.clipboard.writeText(url); toast("已复制登录链接"); }catch(e){ toast("复制失败，请手动复制地址"); }
     });
+  }
+
+  /* ----- 规格设置 -----
+     行业模板定义「有哪些维度、每个维度有哪些选项」，商家只能：
+       ① 对顾客显示 / 隐藏某个维度
+       ② 改该维度的默认值
+     增删选项属于换模板，留给平台侧，避免同一业态的店把口径写散。
+     存云端 t_spec_templates(tenant, template jsonb)，顾客端 loadSpecTemplate() 读同一份。 */
+  var specTpl=null, specLoaded=false, specFromCloud=false, specDirty=false;
+
+  async function loadSpecTpl(){
+    if(!supaReady() || !sb) return;
+    try{
+      var r = await sb.rpc("t_spec_template", {p_tenant:adminTenant()});
+      if(r && !r.error && r.data && r.data.dims){
+        specTpl = SpecCore.normalize(r.data);
+        specFromCloud = true;
+        specDirty = false;
+      }
+    }catch(e){}
+    if(!specTpl) specTpl = SpecCore.normalize(SpecCore.TEMPLATES.drink);
+  }
+
+  function specCurrent(){
+    if(!specTpl) specTpl = SpecCore.normalize(SpecCore.TEMPLATES.drink);
+    return specTpl;
+  }
+
+  function specStateText(){
+    if(specDirty) return "有改动，还没保存 —— 点下面「保存到线上」才生效";
+    if(specFromCloud) return "已读到线上模板 · "+specCurrent().name+" · 改完保存，顾客端刷新即生效";
+    return "线上还没有这份模板，当前显示内置「"+specCurrent().name+"」，保存一次就写上去";
+  }
+
+  function renderSpec(){
+    if(!specLoaded && supaReady()){
+      specLoaded = true;
+      loadSpecTpl().then(function(){ if(state.tab==="spec") render(); });
+    }
+    var t = specCurrent();
+
+    var html = '<div class="set-head"><h2>规格设置 · 顾客点单时要选的选项</h2>'+
+      '<p>糖度、冰量这类选项只记录「做法」，<b>不参与热量计算</b>，所以它和配方是两件事。'+
+      '有哪些维度、每个维度有哪些选项，由行业模板定死（饮品店就是糖度 + 冰量）。'+
+      '你能改两件事：这个维度<b>对顾客显不显示</b>、顾客打开时<b>默认选哪个</b>。'+
+      '关掉的维度不再出现在点单页，订单里也不再记这一项。</p>'+
+      '<div class="set-sync" id="specState">'+esc(specStateText())+'</div>'+
+      '</div>';
+
+    html += '<div class="spec-panel">';
+    t.dims.forEach(function(d,i){
+      html += '<div class="spec-card'+(d.enabled?'':' off')+'" data-i="'+i+'">'+
+        '<div class="spec-name">'+esc(d.label)+'<span class="spec-key">'+esc(d.key)+'</span></div>'+
+        '<div class="spec-opts">'+(d.note?esc(d.note)+' · ':'')+'共 '+d.options.length+' 档：'+esc(d.options.join(' / '))+'</div>'+
+        '<div class="spec-ctrl">'+
+          '<label class="spec-sw"><input type="checkbox" data-on="'+i+'"'+(d.enabled?' checked':'')+'><span>对顾客显示</span></label>'+
+          '<label class="spec-def">默认值<select data-def="'+i+'">'+
+            d.options.map(function(o){ return '<option value="'+esc(o)+'"'+(o===d.def?' selected':'')+'>'+esc(o)+'</option>'; }).join('')+
+          '</select></label>'+
+        '</div>'+
+      '</div>';
+    });
+    html += '</div>';
+
+    html += '<div class="spec-acts">'+
+      '<button class="btn" id="specSave"'+(adminPass()?'':' disabled')+'>'+(adminPass()?'保存到线上':'保存到线上（需口令）')+'</button>'+
+      '<button class="ghost-btn" id="specReset">恢复内置模板</button>'+
+      '<span class="hint">模板编号：'+esc(t.id)+'</span>'+
+      '</div>';
+
+    html += '<div class="spec-note">为什么不让商家自己加选项：选项一多，同一个意思会被写成「少糖 / 半糖 / 五分糖」三种，'+
+      '统计口径就散了。要加维度（温度、杯型）属于换行业模板，平台侧统一改，同业态所有店一起生效。</div>';
+
+    document.getElementById("adminBody").innerHTML = html;
+
+    function markDirty(){
+      specDirty = true;
+      var s = document.getElementById("specState");
+      if(s) s.textContent = specStateText();
+    }
+
+    document.querySelectorAll("#adminBody [data-on]").forEach(function(el){
+      el.addEventListener("change", function(){
+        var i = +el.dataset.on;
+        specCurrent().dims[i].enabled = !!el.checked;
+        var card = el.closest(".spec-card");
+        if(card) card.classList.toggle("off", !el.checked);
+        markDirty();
+      });
+    });
+
+    document.querySelectorAll("#adminBody [data-def]").forEach(function(el){
+      el.addEventListener("change", function(){
+        var i = +el.dataset.def;
+        specCurrent().dims[i].def = el.value;
+        markDirty();
+      });
+    });
+
+    var saveBtn = document.getElementById("specSave");
+    if(saveBtn) saveBtn.addEventListener("click", saveSpecTemplate);
+
+    var resetBtn = document.getElementById("specReset");
+    if(resetBtn) resetBtn.addEventListener("click", function(){
+      if(!confirm("把当前编辑内容换回内置饮品模板（糖度 + 冰量）？还需要点保存才会写进线上。")) return;
+      specTpl = SpecCore.normalize(SpecCore.TEMPLATES.drink);
+      specDirty = true;
+      render();
+      toast("已换回内置模板，记得点保存");
+    });
+  }
+
+  function specErrMsg(e){
+    var m = String((e && e.message) || e || "");
+    if(/Could not find the function|schema cache/i.test(m)) return "云端还没建这张表，先在 Supabase 跑一遍 sql/规格模板.sql";
+    if(/permission denied|row-level security/i.test(m)) return "云端权限不足，检查表上的 RLS 策略";
+    if(/Failed to fetch|NetworkError/i.test(m)) return "网络断了，稍后再试";
+    return m;
+  }
+
+  async function saveSpecTemplate(){
+    if(!supaReady() || !sb){ toast("当前是本地模式，不写云端"); return; }
+    var pass = adminPass();
+    if(!pass){ toast("登录状态已失效，重新登录后再保存"); return; }
+    var btn = document.getElementById("specSave");
+    if(btn){ btn.disabled = true; btn.textContent = "保存中…"; }
+    var payload = specCurrent();
+    var ok = false;
+    try{
+      var r = await sb.rpc("t_admin_save_spec_template", {p_tenant:adminTenant(), p_pass:pass, p_template:payload});
+      if(r && r.error){ toast("保存失败："+specErrMsg(r.error)); }
+      else if(r && r.data && r.data.ok === false){ toast("保存失败："+(r.data.msg||"未知原因")); }
+      else { specTpl = payload; specFromCloud = true; specDirty = false; ok = true; toast("已保存，顾客端刷新后生效"); }
+    }catch(e){ toast("保存失败："+((e&&e.message)||e)); }
+    if(ok){
+      if(state.tab==="spec") render();
+    }else{
+      if(btn){ btn.disabled = false; btn.textContent = "保存到线上"; }
+      var s = document.getElementById("specState");
+      if(s){ s.textContent = "上次保存没成功，改动还在本地，可以再点一次"; s.style.color = "#B4453B"; }
+    }
   }
 
   function renderOrders(){
