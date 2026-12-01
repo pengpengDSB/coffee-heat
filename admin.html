@@ -3312,8 +3312,10 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
     var resetBtn = document.getElementById("specReset");
     if(resetBtn) resetBtn.addEventListener("click", function(){
-      if(!confirm("把当前编辑内容换回内置饮品模板（糖度 + 冰量）？还需要点保存才会写进线上。")) return;
-      specTpl = SpecCore.normalize(SpecCore.TEMPLATES.drink);
+      var tid = specCurrent().id;
+      var nm = (SpecCore.TEMPLATES[tid] && SpecCore.TEMPLATES[tid].name) || "饮品";
+      if(!confirm("把当前编辑内容换回内置「"+nm+"」模板？还需要点保存才会写进线上。")) return;
+      specTpl = SpecCore.normalize(SpecCore.TEMPLATES[tid] || SpecCore.TEMPLATES.drink);
       specDirty = true;
       render();
       toast("已换回内置模板，记得点保存");
