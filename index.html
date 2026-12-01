@@ -531,6 +531,7 @@
 
 <script src="https://fastly.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="./bom-core.js?v=1"></script>
+<script src="./spec-core.js?v=1"></script>
 <script>
 (function(){
   "use strict";
@@ -614,7 +615,7 @@
       '</span></div>';
   }
   var state = { tab:"home", selProduct:null, milkSel:{}, cat:"全部", heat:"全部", q:"", mePage:null, selId:null,
-    sugar:{}, ice:{}, qty:{}, cart:[], sheet:false, viewOrder:null, orders:[], closed:false };
+    specs:{}, qty:{}, cart:[], sheet:false, viewOrder:null, orders:[], closed:false };
 
   /* ---------- 本机存储：购物车 / 匿名访客 / 订单 / 顾客身份，全部按商户分键 ---------- */
   var CART_KEY="cafe_cart_v1_"+TENANT, VIS_KEY="cafe_visitor_v1_"+TENANT, ORD_KEY="cafe_orders_v1_"+TENANT;
@@ -735,7 +736,8 @@
   function cartTotal(){ return state.cart.reduce(function(s,x){ return s + x.price*x.qty; },0); }
   function cartKcal(){ return state.cart.reduce(function(s,x){ return s + x.kcal*x.qty; },0); }
   function saveCart(){ writeLS(CART_KEY, state.cart); }
-  function itemKey(pid, milk, sugar, ice){ return [pid,milk||"-",sugar||"-",ice||"-"].join("|"); }
+  /* 同一杯的唯一标识：pid + 奶 + 规格串（规格串按维度 key 字典序，商家调顺序也不影响） */
+  function itemKey(pid, milk, specs){ return [pid, milk||"-", specStr(specs)||"-"].join("|"); }
 
   function defaultData(){
     return {
@@ -1136,8 +1138,8 @@
       var it=state.cart.filter(function(x){ return x.key===qEditKey; })[0];
       if(it){
         if(it.milk) state.milkSel[pid]=it.milk;
-        if(it.sugar) state.sugar[pid]=it.sugar;
-        if(it.ice) state.ice[pid]=it.ice;
+        /* 老购物车里是平铺的 sugar/ice，转成 specs 再回显 */
+        state.specs[pid] = it.specs || (typeof SpecCore!=="undefined" ? SpecCore.fromLegacy(it, specTpl()) : {});
         state.qty[pid]=it.qty;
       }
     }
@@ -1148,11 +1150,11 @@
   }
   function saveQuickEdit(pid){
     var p=byId(db.products,pid); if(!p) return;
-    var cf=detailCfg(p), nk=itemKey(p.id,cf.milkId,cf.sugar,cf.ice);
+    var cf=detailCfg(p), nk=itemKey(p.id,cf.milkId,cf.specs);
     var idx=-1;
     state.cart.forEach(function(x,i){ if(x.key===qEditKey) idx=i; });
     var item={key:nk,pid:p.id,name:p.name,price:Number(p.price)||0,kcal:r1(productKcal(p,cf.milkId).total),
-      milk:cf.milkId,sugar:cf.sugar,ice:cf.ice,qty:cf.qty};
+      milk:cf.milkId,specs:cf.specs,sugar:cf.specs.sugar||"",ice:cf.specs.ice||"",qty:cf.qty};
     var dup=null;
     state.cart.forEach(function(x,i){ if(x.key===nk && i!==idx) dup=x; });
     if(dup){ dup.qty+=cf.qty; if(idx>=0) state.cart.splice(idx,1); }
@@ -1199,22 +1201,16 @@
         '<button id="qclose" aria-label="关闭">✕</button>'+
       '</div>'+
       milk+
-      '<div class="specrow"><div class="sl"><b>糖度</b><span>只记录做法</span></div><div class="specopts">'+
-        ["标准糖","少糖","无糖"].map(function(v){ return '<button data-qsugar="'+v+'" class="'+(cf.sugar===v?"on":"")+'">'+v+'</button>'; }).join("")+'</div></div>'+
-      '<div class="specrow"><div class="sl"><b>冰量</b><span>只记录做法</span></div><div class="specopts">'+
-        ["热","正常冰","少冰","去冰"].map(function(v){ return '<button data-qice="'+v+'" class="'+(cf.ice===v?"on":"")+'">'+v+'</button>'; }).join("")+'</div></div>'+
+      specRowsHTML(cf.specs, "q", "只记录做法")+
       '<div class="qbar2"><div class="qq"><button id="qminus">−</button><b>'+cf.qty+'</b><button id="qplus">+</button></div>'+
         '<button class="go" id="qaddcart">'+((qEditKey?"保存修改 · ¥":(price?"加入购物车 · ¥":"")))+(price?money(price*cf.qty):"")+'</button></div>';
     document.getElementById("qclose").addEventListener("click",closeQuick);
     Array.prototype.forEach.call(sheet.querySelectorAll("[data-qmilk]"),function(b){
       b.addEventListener("click",function(){ state.milkSel[p.id]=b.dataset.qmilk; renderQuick(); });
     });
-    Array.prototype.forEach.call(sheet.querySelectorAll("[data-qsugar]"),function(b){
-      b.addEventListener("click",function(){ state.sugar[p.id]=b.dataset.qsugar; renderQuick(); });
-    });
-    Array.prototype.forEach.call(sheet.querySelectorAll("[data-qice]"),function(b){
-      b.addEventListener("click",function(){ state.ice[p.id]=b.dataset.qice; renderQuick(); });
-    });
+    bindSpecClicks(sheet, "q",
+      function(){ var pp=byId(db.products,qPid); return pp?specOf(pp):(state.specs[qPid]||{}); },
+      function(next){ state.specs[qPid]=next; renderQuick(); });
     document.getElementById("qminus").addEventListener("click",function(){
       state.qty[p.id]=Math.max(1,(state.qty[p.id]||1)-1); renderQuick();
     });
@@ -1228,11 +1224,58 @@
     });
   }
 
+  /* ===== 规格配置接入（SpecCore）=====
+     糖度/冰量原来是两处各写一遍的数组，现在统一从模板读。
+     模板优先云端（t_spec_template），读不到就用内置饮品模板；
+     规格只记录做法、不参与热量，所以核心没加载上时不渲染选项，
+     但下单照常 —— 不会算出错的数，只是少了个可选项。 */
+  var SPEC_TPL = null;
+  function specTpl(){
+    if(typeof SpecCore === "undefined") return { id:"none", name:"", dims:[] };
+    return SpecCore.active(SPEC_TPL || SpecCore.DEFAULT);
+  }
+  function specOf(p){
+    if(typeof SpecCore === "undefined") return {};
+    return SpecCore.pick(specTpl(), state.specs[p.id]);
+  }
+  function specStr(specs){
+    if(typeof SpecCore === "undefined" || !specs) return "";
+    return SpecCore.serialize(specTpl(), specs);
+  }
+  function specDesc(x){
+    if(typeof SpecCore === "undefined") return "";
+    var s = x && x.specs ? x.specs : (typeof SpecCore.fromLegacy === "function" ? SpecCore.fromLegacy(x, specTpl()) : {});
+    return SpecCore.describe(specTpl(), s);
+  }
+  /* 规格选项区：两处 UI 共用同一份渲染，文案各自传（快速层窄，写得短） */
+  function specRowsHTML(sel, prefix, noteOverride){
+    return specTpl().dims.map(function(d){
+      var note = (noteOverride != null) ? noteOverride : d.note;
+      var cur = sel ? sel[d.key] : d.def;
+      return '<div class="specrow"><div class="sl"><b>'+esc(d.label)+'</b>'+
+        (note?'<span>'+esc(note)+'</span>':"")+'</div><div class="specopts">'+
+        d.options.map(function(v){
+          return '<button data-'+prefix+'dim="'+esc(d.key)+'" data-'+prefix+'val="'+esc(v)+'" class="'+(cur===v?"on":"")+'">'+esc(v)+'</button>';
+        }).join("")+'</div></div>';
+    }).join("");
+  }
+  function bindSpecClicks(rootEl, prefix, getCur, apply){
+    Array.prototype.forEach.call(rootEl.querySelectorAll("[data-"+prefix+"dim]"),function(b){
+      b.addEventListener("click",function(){
+        var cur = {};
+        var dims = specTpl().dims;
+        dims.forEach(function(d){ cur[d.key] = d.def; });
+        var now = getCur() || {};
+        dims.forEach(function(d){ if(now[d.key]!=null) cur[d.key] = now[d.key]; });
+        cur[b.dataset[prefix+"dim"]] = b.dataset[prefix+"val"];
+        apply(cur);
+      });
+    });
+  }
   function detailCfg(p){
     return {
       milkId: defaultMilk(p),
-      sugar: state.sugar[p.id] || "标准糖",
-      ice: state.ice[p.id] || "正常冰",
+      specs: specOf(p),
       qty: state.qty[p.id] || 1
     };
   }
@@ -1255,15 +1298,7 @@
         (hasGap?'<div class="gapnote">灰掉的牛奶还没填千焦值，补完后台就能切换重算。</div>':"")+'</div>';
     }
 
-    var sugar = '<div class="specrow"><div class="sl"><b>糖度</b><span>只记录做法，不改已标热量</span></div><div class="specopts">'+
-      ["标准糖","少糖","无糖"].map(function(s){
-        return '<button data-sugar="'+s+'" class="'+(cf.sugar===s?"on":"")+'">'+s+'</button>';
-      }).join("")+'</div></div>';
-
-    var ice = '<div class="specrow"><div class="sl"><b>冰量</b><span>只记录做法，不改已标热量</span></div><div class="specopts">'+
-      ["热","正常冰","少冰","去冰"].map(function(s){
-        return '<button data-ice="'+s+'" class="'+(cf.ice===s?"on":"")+'">'+s+'</button>';
-      }).join("")+'</div></div>';
+    var specs = specRowsHTML(cf.specs, "", "只记录做法，不改已标热量");
 
     var rows=c.rows.map(function(r){
       if(r.missing) return '<tr><td>配料缺失</td><td class="u">已删除</td><td class="c miss">—</td></tr>';
@@ -1295,7 +1330,7 @@
             '<div><span>档位</span><b>'+esc(tg)+'</b></div>' +
           '</div>' +
         '</div>' +
-        milk + sugar + ice +
+        milk + specs +
         '<div class="blk"><div class="lb"><b>配料记录</b><span>单位热量 × 用量</span></div>' +
           '<table class="tbl">'+rows+'</table>' +
           '<div class="totrow"><div class="l">整杯合计</div><div class="r"><b>≈'+nz(c.total)+'</b><em>大卡</em></div></div>' +
@@ -1307,12 +1342,9 @@
     Array.prototype.forEach.call(app.querySelectorAll("[data-milk]"),function(b){
       b.addEventListener("click",function(){ state.milkSel[p.id]=b.dataset.milk; render(); });
     });
-    Array.prototype.forEach.call(app.querySelectorAll("[data-sugar]"),function(b){
-      b.addEventListener("click",function(){ state.sugar[p.id]=b.dataset.sugar; render(); });
-    });
-    Array.prototype.forEach.call(app.querySelectorAll("[data-ice]"),function(b){
-      b.addEventListener("click",function(){ state.ice[p.id]=b.dataset.ice; render(); });
-    });
+    bindSpecClicks(app, "",
+      function(){ return specOf(p); },
+      function(next){ state.specs[p.id]=next; render(); });
     document.getElementById("qminus").addEventListener("click",function(){
       state.qty[p.id]=Math.max(1,(state.qty[p.id]||1)-1); render();
     });
@@ -1324,13 +1356,13 @@
 
   function addToCart(p){
     var cf=detailCfg(p), c=productKcal(p,cf.milkId);
-    var key=itemKey(p.id,cf.milkId,cf.sugar,cf.ice);
+    var key=itemKey(p.id,cf.milkId,cf.specs);
     var price=Number(p.price)||0;
     var exist=state.cart.filter(function(x){ return x.key===key; })[0];
     if(exist){ exist.qty+=cf.qty; }
     else{
       state.cart.push({key:key,pid:p.id,name:p.name,price:price,kcal:r1(c.total),
-        milk:cf.milkId,sugar:cf.sugar,ice:cf.ice,qty:cf.qty});
+        milk:cf.milkId,specs:cf.specs,sugar:cf.specs.sugar||"",ice:cf.specs.ice||"",qty:cf.qty});
     }
     saveCart(); state.qty[p.id]=1;
     toast("已加入购物车 · "+cartCount()+" 件");
@@ -1554,8 +1586,8 @@
   function specLine(x){
     var a=[];
     if(x.milk){ var mi=ing(x.milk); if(mi) a.push(mi.name); }
-    if(x.sugar) a.push(x.sugar);
-    if(x.ice) a.push(x.ice);
+    var s = specDesc(x);
+    if(s) a.push(s);
     a.push("中杯");
     return a.join(" · ");
   }
@@ -1576,7 +1608,8 @@
     var note=noteEl?noteEl.value.trim():"";
     var now=new Date(), prefix="A"+pad2(now.getMonth()+1)+pad2(now.getDate())+"-";
     var items=state.cart.map(function(x){
-      return {pid:x.pid,name:x.name,qty:x.qty,price:x.price,kcal:x.kcal,milk:x.milk,sugar:x.sugar,ice:x.ice};
+      return {pid:x.pid,name:x.name,qty:x.qty,price:x.price,kcal:x.kcal,milk:x.milk,
+        specs:x.specs||null, sugar:x.sugar||"", ice:x.ice||""};
     });
     var me=buyer();
     var payload={tenant:TENANT, order_no:"", visitor_id:visitorId(), items:items,
@@ -1765,6 +1798,19 @@
     renderCartBar();
   }
 
+  /* 规格模板从云端读；表还没建 / 没配过，就静默用内置模板。
+     这里不报错、不拦截启动：规格配置不该把整店卡住。 */
+  async function loadSpecTemplate(){
+    if(typeof SpecCore === "undefined" || !supaReady() || !sb) return;
+    try{
+      var r = await sb.rpc("t_spec_template", { p_tenant: TENANT });
+      if(r && !r.error && r.data && r.data.dims && r.data.dims.length){
+        var t = SpecCore.normalize(r.data);
+        SPEC_TPL = t;
+      }
+    }catch(e){ /* 表不存在或网络异常都不影响，继续用内置 */ }
+  }
+
   async function boot(){
     app.innerHTML='<div class="cs-loader"><div class="cl-line"><span></span></div><div class="cl-sub">正在准备今天的饮品</div></div>';
     await loadLoginMode();
@@ -1778,6 +1824,7 @@
       var ings=(pack.ingredients||[]).map(rowToIng),
           prods=(pack.products||[]).map(rowToProduct).filter(function(p){ return p.active!==false; });
       db=(ings.length||prods.length)?{ings:ings,products:prods}:defaultData();
+      await loadSpecTemplate();
     }catch(e){
       db=defaultData();
     }
