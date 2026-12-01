@@ -971,6 +971,8 @@
   .spec-ctrl{display:flex;flex-wrap:wrap;gap:20px;align-items:center;margin-top:13px}
   .spec-sw{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;color:var(--ink);cursor:pointer;user-select:none}
   .spec-sw input{width:15px;height:15px;accent-color:var(--ink);cursor:pointer;margin:0}
+  .ad-price{font-size:10.5px;font-weight:500;color:var(--ink);background:var(--card-2,#F7F3EC);
+    border:1px solid var(--line);border-radius:999px;padding:1px 8px;letter-spacing:.02em}
   .spec-def{display:inline-flex;align-items:center;gap:8px;font-size:11.5px;color:var(--ink-faint);letter-spacing:.06em}
   .spec-def select{font:inherit;font-size:12.5px;color:var(--ink);background:var(--card);letter-spacing:0;
     border:1px solid var(--line-strong);border-radius:2px;padding:6px 10px;outline:none;cursor:pointer}
@@ -2915,6 +2917,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       '<button data-tab="quotes" class="'+(state.tab==="quotes"?"active":"")+'">辅料比价</button>' +
       '<button data-tab="settings" class="'+(state.tab==="settings"?"active":"")+'">前台设置</button>' +
       '<button data-tab="spec" class="'+(state.tab==="spec"?"active":"")+'">规格设置</button>' +
+      '<button data-tab="addons" class="'+(state.tab==="addons"?"active":"")+'">加料</button>' +
       '</div>';
     html += '<input type="file" id="importFile" accept="application/json" hidden>';
     html += '<div id="adminBody"></div>';
@@ -2956,6 +2959,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     else if(state.tab==="quotes") renderQuotes();
     else if(state.tab==="settings") renderSettings();
     else if(state.tab==="spec") renderSpec();
+    else if(state.tab==="addons") renderAddons();
     else if(state.tab==="customers"){
       renderCustomers();
       if(!ordLoaded){ loadAdminOrders().then(function(){ if(state.tab==="customers") renderCustomers(); }); }
@@ -3240,6 +3244,279 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     if(specDirty) return "有改动，还没保存 —— 点下面「保存到线上」才生效";
     if(specFromCloud) return "已读到线上模板 · "+specCurrent().name+" · 改完保存，顾客端刷新即生效";
     return "线上还没有这份模板，当前显示内置「"+specCurrent().name+"」，保存一次就写上去";
+  }
+
+  /* ============================================================
+   * 加料
+   * ------------------------------------------------------------
+   * 和「规格设置」是两件事，所以单开一页：
+   *   规格 = 免费、单选、只记录做法
+   *   加料 = 加钱、可选多份、要算热量、要进订单明细
+   * 一条加料只填四件事：叫什么、每份加多少钱、用哪个配料多少量、能加在哪些产品上。
+   * 热量不写死：按「配料单位热量 × 每份用量」现算，
+   * 配料以后补了千焦值，加料的热量自动跟着对。
+   * ============================================================ */
+  var addonRows = [], addonLoaded = false, addonMsg = "";
+
+  function addonStoreKey(){ return "cafe_addons_v1_" + adminTenant(); }
+  function addonLocalRead(){
+    try{ var a = JSON.parse(localStorage.getItem(addonStoreKey()) || "[]"); return Array.isArray(a) ? a : []; }
+    catch(e){ return []; }
+  }
+  function addonLocalWrite(){
+    try{ localStorage.setItem(addonStoreKey(), JSON.stringify(addonRows)); }catch(e){}
+  }
+
+  async function loadAddonRows(){
+    if(!supaReady()){
+      addonRows = addonLocalRead();
+      addonMsg = "本地演示模式：加料只存在这台浏览器里，不同步云端";
+      addonLoaded = true;
+      return;
+    }
+    try{
+      var r = await sb.rpc("t_addons", { p_tenant: adminTenant() });
+      if(r && !r.error && Array.isArray(r.data)){
+        addonRows = r.data;
+        addonMsg = "";
+      }else{
+        addonRows = [];
+        addonMsg = "线上还没有加料表 —— 先执行 sql/加料.sql，这页才能保存";
+      }
+    }catch(e){
+      addonRows = [];
+      addonMsg = "读加料失败：" + ((e && e.message) || e);
+    }
+    addonLoaded = true;
+  }
+
+  function addonKcalOf(a){
+    var i = ing(a.ing_id);
+    if(!i) return null;
+    var base = +i.base || 100, qty = +a.qty || 0;
+    if(!base) return null;
+    return Math.round((+i.kJ || 0) / base * qty / 4.184 * 10) / 10;
+  }
+  function addonScopeText(a){
+    var sc = a.scope;
+    if(!Array.isArray(sc) || !sc.length || sc.indexOf("*") >= 0) return "全店通用";
+    var names = sc.map(function(pid){
+      var p = byId(db.products, pid);
+      return p ? p.name : pid;
+    });
+    return names.join("、") || "未指定";
+  }
+  function addonNextLid(){
+    var n = 0;
+    addonRows.forEach(function(a){
+      var m = /^ad(\d+)$/.exec(a.lid || "");
+      if(m) n = Math.max(n, +m[1]);
+    });
+    return "ad" + (n + 1);
+  }
+  function addonNextSort(){
+    return addonRows.reduce(function(m,a){ return Math.max(m, +a.sort || 0); }, 0) + 1;
+  }
+
+  function renderAddons(){
+    if(!addonLoaded){
+      addonLoaded = true;
+      loadAddonRows().then(function(){ if(state.tab === "addons") render(); });
+    }
+
+    var html = '<div class="set-head"><h2>加料 · 顾客点单时可以额外加的</h2>' +
+      '<p>加料和规格是两件事：规格（糖度、冰量）免费、单选、只记做法；' +
+      '加料<b>要加钱、可以选多份、要算进热量和订单明细</b>，所以单独管。</p>' +
+      '<p>一条加料只要四样：叫什么、每份加多少钱、用哪个配料多少量、能加在哪些产品上。' +
+      '热量不写死，按配料的单位热量现算 —— 配料以后补了千焦值，这里自动跟着对。</p>' +
+      '<div class="set-sync">' + esc(addonMsg || ("线上共 " + addonRows.length + " 条加料 · 改完保存，顾客端刷新即生效")) + '</div>' +
+      '</div>';
+
+    html += '<div class="spec-panel">';
+    if(!addonRows.length){
+      html += '<div class="empty">还没有加料。<br>先想清楚一件事：这道菜顾客愿意为哪种加料多掏钱？<br>' +
+        '面馆通常是卤蛋、煎蛋、加牛肉；饮品店是加浓缩、加糖浆。</div>';
+    }else{
+      addonRows.slice().sort(function(x,y){ return (+x.sort||0)-(+y.sort||0); }).forEach(function(a){
+        var kc = addonKcalOf(a);
+        var ingObj = ing(a.ing_id);
+        html += '<div class="spec-card' + (a.active === false ? ' off' : '') + '" data-ad="' + esc(a.lid) + '">' +
+          '<div class="spec-name">' + esc(a.name) +
+            '<span class="ad-price">+¥' + esc(a.price) + '/份</span>' +
+            '<span class="spec-key">' + esc(a.lid) + '</span>' +
+          '</div>' +
+          '<div class="spec-opts">' +
+            (ingObj
+              ? ('按 ' + esc(ingObj.name) + ' ' + esc(a.qty) + esc(ingObj.unit) + ' 算 · 单份约 ' + (kc == null ? '—' : kc) + ' 大卡')
+              : '<span style="color:#B4553F">关联的配料已不存在，热量算不出来</span>') +
+            ' · ' + esc(addonScopeText(a)) +
+          '</div>' +
+          '<div class="spec-ctrl">' +
+            '<label class="spec-sw"><input type="checkbox" data-adon="' + esc(a.lid) + '"' + (a.active === false ? '' : ' checked') + '><span>对顾客显示</span></label>' +
+            '<button class="ghost-btn" data-adedit="' + esc(a.lid) + '">编辑</button>' +
+            '<button class="ghost-btn" data-adel="' + esc(a.lid) + '">删除</button>' +
+          '</div>' +
+        '</div>';
+      });
+    }
+    html += '</div>';
+
+    html += '<div class="spec-acts">' +
+      '<button class="btn" id="addonNew"' + (adminPass() ? '' : ' disabled') + '>' +
+        (adminPass() ? '新增加料' : '新增加料（需先登录）') + '</button>' +
+      '<span class="hint">加料按点位算，不参与成本核算；成本仍看配料库里的单价。</span>' +
+      '</div>';
+
+    html += '<div class="spec-note">为什么加料不塞进规格：规格是「一个维度选一个值」，' +
+      '加料是「每一项各自选 0、1、2 份，各自计钱」。数据结构不一样，硬塞会算错钱和热量。</div>';
+
+    document.getElementById("adminBody").innerHTML = html;
+
+    var nb = document.getElementById("addonNew");
+    if(nb) nb.addEventListener("click", function(){ openAddonModal(null); });
+
+    document.querySelectorAll("#adminBody [data-adon]").forEach(function(el){
+      el.addEventListener("change", function(){
+        var lid = el.dataset.adon;
+        var a = addonRows.filter(function(x){ return x.lid === lid; })[0];
+        if(!a) return;
+        saveAddonRow(Object.assign({}, a, { active: !!el.checked }), function(){
+          var card = el.closest(".spec-card");
+          if(card) card.classList.toggle("off", !el.checked);
+        });
+      });
+    });
+    document.querySelectorAll("#adminBody [data-adedit]").forEach(function(el){
+      el.addEventListener("click", function(){ openAddonModal(el.dataset.adedit); });
+    });
+    document.querySelectorAll("#adminBody [data-adel]").forEach(function(el){
+      el.addEventListener("click", function(){
+        var lid = el.dataset.adel;
+        var a = addonRows.filter(function(x){ return x.lid === lid; })[0];
+        if(!a) return;
+        if(!confirm("删除加料「" + a.name + "」？顾客端以后就看不到它了，已下的订单不受影响。")) return;
+        deleteAddonRow(lid);
+      });
+    });
+  }
+
+  async function saveAddonRow(row, after){
+    function okLocal(){
+      var i = -1;
+      addonRows.forEach(function(x,k){ if(x.lid === row.lid) i = k; });
+      if(i >= 0) addonRows[i] = row; else addonRows.push(row);
+      addonLocalWrite();
+      if(after) after();
+      closeModal();
+      render();
+      toast("已保存（本地演示）");
+    }
+    if(!supaReady()){ okLocal(); return; }
+
+    var btn = document.getElementById("a_save");
+    if(btn){ btn.disabled = true; btn.textContent = "保存中…"; }
+    try{
+      var r = await sb.rpc("t_admin_save_addon", { p_tenant: adminTenant(), p_pass: adminPass(), p_row: row });
+      if(r && r.data && r.data.ok){
+        var i = -1;
+        addonRows.forEach(function(x,k){ if(x.lid === row.lid) i = k; });
+        if(i >= 0) addonRows[i] = row; else addonRows.push(row);
+        addonMsg = "";
+        closeModal();
+        render();
+        toast("已保存 · 顾客端刷新即生效");
+      }else{
+        toast((r && r.data && r.data.msg) || "保存失败");
+        if(btn){ btn.disabled = false; btn.textContent = "保存"; }
+      }
+    }catch(e){
+      toast("保存出错：" + ((e && e.message) || e));
+      if(btn){ btn.disabled = false; btn.textContent = "保存"; }
+    }
+  }
+
+  async function deleteAddonRow(lid){
+    if(!supaReady()){
+      addonRows = addonRows.filter(function(x){ return x.lid !== lid; });
+      addonLocalWrite(); render(); toast("已删除（本地演示）"); return;
+    }
+    try{
+      var r = await sb.rpc("t_admin_delete_addon", { p_tenant: adminTenant(), p_pass: adminPass(), p_lid: lid });
+      if(r && r.data && r.data.ok){
+        addonRows = addonRows.filter(function(x){ return x.lid !== lid; });
+        render(); toast("已删除");
+      }else{
+        toast((r && r.data && r.data.msg) || "删除失败");
+      }
+    }catch(e){ toast("删除出错：" + ((e && e.message) || e)); }
+  }
+
+  function openAddonModal(lid){
+    var a = lid ? addonRows.filter(function(x){ return x.lid === lid; })[0] : null;
+    a = a || { lid:"", name:"", price:"", ing_id:"", qty:"", scope:["*"], active:true, sort:addonNextSort() };
+    var sc = (Array.isArray(a.scope) && a.scope.length) ? a.scope : ["*"];
+    var allShop = sc.indexOf("*") >= 0;
+
+    document.getElementById("modal").innerHTML =
+      '<h2>' + (lid ? '编辑加料' : '新增加料') + '</h2>' +
+      '<div class="field"><label>加料名称（顾客看到的就是这行字）</label>' +
+        '<input id="a_name" value="' + esc(a.name) + '" placeholder="例：加一份浓缩 / 卤蛋 / 加牛肉"></div>' +
+      '<div class="row2">' +
+        '<div class="field"><label>每份加价（元）</label><input type="number" id="a_price" min="0" step="0.5" value="' + esc(a.price) + '" placeholder="例：3"></div>' +
+        '<div class="field"><label>每份用量（按配料的单位）</label><input type="number" id="a_qty" min="0" step="1" value="' + esc(a.qty) + '" placeholder="例：36"></div>' +
+      '</div>' +
+      '<div class="field"><label>用哪个配料算热量</label><select id="a_ing">' +
+        '<option value="">— 选配料 —</option>' +
+        db.ings.map(function(i){
+          return '<option value="' + esc(i.id) + '"' + (i.id === a.ing_id ? ' selected' : '') + '>' +
+            esc(i.name) + '（' + esc(i.unit) + '）</option>';
+        }).join("") +
+      '</select></div>' +
+      '<div class="field"><label>能加在哪些产品上</label>' +
+        '<label class="spec-sw" style="margin:2px 0 10px"><input type="checkbox" id="a_all"' + (allShop ? ' checked' : '') + '><span>全店通用</span></label>' +
+        '<div id="a_prods" style="' + (allShop ? 'display:none' : '') + '">' +
+          db.products.map(function(p){
+            return '<label class="spec-sw" style="margin:0 16px 8px 0"><input type="checkbox" data-ap="' + esc(p.id) + '"' +
+              (sc.indexOf(p.id) >= 0 ? ' checked' : '') + '><span>' + esc(p.name) + '</span></label>';
+          }).join("") +
+        '</div>' +
+      '</div>' +
+      '<div class="row2">' +
+        '<div class="field"><label>排序（越小越靠前）</label><input type="number" id="a_sort" step="1" value="' + esc(a.sort || 0) + '"></div>' +
+        '<div class="field"><label>对顾客显示</label>' +
+          '<label class="spec-sw" style="margin-top:9px"><input type="checkbox" id="a_active"' + (a.active === false ? '' : ' checked') + '><span>显示</span></label></div>' +
+      '</div>' +
+      '<div class="btn-row">' +
+        '<button class="btn" id="a_save">保存</button>' +
+        ' <button class="ghost-btn" id="a_cancel">取消</button>' +
+      '</div>';
+
+    document.getElementById("overlay").classList.add("open");
+
+    var allEl = document.getElementById("a_all"), prodsEl = document.getElementById("a_prods");
+    allEl.addEventListener("change", function(){ prodsEl.style.display = allEl.checked ? "none" : "block"; });
+    document.getElementById("a_cancel").addEventListener("click", closeModal);
+    document.getElementById("a_save").addEventListener("click", function(){
+      var name = document.getElementById("a_name").value.trim();
+      var ingId = document.getElementById("a_ing").value;
+      var picked = [];
+      document.querySelectorAll("#a_prods [data-ap]").forEach(function(el){ if(el.checked) picked.push(el.dataset.ap); });
+      var scope = allEl.checked ? ["*"] : picked;
+      if(!name){ toast("加料名不能为空"); return; }
+      if(!ingId){ toast("要选一个配料，不然热量算不出来"); return; }
+      if(!scope.length){ toast("至少勾一个适用产品，或者选全店通用"); return; }
+      saveAddonRow({
+        lid: lid || addonNextLid(),
+        name: name,
+        price: +(document.getElementById("a_price").value || 0),
+        ing_id: ingId,
+        qty: +(document.getElementById("a_qty").value || 0),
+        grp: "",
+        scope: scope,
+        active: document.getElementById("a_active").checked,
+        sort: +(document.getElementById("a_sort").value || 0)
+      });
+    });
   }
 
   function renderSpec(){

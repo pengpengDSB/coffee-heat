@@ -170,6 +170,28 @@
   .milks button:disabled{color:var(--gray-2);border-color:var(--line-2);cursor:default}
   .milks button i{font-style:normal;font-size:8.5px;margin-left:4px;letter-spacing:0}
   .gapnote{font-size:9.5px;color:var(--gray-2);margin-top:9px;letter-spacing:.03em}
+  /* 加料：可多选、每项单独计份数，价格与热量都跟着变 */
+  .addons{margin-top:10px}
+  .ad{display:flex;align-items:center;justify-content:space-between;gap:12px;
+    padding:11px 0;border-bottom:1px solid var(--line-2)}
+  .ad:last-child{border-bottom:none}
+  .adl{display:flex;flex-direction:column;gap:4px;min-width:0}
+  .adl b{font-size:12px;font-weight:500;letter-spacing:.02em}
+  .adl span{font-size:9px;color:var(--gray);letter-spacing:.04em}
+  .adq{display:flex;align-items:center;gap:10px;flex-shrink:0}
+  .adq button{width:24px;height:24px;border:1px solid var(--line);background:none;font:inherit;
+    font-size:13px;line-height:1;color:var(--ink-2);cursor:pointer;padding:0}
+  .adq button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+  .adq b{font-family:Archivo,sans-serif;font-size:13px;font-weight:400;min-width:12px;text-align:center}
+  .adq b.zero{color:var(--gray-2)}
+  .adq button:disabled{color:var(--line);border-color:var(--line);cursor:default}
+  /* 加料行在配料记录里单独标出来，一眼看出是顾客加的、不是配方里的 */
+  .tbl tr.adrow td{background:#FBF8F0}
+  .tbl tr.adrow .adn{font-style:normal;font-size:8.5px;letter-spacing:.04em;color:#fff;
+    background:var(--ink-2,#4A463C);padding:1px 4px;margin-left:5px;vertical-align:1px}
+  .totsub{display:block;font-style:normal;font-size:8.5px;color:var(--gray);letter-spacing:.03em;margin-top:3px}
+  .adbadge{position:absolute;right:0;bottom:100%;margin-bottom:5px;font-size:9px;letter-spacing:.06em;
+    color:#fff;background:rgba(24,21,16,.8);padding:3px 7px}
 
   .tbl{width:100%;border-collapse:collapse;margin-top:2px}
   .tbl tr{border-bottom:1px solid var(--line-2)}
@@ -615,7 +637,7 @@
       '</span></div>';
   }
   var state = { tab:"home", selProduct:null, milkSel:{}, cat:"全部", heat:"全部", q:"", mePage:null, selId:null,
-    specs:{}, qty:{}, cart:[], sheet:false, viewOrder:null, orders:[], closed:false };
+    specs:{}, addons:{}, qty:{}, cart:[], sheet:false, viewOrder:null, orders:[], closed:false };
 
   /* ---------- 本机存储：购物车 / 匿名访客 / 订单 / 顾客身份，全部按商户分键 ---------- */
   var CART_KEY="cafe_cart_v1_"+TENANT, VIS_KEY="cafe_visitor_v1_"+TENANT, ORD_KEY="cafe_orders_v1_"+TENANT;
@@ -737,7 +759,9 @@
   function cartKcal(){ return state.cart.reduce(function(s,x){ return s + x.kcal*x.qty; },0); }
   function saveCart(){ writeLS(CART_KEY, state.cart); }
   /* 同一杯的唯一标识：pid + 奶 + 规格串（规格串按维度 key 字典序，商家调顺序也不影响） */
-  function itemKey(pid, milk, specs){ return [pid, milk||"-", specStr(specs)||"-"].join("|"); }
+  function itemKey(pid, milk, specs, addon){
+    return [pid, milk||"-", specStr(specs)||"-", addon||"-"].join("|");
+  }
 
   function defaultData(){
     return {
@@ -776,6 +800,15 @@
          items:[{ingId:"o2", qty:300, role:"other"},{ingId:"s7", qty:25, role:"other"}], desc:""}
       ]
     };
+  }
+
+  /* 本地演示用的加料：正好演示「单价 + 热量 + 可多份」三件事 */
+  function defaultAddons(){
+    return [
+      {lid:"ad1", name:"加一份浓缩", price:3, ing_id:"o1", qty:36, grp:"", scope:["*"], active:true, sort:1},
+      {lid:"ad2", name:"加一份糖浆", price:2, ing_id:"s2", qty:10, grp:"", scope:["*"], active:true, sort:2},
+      {lid:"ad3", name:"多加牛奶",   price:4, ing_id:"m1", qty:60, grp:"", scope:["*"], active:true, sort:3}
+    ];
   }
 
   function rowToIng(r){ return { id:r.lid, name:r.name, category:r.category, unit:r.unit,
@@ -845,6 +878,89 @@
     });
     return { total:r.total, rows:rows };
   }
+  /* ============================================================
+   * 加料
+   * ------------------------------------------------------------
+   * 和「规格」是两回事：
+   *   规格 = 一个维度选一个值，免费，只记录做法（糖度/辣度/份量）
+   *   加料 = 每项自带价格与份量，可选 0..N 份，要加钱、要加热量
+   * 加料的热量走同一套计算核心：把 (配料 × 份量 × 份数) 当追加 BOM 行算，
+   * 不和产品配方混在一起 —— 顾客点单时加，不是店家改配方。
+   * ============================================================ */
+  var ADDONS = [];
+
+  /* 这家店、这道菜能加什么 */
+  function addonsFor(p){
+    if(!p) return [];
+    return ADDONS.filter(function(a){
+      if(!a || a.active===false) return false;
+      var sc = a.scope;
+      if(!Array.isArray(sc) || !sc.length) return true;
+      if(sc.indexOf("*") >= 0) return true;
+      return sc.indexOf(p.id) >= 0;
+    }).sort(function(x,y){ return (+x.sort||0)-(+y.sort||0); });
+  }
+
+  /* 当前选中的加料：[{a:addon, n:份数}]，n>0 才算 */
+  function addonPick(p){
+    if(!p) return [];
+    var sel = state.addons[p.id] || {}, out = [];
+    addonsFor(p).forEach(function(a){
+      var n = +sel[a.lid] || 0;
+      if(n > 0) out.push({ a:a, n:n });
+    });
+    return out;
+  }
+  function addonCount(p){
+    return addonPick(p).reduce(function(s,x){ return s+x.n; }, 0);
+  }
+  function addonPrice(p){
+    return addonPick(p).reduce(function(s,x){ return s + (+x.a.price||0) * x.n; }, 0);
+  }
+  /* 加料的一次性热量（不分份数），用于在列表上先给人一个量级 */
+  function addonOneKcal(a){
+    var g = ing(a.ing_id);
+    if(!g) return null;
+    var cat = bomCatalog();
+    if(!cat) return Math.round((+g.kJ||0)/(+g.base||100)*(+a.qty||0)/4.184);
+    var r = BomCore.compute([{ id:a.ing_id, amount:+a.qty||0, unit:g.unit }], cat, { serving:1, rules:{ precision:8 } });
+    return Math.round(r.total);
+  }
+  /* 加料合计：热量 + 明细行，与产品配方分开算再相加 */
+  function addonKcal(p){
+    var picked = addonPick(p);
+    if(!picked.length) return { total:0, rows:[] };
+    var cat = bomCatalog();
+    var lines = picked.map(function(x){
+      var g = ing(x.a.ing_id);
+      return { id:x.a.ing_id, amount:(+x.a.qty||0)*x.n, unit: g?g.unit:"克" };
+    });
+    if(!cat){
+      return { total:0, rows:picked.map(function(x){
+        return { addon:x.a, count:x.n, name:x.a.name, qty:(+x.a.qty||0)*x.n, kcal:0, missing:true };
+      })};
+    }
+    var r = BomCore.compute(lines, cat, { serving:1, rules:{ precision:8 } });
+    var rows = picked.map(function(x,i){
+      var g = ing(x.a.ing_id), it = r.items[i] || {};
+      return { addon:x.a, count:x.n, name:x.a.name, ing:g,
+               qty:(+x.a.qty||0)*x.n, unit: g?g.unit:"克",
+               kcal: it.kcal || 0, missing: !g };
+    });
+    return { total:r.total, rows:rows };
+  }
+  /* 加料签名进购物车 key：同一杯、不同加料，必须是两行 */
+  function addonSig(p){
+    var q = addonPick(p);
+    if(!q.length) return "-";
+    return q.map(function(x){ return x.a.lid + "x" + x.n; }).sort().join(",");
+  }
+  function setAddon(pid, lid, n){
+    var m = state.addons[pid] || (state.addons[pid] = {});
+    n = Math.max(0, Math.min(9, n|0));
+    if(n) m[lid] = n; else delete m[lid];
+  }
+
   /* 固定配方配比：不再支持顾客换奶，牛奶一律用配方里的固定款 */
   function defaultMilk(p){ return ""; }
   function nz(v){ if(v===0) return "0"; return v>0 ? r1(v).toFixed(1) : "—"; }
@@ -1150,7 +1266,7 @@
   }
   function saveQuickEdit(pid){
     var p=byId(db.products,pid); if(!p) return;
-    var cf=detailCfg(p), nk=itemKey(p.id,cf.milkId,cf.specs);
+    var cf=detailCfg(p), nk=itemKey(p.id,cf.milkId,cf.specs,"-");
     var idx=-1;
     state.cart.forEach(function(x,i){ if(x.key===qEditKey) idx=i; });
     var item={key:nk,pid:p.id,name:p.name,price:Number(p.price)||0,kcal:r1(productKcal(p,cf.milkId).total),
@@ -1290,8 +1406,12 @@
   function renderDetail(){
     var p=byId(db.products,state.selProduct);
     if(!p){ state.selProduct=null; render(); return; }
-    var cf=detailCfg(p), milkId=cf.milkId, c=productKcal(p,milkId), tg=tier(c.total,p.big);
-    var price=Number(p.price);
+    var cf=detailCfg(p), milkId=cf.milkId, c=productKcal(p,milkId);
+    var ad=addonKcal(p);                 /* 加料单独算，再和配方相加 */
+    var kcalTotal=c.total+ad.total;
+    var tg=tier(kcalTotal,p.big);
+    var basePrice=Number(p.price)||0;
+    var price=basePrice+addonPrice(p);   /* 售价 = 单价 + 已选加料 */
 
     var milk = '';
     if(milkAvail(p)){
@@ -1307,10 +1427,34 @@
 
     var specs = specRowsHTML(cf.specs, "", "只记录做法，不改已标热量");
 
+    var addonList = addonsFor(p);
+    var selMap = state.addons[p.id] || {};
+    var addons = addonList.length ? ('<div class="blk"><div class="lb"><b>加料</b><span>可多选，每份单独加价加热量</span></div><div class="addons">'+
+      addonList.map(function(a){
+        var n = +selMap[a.lid] || 0;
+        var one = addonOneKcal(a);
+        return '<div class="ad">'+
+          '<div class="adl"><b>'+esc(a.name)+'</b><span>+¥'+money(a.price)+
+            (one==null?' · 热量待补':(one>0?' · 约'+one+' 大卡':' · 0 大卡'))+'</span></div>'+
+          '<div class="adq">'+
+            '<button data-adminus="'+esc(a.lid)+'"'+(n?'':' disabled')+'>−</button>'+
+            '<b'+(n?'':' class="zero"')+'>'+n+'</b>'+
+            '<button data-adplus="'+esc(a.lid)+'">+</button>'+
+          '</div>'+
+        '</div>';
+      }).join("")+'</div></div>') : '';
+
     var rows=c.rows.map(function(r){
       if(r.missing) return '<tr><td>配料缺失</td><td class="u">已删除</td><td class="c miss">—</td></tr>';
-      var pct = c.total>0 ? Math.round(r.kcal/c.total*100) : 0;
+      var pct = kcalTotal>0 ? Math.round(r.kcal/kcalTotal*100) : 0;
       return '<tr><td>'+esc(r.ing.name)+'</td><td class="u">'+r.qty+esc(r.ing.unit)+'</td>' +
+        '<td class="c">'+nz(r.kcal)+(pct>0?'<span style="font-size:8.5px;color:#8C8A80;margin-left:3px">'+pct+'%</span>':"")+'</td></tr>';
+    }).join("");
+    rows += ad.rows.map(function(r){
+      var pct = kcalTotal>0 ? Math.round(r.kcal/kcalTotal*100) : 0;
+      if(r.missing) return '<tr class="adrow"><td>'+esc(r.name)+'<i class="adn">加料</i></td><td class="u">配料已删</td><td class="c miss">—</td></tr>';
+      return '<tr class="adrow"><td>'+esc(r.name)+(r.count>1?'<i class="adn">×'+r.count+'</i>':'<i class="adn">加料</i>')+'</td>'+
+        '<td class="u">'+r.qty+esc(r.unit)+'</td>'+
         '<td class="c">'+nz(r.kcal)+(pct>0?'<span style="font-size:8.5px;color:#8C8A80;margin-left:3px">'+pct+'%</span>':"")+'</td></tr>';
     }).join("");
 
@@ -1319,10 +1463,11 @@
         '<button id="qminus">−</button><b>'+cf.qty+'</b><button id="qplus">+</button>'+
       '</div>'+
       '<button class="go" id="addcart">'+(price?('加入购物车 · ¥'+money(price*cf.qty)):'加入购物车')+'</button>'+
+      (addonCount(p)?'<div class="adbadge">含加料 '+addonCount(p)+' 份</div>':'')+
       '</div>';
 
     app.innerHTML =
-      '<div class="page" style="padding-bottom:170px">' +
+      '<div class="page" style="padding-bottom:210px">' +
         '<button class="dback" id="bk">'+IC.back+'返回</button>' +
         (p.image?'<div class="dshot"><img src="'+esc(p.image)+'" alt=""></div>':'<div class="dshot"></div>') +
         '<div class="rec">' +
@@ -1337,10 +1482,11 @@
             '<div><span>档位</span><b>'+esc(tg)+'</b></div>' +
           '</div>' +
         '</div>' +
-        milk + specs +
+        milk + specs + addons +
         '<div class="blk"><div class="lb"><b>配料记录</b><span>单位热量 × 用量</span></div>' +
           '<table class="tbl">'+rows+'</table>' +
-          '<div class="totrow"><div class="l">整杯合计</div><div class="r"><b>≈'+nz(c.total)+'</b><em>大卡</em></div></div>' +
+          '<div class="totrow"><div class="l">整杯合计'+(ad.total>0?'<i class="totsub">配方 '+nz(c.total)+' + 加料 '+nz(ad.total)+'</i>':'')+'</div>'+
+            '<div class="r"><b>≈'+nz(kcalTotal)+'</b><em>大卡</em></div></div>' +
         '</div>' +
         '<div class="foot" style="margin:24px 0 0">按每 1g / 1ml 单位热量 × 配方用量逐项累加，1 大卡 = 4.184 千焦。<br>'+specFootNote()+'</div>' +
       '</div>' + addbar;
@@ -1358,18 +1504,35 @@
     document.getElementById("qplus").addEventListener("click",function(){
       state.qty[p.id]=Math.min(20,(state.qty[p.id]||1)+1); render();
     });
+    Array.prototype.forEach.call(app.querySelectorAll("[data-adplus]"),function(b){
+      b.addEventListener("click",function(){
+        var lid=b.dataset.adplus, cur=+((state.addons[p.id]||{})[lid])||0;
+        setAddon(p.id,lid,cur+1); render();
+      });
+    });
+    Array.prototype.forEach.call(app.querySelectorAll("[data-adminus]"),function(b){
+      b.addEventListener("click",function(){
+        var lid=b.dataset.adminus, cur=+((state.addons[p.id]||{})[lid])||0;
+        setAddon(p.id,lid,cur-1); render();
+      });
+    });
     document.getElementById("addcart").addEventListener("click",function(){ addToCart(p); });
   }
 
   function addToCart(p){
-    var cf=detailCfg(p), c=productKcal(p,cf.milkId);
-    var key=itemKey(p.id,cf.milkId,cf.specs);
-    var price=Number(p.price)||0;
-    var exist=state.cart.filter(function(x){ return x.key===key; })[0];
+    var cf=detailCfg(p), c=productKcal(p,cf.milkId), ad=addonKcal(p);
+    var key=itemKey(p.id,cf.milkId,cf.specs,addonSig(p));
+    /* 加料拍进订单快照：名字、单价、份数、单份热量，一次性冻结 */
+    var addons=addonPick(p).map(function(x){
+      return {lid:x.a.lid, name:x.a.name, price:+x.a.price||0, qty:x.n, kcal:addonOneKcal(x.a)||0};
+    });
+    var price=(Number(p.price)||0)+addonPrice(p);   /* 单价含加料 */
+    var exist=addonSig(p)==="-"?state.cart.filter(function(x){ return x.key===key; })[0]:null;
     if(exist){ exist.qty+=cf.qty; }
     else{
-      state.cart.push({key:key,pid:p.id,name:p.name,price:price,kcal:r1(c.total),
-        milk:cf.milkId,specs:cf.specs,sugar:cf.specs.sugar||"",ice:cf.specs.ice||"",qty:cf.qty});
+      state.cart.push({key:key,pid:p.id,name:p.name,price:price,kcal:r1(c.total+ad.total),
+        milk:cf.milkId,specs:cf.specs,sugar:cf.specs.sugar||"",ice:cf.specs.ice||"",qty:cf.qty,
+        addons:addons});
     }
     saveCart(); state.qty[p.id]=1;
     toast("已加入购物车 · "+cartCount()+" 件");
@@ -1569,6 +1732,18 @@
         var key=b.dataset.edit;
         var it=state.cart.filter(function(x){ return x.key===key; })[0];
         if(!it) return;
+        /* 带加料的条目没有快速层，回详情页改：把加料与份数原样带回 */
+        if(it.addons && it.addons.length){
+          var m={}; it.addons.forEach(function(g){ m[g.lid]=g.qty; });
+          state.addons[it.pid]=m;
+          state.qty[it.pid]=it.qty;
+          var idx=-1;
+          state.cart.forEach(function(x,k){ if(x.key===key) idx=k; });
+          if(idx>=0) state.cart.splice(idx,1);
+          saveCart(); closeSheet();
+          state.selProduct=it.pid; state.tab="menu"; render();
+          return;
+        }
         closeSheet();
         setTimeout(function(){ openQuick(it.pid, key); },60);
       });
@@ -1596,6 +1771,9 @@
     var s = specDesc(x);
     if(s) a.push(s);
     a.push("中杯");
+    if(x.addons && x.addons.length){
+      a.push(x.addons.map(function(g){ return g.name + (g.qty>1?("×"+g.qty):""); }).join("、"));
+    }
     return a.join(" · ");
   }
 
@@ -1616,7 +1794,10 @@
     var now=new Date(), prefix="A"+pad2(now.getMonth()+1)+pad2(now.getDate())+"-";
     var items=state.cart.map(function(x){
       return {pid:x.pid,name:x.name,qty:x.qty,price:x.price,kcal:x.kcal,milk:x.milk,
-        specs:x.specs||null, sugar:x.sugar||"", ice:x.ice||""};
+        specs:x.specs||null, sugar:x.sugar||"", ice:x.ice||"",
+        addons:(x.addons||[]).map(function(g){
+          return {lid:g.lid,name:g.name,price:g.price,qty:g.qty,kcal:g.kcal};
+        })};
     });
     var me=buyer();
     var payload={tenant:TENANT, order_no:"", visitor_id:visitorId(), items:items,
@@ -1818,10 +1999,21 @@
     }catch(e){ /* 表不存在或网络异常都不影响，继续用内置 */ }
   }
 
+  /* 加料从云端读。表没建 / 这家店没配，就当没有加料，不影响点单。 */
+  async function loadAddons(){
+    if(!supaReady() || !sb) return;
+    try{
+      var r = await sb.rpc("t_addons", { p_tenant: TENANT });
+      if(r && !r.error && Array.isArray(r.data)){
+        ADDONS = r.data.filter(function(a){ return a && a.lid; });
+      }
+    }catch(e){ /* 静默：加料是增强项 */ }
+  }
+
   async function boot(){
     app.innerHTML='<div class="cs-loader"><div class="cl-line"><span></span></div><div class="cl-sub">正在准备今天的饮品</div></div>';
     await loadLoginMode();
-    if(!supaReady()){ db=defaultData(); render(); return; }
+    if(!supaReady()){ db=defaultData(); ADDONS=defaultAddons(); render(); return; }
     try{
       sb = supabase.createClient(SUPA_CONFIG.url, SUPA_CONFIG.anonKey);
       const cat = await sb.rpc('t_catalog',{p_tenant:TENANT});
@@ -1832,7 +2024,10 @@
           prods=(pack.products||[]).map(rowToProduct).filter(function(p){ return p.active!==false; });
       db=(ings.length||prods.length)?{ings:ings,products:prods}:defaultData();
       await loadSpecTemplate();
+      await loadAddons();
     }catch(e){
+      /* 云端整个挂了才回落到本地示例菜品；加料不跟着回落，
+         免得线上店在故障时凭空冒出演示加料 */
       db=defaultData();
     }
     if(db.products.length && !byId(db.products,state.selId)) state.selId=db.products[0].id;
