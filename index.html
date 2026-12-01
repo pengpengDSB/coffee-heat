@@ -591,14 +591,14 @@
       empty:"没有符合条件的菜品，试试放宽热量范围。",
       none:"暂时没有菜品，请先在后台添加。",
       loading:"正在准备今天的菜品", hint:"按住刻度左右拖动，换一道看看",
-      pick:"三道值得先试", unit:"道", one:"一碗", sub:"吃得明白"
+      pick:"三道值得先试", unit:"道", one:"一碗", sub:"吃得明白", qtyUnit:"份"
     };
     return {
       item:"饮品", ing:"配料", size:"杯型", pay:"整杯", search:"搜索饮品",
       empty:"没有符合条件的饮品，试试放宽热量范围。",
       none:"暂时没有饮品，请先在后台添加。",
       loading:"正在准备今天的饮品", hint:"按住刻度左右拖动，换一杯看看",
-      pick:"三杯值得先试", unit:"款", one:"一杯", sub:"喝得明白"
+      pick:"三杯值得先试", unit:"款", one:"一杯", sub:"喝得明白", qtyUnit:"件"
     };
   }
   var IMG_BASE = "https://pnucsuxkduvwpgklizmw.supabase.co/storage/v1/object/public/product-images/";
@@ -1571,10 +1571,10 @@
     else{
       state.cart.push({key:key,pid:p.id,name:p.name,price:price,kcal:r1(c.total+ad.total),
         milk:cf.milkId,specs:cf.specs,sugar:cf.specs.sugar||"",ice:cf.specs.ice||"",qty:cf.qty,
-        addons:addons});
+        size:p.size||"", addons:addons});
     }
     saveCart(); state.qty[p.id]=1;
-    toast("已加入购物车 · "+cartCount()+" 件");
+    toast("已加入购物车 · "+cartCount()+" "+W().qtyUnit);
     state.selProduct=null; state.tab="menu";
     render();
   }
@@ -1613,7 +1613,7 @@
       return '<button class="oitem" data-ord="'+esc(o.order_no)+'">'+
         '<div class="orow1"><span class="no">'+esc(o.order_no||"—")+'</span>'+
           '<span class="st'+(o.status==="已取餐"?"":" hot")+'">'+esc(o.status||"待制作")+'</span></div>'+
-        '<div class="orow2"><span class="m">'+n+' 件 · '+(o.total!=null&&o.total!==""?("¥"+money(o.total)):"—")+
+        '<div class="orow2"><span class="m">'+n+' '+W().qtyUnit+' · '+(o.total!=null&&o.total!==""?("¥"+money(o.total)):"—")+
           ' · ≈'+r1(Number(o.total_kcal)||0)+' 大卡</span>'+
           '<span class="m">'+esc(o.created_at?String(o.created_at).replace("T"," ").slice(5,16):"")+'</span></div>'+
         '<div class="oprog">'+prog+'</div>'+
@@ -1742,7 +1742,7 @@
     var el=document.getElementById("cartbar");
     if(!el) return;
     if(!state.cart.length || state.selProduct || state.viewOrder || state.mePage || state.tab==="orders" || state.sheet || qPid){ el.innerHTML=""; return; }
-    el.innerHTML='<div class="cartbar" id="cbar"><div class="l"><b>'+cartCount()+'</b>件 · ¥'+money(cartTotal())+' · ≈'+r1(cartKcal())+' 大卡</div>'+
+    el.innerHTML='<div class="cartbar" id="cbar"><div class="l"><b>'+cartCount()+'</b>'+W().qtyUnit+' · ¥'+money(cartTotal())+' · ≈'+r1(cartKcal())+' 大卡</div>'+
       '<button class="go" id="checkout">去结算</button></div>';
     document.getElementById("cbar").addEventListener("click",function(){ openSheet(); });
   }
@@ -1771,7 +1771,7 @@
       '<div class="sh"><b>确认订单</b><button id="shclose">关闭</button></div>'+
       '<div style="margin-top:4px">'+rows+'</div>'+
       '<div class="cknote"><input id="cknote" type="text" placeholder="备注：少甜、不要吸管…（可不填）" maxlength="60"></div>'+
-      '<div class="cktot"><div class="l">共 '+cartCount()+' 件 · 到店自取<br>整单热量 ≈'+r1(cartKcal())+' 大卡</div>'+
+      '<div class="cktot"><div class="l">共 '+cartCount()+' '+W().qtyUnit+' · 到店自取<br>整单热量 ≈'+r1(cartKcal())+' 大卡</div>'+
         '<div class="r"><b>'+(cartTotal()?money(cartTotal()):"—")+'</b><em>元</em></div></div>'+
       '<button class="cksub" id="cksub">提交订单</button>'+
       '<div class="specnote" style="margin-top:12px">提交后生成取餐号，制作状态在「订单」页随时可查。本 Demo 不含在线支付，到店付款。</div>';
@@ -1818,7 +1818,7 @@
     if(x.milk){ var mi=ing(x.milk); if(mi) a.push(mi.name); }
     var s = specDesc(x);
     if(s) a.push(s);
-    a.push("中杯");
+    if(x.size) a.push(x.size);
     if(x.addons && x.addons.length){
       a.push(x.addons.map(function(g){ return g.name + (g.qty>1?("×"+g.qty):""); }).join("、"));
     }

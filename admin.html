@@ -2074,7 +2074,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       var st=o.status||"待制作", isVoid=(st==="作废");
       var sc=costOfOrder(o);
       var items=(o.items||[]).map(function(x){
-        var bits=[x.milk?milkName(x.milk):"",x.sugar||"",x.ice||""].filter(Boolean).join("/");
+        var bits=itemBits(x);
         return x.name+"×"+(x.qty||1)+(bits?"("+bits+")":"");
       }).join("；");
       var money=+o.total||0;
@@ -3182,6 +3182,23 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   }
   function milkName(id){ var i=ing(id); return i?i.name:""; }
 
+  /* 订单行的做法摘要：按当前规格模板拼（餐食是份量/干湿/辣度，饮品是糖度/冰量），
+     模板拿不到就退回老字段，保证历史订单也能读出做法。 */
+  function itemBits(x){
+    x = x || {};
+    var a = [];
+    if(x.milk) a.push(milkName(x.milk));
+    var sp = x.specs || null, hit = false;
+    try{
+      if(sp && typeof SpecCore !== "undefined" && specTpl && specTpl.dims && specTpl.dims.length){
+        specTpl.dims.forEach(function(d){ if(sp[d.key]) a.push(sp[d.key]); });
+        hit = true;
+      }
+    }catch(e){ /* 规格模板异常不影响出单 */ }
+    if(!hit){ if(x.sugar) a.push(x.sugar); if(x.ice) a.push(x.ice); }
+    return a.filter(Boolean).join(" · ");
+  }
+
   function renderSettings(){
     var cur=heroPick();
     var now=presets().filter(function(t){return t.k===cur;})[0];
@@ -3281,11 +3298,18 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         specDirty = false;
       }
     }catch(e){}
-    if(!specTpl) specTpl = SpecCore.normalize(SpecCore.TEMPLATES.drink);
+    if(!specTpl) specTpl = SpecCore.normalize(defTpl());
+  }
+
+  /* 没配置过模板时按业态给默认：面馆不能默认成「糖度 / 冰量」 */
+  function defTpl(){
+    return (typeof INDUSTRY !== "undefined" && INDUSTRY === "meal")
+      ? (SpecCore.TEMPLATES.meal || SpecCore.TEMPLATES.drink)
+      : SpecCore.TEMPLATES.drink;
   }
 
   function specCurrent(){
-    if(!specTpl) specTpl = SpecCore.normalize(SpecCore.TEMPLATES.drink);
+    if(!specTpl) specTpl = SpecCore.normalize(defTpl());
     return specTpl;
   }
 
@@ -3695,7 +3719,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
     var rows=list.map(function(o){
       var items=(o.items||[]).map(function(x){
-        var bits=[x.milk?milkName(x.milk):"",x.sugar||"",x.ice||""].filter(Boolean).join(" · ");
+        var bits=itemBits(x);
         return '<div><b>'+esc(x.name)+' × '+x.qty+'</b>　'+esc(bits)+'</div>';
       }).join("");
       var st=o.status||"待制作";
@@ -3968,7 +3992,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       var st=o.status||"待制作";
       var voided=(st==="作废"||st==="已取消");
       var items=(o.items||[]).map(function(x){
-        var bits=[x.milk?milkName(x.milk):"",x.sugar||"",x.ice||""].filter(Boolean).join(" · ");
+        var bits=itemBits(x);
         return '<div class="l"><b>'+esc(x.name)+' × '+(x.qty||1)+'</b>'+(bits?'　'+esc(bits):"")+'</div>';
       }).join("");
       return '<div class="cms-ord'+(voided?' void':'')+'">'+
