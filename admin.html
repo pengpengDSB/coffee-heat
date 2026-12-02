@@ -1911,6 +1911,25 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     }
   }
 
+  /* 换店登录：业态、菜品、加料都跟着租户走。
+     boot 是在登录之前跑的，那时 adminTenant() 还是默认店，
+     不重拉一遍就会看到上一家店的业态文案、菜单和加料。 */
+  async function reloadTenantScoped(){
+    if(!supaReady() || !sb) return;
+    try{
+      await loadIndustry();
+      var cat = await sb.rpc("t_catalog", { p_tenant: adminTenant() });
+      if(!cat.error && cat.data){
+        var pack = cat.data;
+        if(pack.status === "off"){ state.suspended = true; return; }
+        db = { ings:(pack.ingredients||[]).map(rowToIng),
+               products:(pack.products||[]).map(rowToProduct) };
+      }
+      await loadAddonRows();
+      addonLoaded = true;
+    }catch(e){ /* 拉不到就维持现状，别把登录流程卡死 */ }
+  }
+
   function exportJSON(){
     var blob=new Blob([JSON.stringify(db,null,2)],{type:"application/json"});
     var a=document.createElement("a");
@@ -2485,6 +2504,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
           }
           setAuth(u); setAdminPass(pw);
           state.view="admin"; state.selProduct=null;
+          await reloadTenantScoped();   /* 换店登录：业态/菜/加料重新拉一遍 */
           render();
           loadIngCosts().then(function(){ return loadBeansCloud(); }).then(function(){ return loadQuotesCloud(); }).then(function(){ return loadHistCloud(); }).then(function(){ if(state.view==="admin") render(); });
           toast("已登录 "+u+"，欢迎回来");
