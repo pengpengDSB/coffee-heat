@@ -1719,10 +1719,12 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     var path = prefix + "-" + objId + "-" + Date.now() + ".jpg";
     var pass = adminPass();
     /* 走原始 fetch：桶加了「认口令」策略后，必须带 x-admin-pass 头；
-       没跑策略时这多一个头也无害，后台照常上传 */
+       再带上 x-admin-tenant，服务端才知道该拿哪一家的口令去比对 ——
+       不带的话只能跟平台全局口令比，除了主店其他店全被挡。
+       没跑策略时这俩头也无害，后台照常上传 */
     var r = await fetch(SUPA_CONFIG.url + "/storage/v1/object/" + IMG_BUCKET + "/" + path, {
       method: "POST",
-      headers: Object.assign({"Content-Type":"image/jpeg", "x-upsert":"true", "x-admin-pass":pass}, supaHeaders()),
+      headers: Object.assign({"Content-Type":"image/jpeg", "x-upsert":"true", "x-admin-pass":pass, "x-admin-tenant":adminTenant()}, supaHeaders()),
       body: blob
     });
     if(!r.ok){
@@ -1753,7 +1755,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     try{
       var r = await fetch(SUPA_CONFIG.url + "/storage/v1/object/" + IMG_BUCKET, {
         method: "DELETE",
-        headers: Object.assign({"Content-Type":"application/json", "x-admin-pass":adminPass()}, supaHeaders()),
+        headers: Object.assign({"Content-Type":"application/json", "x-admin-pass":adminPass(), "x-admin-tenant":adminTenant()}, supaHeaders()),
         body: JSON.stringify({prefixes:[path]})
       });
       if(!r.ok){ console.error('delete old image failed:', r.status); return; }
