@@ -1143,6 +1143,8 @@
   .pf td{text-align:left;padding:13px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
   .pf tr:last-child td{border-bottom:0}
   .pf td.pfcode{font-family:ui-monospace,Menlo,monospace;font-weight:600;letter-spacing:.02em}
+  .pf .pfInd{display:inline-block;font-family:inherit;font-size:10px;font-weight:500;letter-spacing:0;padding:1px 5px;border-radius:4px;background:#F1E4CF;color:#8A6A3A;vertical-align:1px}
+  .pf .pfInd.dk{background:#E7E9E3;color:#6B7361}
   .pf td.pfscale{font-size:11.5px;color:var(--ink-soft);white-space:nowrap}
   .pf .pill{display:inline-block;font-size:10.5px;padding:3px 9px;border-radius:999px;letter-spacing:.04em}
   .pf .pill.active{background:#e7f2ea;color:#2f7d54}
@@ -2572,7 +2574,10 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       var editing = state.pfEditId === t.id;
       var confirmOff = state.pfConfirmId === t.id;
       var html = '<tr data-id="'+esc(t.id)+'">'+
-        '<td class="pfcode">'+esc(t.id)+'</td>'+
+        '<td class="pfcode">'+esc(t.id)+
+          (t.industry==="meal"
+            ? ' <span class="pfInd">餐</span>'
+            : ' <span class="pfInd dk">饮</span>')+'</td>'+
         '<td>'+esc(t.name||"")+'</td>'+
         '<td>'+pill+'</td>'+
         '<td class="pfscale">'+(t.products||0)+' 品 · '+(t.orders||0)+' 单 · '+(t.customers||0)+' 客</td>'+
@@ -2675,8 +2680,14 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
             '<div class="pfHint">顾客端顶部与后台标题都会用它</div></div>'+
           '<div class="pfField"><label>登录口令</label><input id="pfNewPass" placeholder="至少 6 位" autocomplete="new-password">'+
             '<div class="pfHint">商户用它登录后台，之后可在列表里改</div></div>'+
+          '<div class="pfField"><label>业态</label>'+
+            '<div class="pfChips" id="pfNewInd">'+
+              '<button type="button" class="chip'+(state.pfNewInd==="meal"?"":" on")+'" data-ind="drink">饮品店</button>'+
+              '<button type="button" class="chip'+(state.pfNewInd==="meal"?" on":"")+'" data-ind="meal">餐食店</button>'+
+            '</div>'+
+            '<div class="pfHint">决定用哪套分类、表单与文案：饮品是杯/糖度冰量，餐食是碗/份量干湿辣度</div></div>'+
           '<div class="pfField"><label>菜单模板</label><select id="pfNewTpl">'+tpl+'</select>'+
-            '<div class="pfHint">连同配料、成本、豆价复制一份独立数据</div></div>'+
+            '<div class="pfHint">连同配料、成本、加料、豆价复制一份独立数据</div></div>'+
         '</div>'+
         '<div class="pfExp">'+
           '<div class="pfSec">02 · 到期设置</div>'+
@@ -2693,7 +2704,20 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       '</div>';
 
     var tplSel = document.getElementById("pfNewTpl");
-    if(tplSel && pfTenants.filter(function(t){return t.id==="bj01";}).length) tplSel.value="bj01";
+    var curInd = state.pfNewInd || "drink";
+    var wantTpl = curInd==="meal" ? "md01" : "bj01";
+    if(tplSel && pfTenants.filter(function(t){return t.id===wantTpl;}).length) tplSel.value = wantTpl;
+    Array.prototype.forEach.call(document.querySelectorAll("#pfNewInd .chip"), function(c){
+      c.addEventListener("click", function(){
+        var v = c.getAttribute("data-ind");
+        state.pfNewInd = v;
+        Array.prototype.forEach.call(document.querySelectorAll("#pfNewInd .chip"), function(x){
+          x.classList.toggle("on", x===c);
+        });
+        var want = v==="meal" ? "md01" : "bj01";
+        if(tplSel && pfTenants.filter(function(t){return t.id===want;}).length) tplSel.value = want;
+      });
+    });
     document.getElementById("pfNewBtn").addEventListener("click", pfCreate);
     document.getElementById("pfNewReset").addEventListener("click", function(){
       ["pfNewId","pfNewName","pfNewPass"].forEach(function(k){ var e=document.getElementById(k); if(e) e.value=""; });
@@ -2847,7 +2871,19 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     var btn=document.getElementById("pfNewBtn");
     btn.disabled=true; btn.textContent="开号中…";
     try{
-      var r = await pfRpc("t_platform_create_tenant", {p_master:pfPass(), p_id:id, p_name:name, p_pass:pass, p_template: tpl||null});
+      var ind = state.pfNewInd || "drink";
+      var r = null;
+      try{
+        r = await pfRpc("t_platform_create_tenant",
+          {p_master:pfPass(), p_id:id, p_name:name, p_pass:pass, p_template: tpl||null, p_industry: ind});
+      }catch(e1){
+        /* 还没跑「平台开店」那份 SQL 时，函数只认 5 个参数 —— 退回旧路，另调一次设业态 */
+        if(e1 && (e1.status===404 || /p_industry|does not exist|schema cache|Could not find/i.test(e1.message||""))){
+          r = await pfRpc("t_platform_create_tenant",
+            {p_master:pfPass(), p_id:id, p_name:name, p_pass:pass, p_template: tpl||null});
+          try{ await pfRpc("t_admin_set_industry", {p_tenant:id, p_pass:pass, p_industry: ind}); }catch(e2){}
+        } else { throw e1; }
+      }
       var expNote = "永久";
       if(exp){
         try{ await pfSetExpire(id, exp.toISOString()); expNote = pfDay(exp.toISOString()); }
