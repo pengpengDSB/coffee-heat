@@ -3403,6 +3403,21 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     if(!base) return null;
     return Math.round((+i.kJ || 0) / base * qty / 4.184 * 10) / 10;
   }
+  /* 加料的钱：成本按「关联配料单价 × 每份用量」算，售价减成本就是这份加料赚多少 */
+  function addonMoneyLine(a, ingObj){
+    var pr = +a.price || 0;
+    var fm = function(v){ return (Math.round(v * 100) / 100).toFixed(2); };
+    if(!ingObj) return '<span style="color:#8C8A80">成本未知</span>';
+    if(!hasCost(ingObj)) return '<span style="color:#8C8A80">成本未知 · 去「配料成本」给「' + esc(ingObj.name) + '」填了采购价才算得出</span>';
+    var c = unitCostOf(ingObj) * (+a.qty || 0);
+    var m = pr - c;
+    var rate = pr > 0 ? Math.round(m / pr * 100) : null;
+    var txt = '单份成本 ¥' + fm(c) + ' · 毛利 ' + (m < 0 ? '-¥' + fm(-m) : '¥' + fm(m)) + (rate == null ? '' : '（' + rate + '%）');
+    return m < 0
+      ? '<span style="color:#B4553F">' + txt + ' · 卖一份赔一份，提价或减量</span>'
+      : '<span>' + txt + '</span>';
+  }
+
   function addonScopeText(a){
     var sc = a.scope;
     if(!Array.isArray(sc) || !sc.length || sc.indexOf("*") >= 0) return "全店通用";
@@ -3457,6 +3472,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
               : '<span style="color:#B4553F">关联的配料已不存在，热量算不出来</span>') +
             ' · ' + esc(addonScopeText(a)) +
           '</div>' +
+          '<div class="spec-opts" style="margin-top:4px">' + addonMoneyLine(a, ingObj) + '</div>' +
           '<div class="spec-ctrl">' +
             '<label class="spec-sw"><input type="checkbox" data-adon="' + esc(a.lid) + '"' + (a.active === false ? '' : ' checked') + '><span>对顾客显示</span></label>' +
             '<button class="ghost-btn" data-adedit="' + esc(a.lid) + '">编辑</button>' +
@@ -3470,7 +3486,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     html += '<div class="spec-acts">' +
       '<button class="btn" id="addonNew"' + (adminPass() ? '' : ' disabled') + '>' +
         (adminPass() ? '新增加料' : '新增加料（需先登录）') + '</button>' +
-      '<span class="hint">加料按点位算，不参与成本核算；成本仍看配料库里的单价。</span>' +
+      '<span class="hint">加料的成本、热量都进订单，对账 CSV 里一起算；上面那行毛利就是顾客加一份你赚多少。</span>' +
       '</div>';
 
     html += '<div class="spec-note">为什么加料不塞进规格：规格是「一个维度选一个值」，' +
