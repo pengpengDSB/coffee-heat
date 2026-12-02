@@ -1935,8 +1935,11 @@
       return '<div class="'+cls+'"><i></i><b>'+s+'</b><em>'+hint+'</em></div>';
     }).join("");
     var items=(o.items||[]).map(function(x){
+      /* 行金额 = 单价 + 加料钱，不然明细加起来对不上总价 */
+      var addonMoney = (x.addons||[]).reduce(function(a,g){ return a + (Number(g.price)||0)*(Number(g.qty)||0); }, 0);
+      var line = (Number(x.price)||0) + addonMoney;
       return '<div class="ckerow"><div><div class="n">'+esc(x.name)+' × '+x.qty+'</div>'+
-        '<div class="s">'+esc(specLine(x))+'</div></div><div class="p">'+(x.price?("¥"+money(x.price*x.qty)):"—")+'</div></div>';
+        '<div class="s">'+esc(specLine(x))+'</div></div><div class="p">'+(line?("¥"+money(line*(+x.qty||1))):"—")+'</div></div>';
     }).join("");
 
     app.innerHTML =
