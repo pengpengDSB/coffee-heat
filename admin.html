@@ -2675,9 +2675,12 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       if(!t.expire_at) return false;
       return pfDaysLeft(t.expire_at) <= 7;
     }).length;
+    /* 内置的两家是标准样板：模板下拉里直接标出来，开号的人不用猜哪家能当模板 */
+    var SAMPLE = { bj01:"饮品标准样板", md01:"餐食标准样板" };
     var tpl = pfTenants.map(function(t){
-      return '<option value="'+esc(t.id)+'">从 '+esc(t.id)+'（'+esc(t.name||"")+'）复制</option>';
-    }).join("") + '<option value="">空白后台</option>';
+      var tag = SAMPLE[t.id] ? ' · ' + SAMPLE[t.id] : '';
+      return '<option value="'+esc(t.id)+'">从 '+esc(t.id)+'（'+esc(t.name||"")+tag+'）复制</option>';
+    }).join("") + '<option value="">空白后台（什么菜都没有，自己录）</option>';
     var newMode = state.pfNewMode || "30";
     var newDate = state.pfNewDate || pfDay(pfPlusDays(30).toISOString());
     function stat(n,label,warn){
@@ -2718,6 +2721,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         '<div class="pfActions"><button class="pfGhost" id="pfNewReset">清空</button>'+
           '<button class="pfGo" id="pfNewBtn">开号</button></div>'+
         '<div class="pfFoot">开号后对方登录：商户后台 → 商户编码 + 口令；顾客端链接：<b>index.html?t=编码</b>。'+
+          '<br><b>标准样板</b>是平台内置的完整菜单（饮品 14 款 / 餐食 6 道，含物料、成本、加料、规格），复制过去再按需删改，比从空白录快得多。'+
           '到期当天 23:59 前顾客端仍可用，次日起自动关闭；<b>永久</b>表示不设期限。到期后要恢复，在列表里点「编辑」改到期即可。</div>'+
       '</div>'+
       '<div class="pfPanel"><h3>商户列表</h3><div id="pfList">'+pfListHtml()+'</div></div>'+
