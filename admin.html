@@ -2711,11 +2711,22 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       c.addEventListener("click", function(){
         var v = c.getAttribute("data-ind");
         state.pfNewInd = v;
+        state.pfNewIndTouched = true;
         Array.prototype.forEach.call(document.querySelectorAll("#pfNewInd .chip"), function(x){
           x.classList.toggle("on", x===c);
         });
         var want = v==="meal" ? "md01" : "bj01";
         if(tplSel && pfTenants.filter(function(t){return t.id===want;}).length) tplSel.value = want;
+      });
+    });
+    /* 换模板时把业态跟着切：选 md01 自己变成餐食店，不用再点一次业态 */
+    if(tplSel) tplSel.addEventListener("change", function(){
+      var tplObj = pfTenants.filter(function(t){ return t.id===tplSel.value; })[0];
+      if(!tplObj || !tplObj.industry) return;
+      state.pfNewInd = tplObj.industry;
+      state.pfNewIndTouched = false;
+      Array.prototype.forEach.call(document.querySelectorAll("#pfNewInd .chip"), function(x){
+        x.classList.toggle("on", x.getAttribute("data-ind")===tplObj.industry);
       });
     });
     document.getElementById("pfNewBtn").addEventListener("click", pfCreate);
@@ -2872,6 +2883,11 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     btn.disabled=true; btn.textContent="开号中…";
     try{
       var ind = state.pfNewInd || "drink";
+      /* 用户没碰过业态开关时，以模板的业态为准：从面馆复制就该是餐食店 */
+      if(!state.pfNewIndTouched){
+        var tplObj = pfTenants.filter(function(t){ return t.id === tpl; })[0];
+        if(tplObj && tplObj.industry) ind = tplObj.industry;
+      }
       var r = null;
       try{
         r = await pfRpc("t_platform_create_tenant",
