@@ -1898,6 +1898,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       }
       if(!BOARD_MODE){
         await loadIngCosts();   /* 已登录（口令还在 sessionStorage）就把采购价补回来 */
+        await loadAddonRows();  /* 加料表：订单成本要把加料那几克算进去 */
         await loadBeansCloud(); /* 豆价表也从云端拉一次（表没建就静默跳过） */
         save();
       }
@@ -2061,6 +2062,14 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       var c=costOfProduct(p, x.milk||defaultMilk(p));
       if(!c.known){ complete=false; } else { any=true; }
       total += c.total*(+x.qty||1);
+      /* 加料也是原料：按加料定义里的配料与用量计价 */
+      (x.addons||[]).forEach(function(g){
+        var a=(typeof addonRows!=="undefined"&&addonRows?addonRows:[]).filter(function(r){ return r.lid===g.lid; })[0];
+        if(!a) return;
+        var i=ing(a.ing_id), q=+a.qty||0;
+        if(hasCost(i)){ any=true; total += unitCostOf(i)*q*(+g.qty||1)*(+x.qty||1); }
+        else { complete=false; }
+      });
     });
     return { total:total, complete:complete, any:any };
   }
