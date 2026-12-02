@@ -3197,12 +3197,24 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     x = x || {};
     var a = [];
     if(x.milk) a.push(milkName(x.milk));
-    var sp = x.specs || null, hit = false;
+    var sp = x.specs || null, hit = false, vals = [];
     try{
-      if(sp && typeof SpecCore !== "undefined" && specTpl && specTpl.dims && specTpl.dims.length){
-        specTpl.dims.forEach(function(d){ if(sp[d.key]) a.push(sp[d.key]); });
+      /* 订单页可能没进过「规格设置」，specTpl 还是 null —— 用 specCurrent() 走业态兜底 */
+      var tpl = (typeof specCurrent === "function") ? specCurrent() : specTpl;
+      if(sp && typeof SpecCore !== "undefined" && tpl && tpl.dims && tpl.dims.length){
+        tpl.dims.forEach(function(d){ if(sp[d.key]) vals.push(sp[d.key]); });
         hit = true;
       }
+      /* 老订单或跨业态订单：模板推不出值，就按另一套模板的顺序再试一次 */
+      if(sp && !vals.length && typeof SpecCore !== "undefined"){
+        var hasPortion = !!(tpl && tpl.dims && tpl.dims.some(function(d){ return d.key === "portion"; }));
+        var alt = hasPortion ? SpecCore.TEMPLATES.drink : SpecCore.TEMPLATES.meal;
+        if(alt && alt.dims) alt.dims.forEach(function(d){ if(sp[d.key]) vals.push(sp[d.key]); });
+      }
+      if(!vals.length && sp){
+        ["portion","style","spicy","size","sugar","ice"].forEach(function(k){ if(sp[k]) vals.push(sp[k]); });
+      }
+      vals.forEach(function(v){ a.push(v); });
     }catch(e){ /* 规格模板异常不影响出单 */ }
     if(!hit){ if(x.sugar) a.push(x.sugar); if(x.ice) a.push(x.ice); }
     (x.addons||[]).forEach(function(g){
