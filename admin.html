@@ -1379,7 +1379,16 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   function applyIndustry(){
     BIG_CATS = (INDUSTRY_CATS[INDUSTRY] || INDUSTRY_CATS.drink).slice();
     CATEGORIES = (INDUSTRY_INGS[INDUSTRY] || INDUSTRY_INGS.drink).slice();
+    /* 店招副标题跟着业态换：饮品「一杯」，餐食「一碗」 */
+    var sub = (INDUSTRY === "meal") ? "一碗的配方、热量与成本" : "一杯的配方、热量与成本";
+    SUB_TITLE = sub;
+    ["brand-sub","splash-sub"].forEach(function(id){
+      var el = document.getElementById(id) || document.querySelector("." + id);
+      if(el) el.textContent = sub;
+    });
+    try{ document.title = (shopName() || "杯记") + " · " + sub; }catch(e){}
   }
+  var SUB_TITLE = "一杯的配方、热量与成本";
   /* 界面用词：饮品店说杯，餐食店说碗 */
   function W(){
     if(INDUSTRY === "meal") return {
@@ -1492,7 +1501,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   }
   function paintBrand(){
     var n=shopName();
-    try{ document.title=n+" · 一杯的配方、热量与成本"; }catch(e){}
+    try{ document.title=n+" · "+SUB_TITLE; }catch(e){}
     var bn=document.querySelector(".topbar .brand .brand-name"); if(bn) bn.textContent=n;
     /* 片头字标是产品品牌「杯记」，不跟着店名改写：
        店名在 t_site 回来后才到，改写会重挂 <i> 触发逐字动画，看起来像开屏播了第二遍。
@@ -3196,6 +3205,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       }
     }catch(e){ /* 规格模板异常不影响出单 */ }
     if(!hit){ if(x.sugar) a.push(x.sugar); if(x.ice) a.push(x.ice); }
+    (x.addons||[]).forEach(function(g){
+      if(g && g.name) a.push("＋"+g.name+(Number(g.qty)>1?"×"+g.qty:""));
+    });
     return a.filter(Boolean).join(" · ");
   }
 
@@ -4049,7 +4061,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         '<div class="ing-body">' +
         '<div class="ing-top"><span class="ing-name">'+esc(i.name)+(i.brand?'<span class="ing-brand">'+esc(i.brand)+'</span>':"")+(i.active===false?'<span class="ing-off">已停用</span>':"")+'<span class="ing-cat">'+esc(i.category)+(i.milk_sub?' / '+esc(i.milk_sub):"")+' · '+esc(i.unit)+'</span></span></div>' +
         '<div class="ing-meta"><span>基准 每 '+esc(i.base)+esc(i.unit)+' · '+esc(i.kJ)+' 千焦</span>'+(i.note?'<span>'+esc(i.note)+'</span>':"")+'</div>' +
-        '<div class="ing-meta"><span style="color:var(--ink-faint)">被 '+refsN+' 款饮品使用</span></div>' +
+        '<div class="ing-meta"><span style="color:var(--ink-faint)">被 '+refsN+' '+W().itemUnit+'使用</span></div>' +
         '<div class="ing-meta"><span style="'+(hasCost(i)?"":"opacity:.55")+'">'+(hasCost(i)
           ? ('单价 ¥'+(unitCostOf(i)<0.01?unitCostOf(i).toFixed(4):r2(unitCostOf(i)))+' / '+esc(i.unit)+'　（'+r2(i.packQty)+esc(i.unit)+' @ ¥'+r2(i.packPrice)+'）'+
              (String(i.beanLabel||"").trim()?'　·　豆：'+esc(i.beanLabel):""))
@@ -4267,7 +4279,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       if(n===null) return;
       if(off) Object.assign(from,{active:false});
       save(); await syncRemote(); closeModal(); render();
-      toast("已把 "+n+" 款饮品从「"+from.name+"」换成「"+to.name+"」"+(off?"，原配料已停用":""));
+      toast("已把 "+n+" "+W().itemUnit+"从「"+from.name+"」换成「"+to.name+"」"+(off?"，原配料已停用":""));
     });
   }
 
@@ -5690,11 +5702,31 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     var pct=Math.min(300, flag.kcal)/300*100;
     return '<div class="mark" style="left:'+pct.toFixed(2)+'%"><i></i><b>'+r1(flag.kcal)+' · '+esc(flag.p.name)+'</b></div>';
   }
+  /* 落地页用词：饮品说杯、餐食说碗。整页文案从这里取，别再硬写「杯」。 */
+  function LBW(){
+    var m = (INDUSTRY === "meal");
+    return {
+      kicker:  m ? "NOODLE MENU · 热量透明" : "COFFEE MENU · 热量透明",
+      kickerB: m ? "RECORD · 每碗都留档" : "RECORD · 每杯都留档",
+      h2:   m ? "每一碗的热量，<br>都看得见。" : "每一杯的热量，<br>都看得见。",
+      h2e:  m ? "每一碗的热量，<br><em>都看得见。</em>" : "每一杯的热量，<br><em>都看得见。</em>",
+      p:    m ? "从面条、汤底到浇头，逐项物料拆给你看；配方固定透明，点单前先知道这一碗多少大卡。"
+              : "从浓缩、牛奶到糖浆，逐项配料拆给你看；配方固定透明，点单前先知道这一杯多少大卡。",
+      unitItem: m ? "款菜品" : "款饮品",
+      unitIng:  m ? "项物料" : "项配料",
+      ingRow:   m ? "物料条目" : "配料条目",
+      menuSub:  m ? "点击任意菜品查看物料构成与热量拆分。" : "点击任意饮品查看配料构成与热量拆分。",
+      empty:    m ? "暂无菜品" : "暂无饮品",
+      feat3:    m ? "每款菜品的物料与用量固定，热量稳定可核对。"
+                   : "每款饮品的牛奶与用量固定，热量稳定可核对。",
+      foot:     m ? "一碗的配方、热量与成本" : "一杯的配方、热量与成本",
+      itemShort: m ? "菜品" : "饮品",
+      ingChar:   m ? "物料" : "配料"
+    };
+  }
   function heroHTML(){
-    var t=heroTotals(), st=state.heroStyle||'A';
-    var kicker='COFFEE MENU · 热量透明';
-    var h2='每一杯的热量，<br>都看得见。';
-    var p='从浓缩、牛奶到糖浆，逐项配料拆给你看；配方固定透明，点单前先知道这一杯多少大卡。';
+    var t=heroTotals(), st=state.heroStyle||'A', Q=LBW();
+    var kicker=Q.kicker, h2=Q.h2, p=Q.p;
     var actions='<div class="hero-actions">'+
       '<button class="btn" data-go="shop">浏览菜单</button>'+
       '<button class="btn ghost" data-go="admin">商家入口</button>'+
@@ -5702,14 +5734,14 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     if(st==='B'){
       return '<section class="hero hero-B">'+
         '<div class="hb-left">'+
-          '<div><div class="hero-kicker">RECORD · 每杯都留档</div>'+
-          '<h2>每一杯的热量，<br><em>都看得见。</em></h2>'+
+          '<div><div class="hero-kicker">'+Q.kickerB+'</div>'+
+          '<h2>'+Q.h2e+'</h2>'+
           '<p>'+p+'</p>'+
           actions+'</div>'+
           '<div>'+
             '<div class="hb-notes">'+
-              '<div class="hb-note"><b>'+String(t.n).padStart(2,'0')+'</b><span>款饮品</span></div>'+
-              '<div class="hb-note"><b>'+String(t.m).padStart(2,'0')+'</b><span>项配料</span></div>'+
+              '<div class="hb-note"><b>'+String(t.n).padStart(2,'0')+'</b><span>'+Q.unitItem+'</span></div>'+
+              '<div class="hb-note"><b>'+String(t.m).padStart(2,'0')+'</b><span>'+Q.unitIng+'</span></div>'+
               '<div class="hb-note"><b>04</b><span>条热量档位</span></div>'+
             '</div>'+
             '<div class="hb-scale"><div class="rail"></div>'+heroTicks()+heroMark(t.flag)+'</div>'+
@@ -5721,16 +5753,16 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     if(st==='C'){
       var maxPct=t.max?Math.min(300,t.max.kcal)/300*100:0;
       return '<section class="hero hero-C">'+
-        '<div class="hc-shot"><img src="'+HERO_C+'" alt=""><span class="tag">今日菜单 · '+t.n+' 款</span></div>'+
+        '<div class="hc-shot"><img src="'+HERO_C+'" alt=""><span class="tag">今日菜单 · '+t.n+' '+Q.unitItem.slice(1)+'</span></div>'+
         '<div class="hc-panel">'+
           '<div class="hero-kicker">'+kicker+'</div>'+
-          '<h2>每一杯的热量，<br>都看得见。</h2>'+
+          '<h2>'+Q.h2+'</h2>'+
           '<p>'+p+'</p>'+
           actions+
           '<div class="hc-rows">'+
-            '<div class="hc-row"><span>最轻一杯</span><b>'+(t.min?'≈'+r1(t.min.kcal):'—')+'<i>大卡 · '+esc(t.min?t.min.p.name:'')+'</i></b></div>'+
+            '<div class="hc-row"><span>'+(INDUSTRY==='meal'?'最轻一碗':'最轻一杯')+'</span><b>'+(t.min?'≈'+r1(t.min.kcal):'—')+'<i>大卡 · '+esc(t.min?t.min.p.name:'')+'</i></b></div>'+
             '<div class="hc-row"><span>今日最重</span><b>'+(t.max?'≈'+r1(t.max.kcal):'—')+'<i>大卡 · '+esc(t.max?t.max.p.name:'')+'</i></b></div>'+
-            '<div class="hc-row"><span>配料条目</span><b>'+t.m+'<i>项</i></b></div>'+
+            '<div class="hc-row"><span>'+Q.ingRow+'</span><b>'+t.m+'<i>项</i></b></div>'+
           '</div>'+
         '</div>'+
         '<div class="hc-meter"><span class="track"></span><span class="fill" style="height:'+maxPct.toFixed(1)+'%"></span>'+
@@ -5745,40 +5777,41 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       '<div class="wrap hero-in">'+
         '<div class="hero-text">'+
           '<div class="hero-kicker">'+kicker+'</div>'+
-          '<h2>每一杯的热量，<br>都看得见。</h2>'+
+          '<h2>'+Q.h2+'</h2>'+
           '<p>'+p+'</p>'+
           actions+
         '</div>'+
         '<div class="hero-scale"><span class="hero-scap">SCALE · KCAL</span><div class="rail"></div>'+heroTicks()+heroMark(t.flag)+'</div>'+
         '<div class="hero-stats">'+
-          '<div class="hs"><b>'+t.n+'</b><span>款饮品</span></div>'+
-          '<div class="hs"><b>'+t.m+'</b><span>项配料</span></div>'+
+          '<div class="hs"><b>'+t.n+'</b><span>'+Q.unitItem+'</span></div>'+
+          '<div class="hs"><b>'+t.m+'</b><span>'+Q.unitIng+'</span></div>'+
           '<div class="hs"><b>4</b><span>条热量档位</span></div>'+
         '</div>'+
       '</div>'+
     '</section>';
   }
   function renderLanding(){
+    var Q = LBW();
     var prods = db.products.slice(0,3);
     var cards = prods.map(function(p){
       var c=productKcal(p,defaultMilk(p));
       return '<div class="landing-card" data-p="'+p.id+'">' +
         (p.image?'<img class="lc-img" src="'+esc(p.image)+'" alt="">':'<div class="lc-img thumb-ic">'+ic(catIcon(p.big))+'</div>') +
         '<div class="lc-body"><div class="lc-name">'+esc(p.name)+'<span class="prod-cat">'+esc(p.big)+'</span></div>' +
-        '<div class="lc-meta"><span class="m">≈'+r1(c.total)+' 大卡 · '+p.items.length+' 项配料</span>' +
+        '<div class="lc-meta"><span class="m">≈'+r1(c.total)+' 大卡 · '+p.items.length+' '+Q.unitIng+'</span>' +
         (p.price!=null&&p.price!==""?'<span class="price">¥'+p.price+'</span>':'')+'</div></div></div>';
     }).join("");
     var html =
       heroHTML() +
       '<div class="wrap">' +
-        '<section class="landing-section"><h3>今日菜单</h3><p class="ls-sub">点击任意饮品查看配料构成与热量拆分。</p>' +
-          '<div class="landing-grid">'+(cards||'<div class="empty">暂无饮品</div>')+'</div></section>' +
+        '<section class="landing-section"><h3>今日菜单</h3><p class="ls-sub">'+Q.menuSub+'</p>' +
+          '<div class="landing-grid">'+(cards||'<div class="empty">'+Q.empty+'</div>')+'</div></section>' +
         '<section class="landing-section"><div class="landing-feats">' +
-          '<div class="feat"><div class="feat-ic">'+ic('shield')+'</div><b>热量透明</b><span>按配料用量逐项计算，大卡与千焦可核对。</span></div>' +
-          '<div class="feat"><div class="feat-ic">'+ic('list')+'</div><b>配方可溯</b><span>每款饮品的配料、基准量与档位一目了然。</span></div>' +
-          '<div class="feat"><div class="feat-ic">'+ic('drop')+'</div><b>配方固定</b><span>每款饮品的牛奶与用量固定，热量稳定可核对。</span></div>' +
+          '<div class="feat"><div class="feat-ic">'+ic('shield')+'</div><b>热量透明</b><span>按'+Q.ingChar+'用量逐项计算，大卡与千焦可核对。</span></div>' +
+          '<div class="feat"><div class="feat-ic">'+ic('list')+'</div><b>配方可溯</b><span>每款'+Q.itemShort+'的'+Q.ingChar+'、用量与档位一目了然。</span></div>' +
+          '<div class="feat"><div class="feat-ic">'+ic('drop')+'</div><b>配方固定</b><span>'+Q.feat3+'</span></div>' +
         '</div></section>' +
-        '<div class="landing-foot">'+shopNameEsc()+' · 一杯的配方、热量与成本 —— 数据来自本店配料库与配方</div>' +
+        '<div class="landing-foot">'+shopNameEsc()+' · '+Q.foot+' —— 数据来自本店物料库与配方</div>' +
       '</div>';
     app.innerHTML=html;
     app.querySelectorAll("[data-go]").forEach(function(b){ b.addEventListener("click",function(){ goView(b.dataset.go); }); });

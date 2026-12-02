@@ -591,14 +591,14 @@
       empty:"没有符合条件的菜品，试试放宽热量范围。",
       none:"暂时没有菜品，请先在后台添加。",
       loading:"正在准备今天的菜品", hint:"按住刻度左右拖动，换一道看看",
-      pick:"三道值得先试", unit:"道", one:"一碗", sub:"吃得明白", qtyUnit:"份"
+      pick:"三道值得先试", unit:"道", one:"一碗", sub:"吃得明白", qtyUnit:"份", cup:"碗"
     };
     return {
       item:"饮品", ing:"配料", size:"杯型", pay:"整杯", search:"搜索饮品",
       empty:"没有符合条件的饮品，试试放宽热量范围。",
       none:"暂时没有饮品，请先在后台添加。",
       loading:"正在准备今天的饮品", hint:"按住刻度左右拖动，换一杯看看",
-      pick:"三杯值得先试", unit:"款", one:"一杯", sub:"喝得明白", qtyUnit:"件"
+      pick:"三杯值得先试", unit:"款", one:"一杯", sub:"喝得明白", qtyUnit:"件", cup:"杯"
     };
   }
   var IMG_BASE = "https://pnucsuxkduvwpgklizmw.supabase.co/storage/v1/object/public/product-images/";
@@ -1974,9 +1974,9 @@
       var d=Array.isArray(r.data)?r.data[0]:r.data;
       if(!d || d.ok===false){ el.textContent="排队情况暂时查不到"; return; }
       var t;
-      if(d.done){ t="已出杯 · 请到柜台取餐"; }
+      if(d.done){ t=(isMeal()?"已出餐":"已出杯")+" · 请到柜台取餐"; }
       else if(d.status==="制作中"){ t="出品台正在做你这单"; }
-      else { t="前面还有 "+d.ahead+" 单待做"+(d.making>0?"，出品台 "+d.making+" 杯在做":""); }
+      else { t="前面还有 "+d.ahead+" 单待做"+(d.making>0?"，出品台 "+d.making+" "+W().cup+"在做":""); }
       el.textContent=t;
     }catch(e){ el.textContent="排队情况暂时查不到"; }
   }
