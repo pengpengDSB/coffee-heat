@@ -1242,37 +1242,44 @@
         && inHeat(productKcal(p,defaultMilk(p)).total,state.heat);
     }).sort(function(a,b){ return productKcal(a,defaultMilk(a)).total-productKcal(b,defaultMilk(b)).total; });
 
-    app.innerHTML =
-      '<div class="band">' +
-        '<div class="bhd"><h1>点单</h1><span>'+list.length+' / '+db.products.length+' '+W().unit+'</span></div>' +
-        '<div class="tabs">'+["全部"].concat(BIG_CATS).map(function(c){
-          return '<button data-cat="'+c+'" class="'+(state.cat===c?"on":"")+'">'+c+'</button>'; }).join("")+'</div>' +
-        '<div class="heatrow">'+(function(){var L=tierCfg();return [["全部","热量不限"],["低","＜"+L.low],["中",L.low+"–"+L.mid],["高","＞"+L.mid]];})().map(function(f,i){
-          return (i?'<span class="sep">/</span>':"")+'<button data-heat="'+f[0]+'" class="'+(state.heat===f[0]?"on":"")+'">'+f[1]+'</button>';
-        }).join("")+'</div>' +
-      '</div>' +
-      '<div class="searchline">'+IC.search+'<input id="q" type="text" placeholder="'+W().search+'" value="'+esc(state.q)+'"></div>' +
-      '<div class="mrows">' + (list.length?list.map(function(p){
-        var c=productKcal(p,defaultMilk(p));
-        return '<div class="mrow" data-p="'+p.id+'">' +
-          (p.image?'<div class="th"><img loading="lazy" decoding="async" src="'+esc(p.image)+'" alt=""></div>':'<div class="th"></div>') +
-          '<div class="in"><div class="n">'+esc(p.name)+'</div><div class="s">'+esc(subline(p))+'</div>' +
-            '<div class="k"><b>≈'+nz(c.total)+'</b> 大卡 · '+esc(tier(c.total,p.big))+'</div></div>' +
-          '<div class="pr">'+(p.price!=null&&p.price!==""?"¥"+p.price:'<span style="color:#B5B3AA">—</span>')+
-            '<button class="qadd" data-q="'+p.id+'">选规格'+(inCartQty(p.id)?'<span class="dot">'+inCartQty(p.id)+'</span>':'')+'</button>'+
-          '</div></div>';
-      }).join(""):'<div class="foot" style="margin:26px 0 0">'+W().empty+'</div>') + '</div>' +
-      '<div class="foot">共 '+list.length+' '+W().unit+' · 按热量由低到高</div>';
+    var first = !document.getElementById("q");
+    if(first){
+      app.innerHTML =
+        '<div class="band">' +
+          '<div class="bhd"><h1>点单</h1><span id="menuCount"></span></div>' +
+          '<div class="tabs">'+["全部"].concat(BIG_CATS).map(function(c){
+            return '<button data-cat="'+c+'" class="'+(state.cat===c?"on":"")+'">'+c+'</button>'; }).join("")+'</div>' +
+          '<div class="heatrow">'+(function(){var L=tierCfg();return [["全部","热量不限"],["低","＜"+L.low],["中",L.low+"–"+L.mid],["高","＞"+L.mid]];})().map(function(f,i){
+            return (i?'<span class="sep">/</span>':"")+'<button data-heat="'+f[0]+'" class="'+(state.heat===f[0]?"on":"")+'">'+f[1]+'</button>';
+          }).join("")+'</div>' +
+        '</div>' +
+        '<div class="searchline">'+IC.search+'<input id="q" type="text" placeholder="'+W().search+'" value="'+esc(state.q)+'"></div>' +
+        '<div class="mrows" id="menuRows"></div>' +
+        '<div class="foot" id="menuFoot"></div>';
+      Array.prototype.forEach.call(app.querySelectorAll(".tabs button"),function(b){
+        b.addEventListener("click",function(){ state.cat=b.dataset.cat; renderMenu(); });
+      });
+      Array.prototype.forEach.call(app.querySelectorAll(".heatrow button"),function(b){
+        b.addEventListener("click",function(){ state.heat=b.dataset.heat; renderMenu(); });
+      });
+      document.getElementById("q").addEventListener("input",function(e){ state.q=e.target.value; renderMenu(); });
+    }
 
-    Array.prototype.forEach.call(app.querySelectorAll(".tabs button"),function(b){
-      b.addEventListener("click",function(){ state.cat=b.dataset.cat; renderMenu(); });
-    });
-    Array.prototype.forEach.call(app.querySelectorAll(".heatrow button"),function(b){
-      b.addEventListener("click",function(){ state.heat=b.dataset.heat; renderMenu(); });
-    });
-    var q=document.getElementById("q");
-    if(q) q.addEventListener("input",function(e){ state.q=e.target.value; renderMenu();
-      var el=document.getElementById("q"); if(el){ el.focus(); el.setSelectionRange(el.value.length,el.value.length); } });
+    var count=document.getElementById("menuCount");
+    if(count) count.textContent = list.length+' / '+db.products.length+' '+W().unit;
+    var rowsEl=document.getElementById("menuRows");
+    if(rowsEl) rowsEl.innerHTML = (list.length?list.map(function(p){
+      var c=productKcal(p,defaultMilk(p));
+      return '<div class="mrow" data-p="'+p.id+'">' +
+        (p.image?'<div class="th"><img loading="lazy" decoding="async" src="'+esc(p.image)+'" alt=""></div>':'<div class="th"></div>') +
+        '<div class="in"><div class="n">'+esc(p.name)+'</div><div class="s">'+esc(subline(p))+'</div>' +
+          '<div class="k"><b>≈'+nz(c.total)+'</b> 大卡 · '+esc(tier(c.total,p.big))+'</div></div>' +
+        '<div class="pr">'+(p.price!=null&&p.price!==""?"¥"+p.price:'<span style="color:#B5B3AA">—</span>')+
+          '<button class="qadd" data-q="'+p.id+'">选规格'+(inCartQty(p.id)?'<span class="dot">'+inCartQty(p.id)+'</span>':'')+'</button>'+
+        '</div></div>';
+    }).join(""):'<div class="foot" style="margin:26px 0 0">'+W().empty+'</div>');
+    var foot=document.getElementById("menuFoot");
+    if(foot) foot.textContent = '共 '+list.length+' '+W().unit+' · 按热量由低到高';
     Array.prototype.forEach.call(app.querySelectorAll("[data-p]"),function(el){
       el.addEventListener("click",function(){ state.selProduct=el.dataset.p; render(); });
     });

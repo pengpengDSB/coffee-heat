@@ -4189,18 +4189,23 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         ruler(Math.min(5,k),0,5)+'</div></div>';
     }).join("");
 
-    body.innerHTML =
-      '<div class="chips">'+chips+'</div>' +
-      '<div class="toolbar">' +
-        '<input type="search" id="ingSearch" class="search" placeholder="搜索配料名称…" value="'+esc(state.ingQuery)+'">' +
-        '<button class="btn" id="addIngBtn">＋ 新增配料</button>' +
-      '</div>' +
-      '<div class="legend">右侧刻度 = 每单位热量（0–5 大卡）</div>' +
-      '<div class="ing-table">'+(rows||'<div class="empty">没有匹配的配料</div>')+'</div>';
+    var first = !document.getElementById("ingSearch");
+    if(first){
+      body.innerHTML =
+        '<div class="chips">'+chips+'</div>' +
+        '<div class="toolbar">' +
+          '<input type="search" id="ingSearch" class="search" placeholder="搜索配料名称…" value="'+esc(state.ingQuery)+'">' +
+          '<button class="btn" id="addIngBtn">＋ 新增配料</button>' +
+        '</div>' +
+        '<div class="legend">右侧刻度 = 每单位热量（0–5 大卡）</div>' +
+        '<div class="ing-table" id="ingRows"></div>';
+      body.querySelectorAll(".chip").forEach(function(c){ c.addEventListener("click",function(){ state.catFilter=c.dataset.cat; renderIngs(); }); });
+      document.getElementById("addIngBtn").addEventListener("click",function(){ openIngModal(null); });
+      document.getElementById("ingSearch").addEventListener("input",function(e){ state.ingQuery=e.target.value; renderIngs(); });
+    }
+    var ingList=document.getElementById("ingRows");
+    if(ingList) ingList.innerHTML = rows||'<div class="empty">没有匹配的配料</div>';
 
-    body.querySelectorAll(".chip").forEach(function(c){ c.addEventListener("click",function(){ state.catFilter=c.dataset.cat; renderIngs(); }); });
-    document.getElementById("ingSearch").addEventListener("input",function(e){ state.ingQuery=e.target.value; renderIngs(); document.getElementById("ingSearch").focus(); var s=document.getElementById("ingSearch"); s.setSelectionRange(s.value.length,s.value.length); });
-    document.getElementById("addIngBtn").addEventListener("click",function(){ openIngModal(null); });
     body.querySelectorAll("[data-edit-ing]").forEach(function(b){ b.addEventListener("click",function(){ openIngModal(b.dataset.editIng); }); });
     body.querySelectorAll("[data-replace-ing]").forEach(function(b){ b.addEventListener("click",function(){ openReplaceModal(b.dataset.replaceIng); }); });
     body.querySelectorAll("[data-del-ing]").forEach(function(b){ b.addEventListener("click",async function(){
@@ -5538,21 +5543,26 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     var ingFilterOpts = db.ings.filter(function(i){ return refsOfIng(i.id).length; }).map(function(i){
       return '<option value="'+esc(i.id)+'"'+(ingFilter===i.id?"selected":"")+'>'+esc(i.name)+'</option>';
     }).join("");
-    body.innerHTML =
-      '<div class="toolbar">' +
-        '<input type="search" id="prodSearch" class="search" placeholder="'+esc(W().search)+'" value="'+esc(state.prodQuery)+'">' +
-        '<select id="prodIngFilter" class="search" style="max-width:180px"><option value="">按'+esc(W().ing)+'筛选…</option>'+ingFilterOpts+'</select>' +
-        '<button class="btn" id="addProdBtn">'+esc(W().add)+'</button>' +
-      '</div>' +
-      (ingFilter ? '<div class="toolbar" style="border:none;padding:0 0 12px"><span class="legend" style="margin:0">「'+esc(filtIng?filtIng.name:"")+'」共 '+list.length+' 款产品　</span><button class="btn sm" id="prodIngToggle">'+(anyOn?'停用':'启用')+'这 '+list.length+' 款</button></div>' : '') +
-      '<div class="legend">右侧刻度 = '+esc(W().kcalTitle)+'（0–'+W().rulerMax+' 大卡）</div>' +
-      '<div class="prod-list">'+(rows||'<div class="empty">'+esc(W().empty)+'</div>')+'</div>';
-
-    document.getElementById("prodSearch").addEventListener("input",function(e){ state.prodQuery=e.target.value; renderProducts(); var s=document.getElementById("prodSearch"); s.focus(); s.setSelectionRange(s.value.length,s.value.length); });
-    document.getElementById("prodIngFilter").addEventListener("change",function(e){ state.prodIngFilter=e.target.value; renderProducts(); });
-    document.getElementById("addProdBtn").addEventListener("click",function(){ openProductModal(null); });
-    if(ingFilter){
-      document.getElementById("prodIngToggle").addEventListener("click",async function(){
+    var first = !document.getElementById("prodSearch");
+    if(first){
+      body.innerHTML =
+        '<div class="toolbar">' +
+          '<input type="search" id="prodSearch" class="search" placeholder="'+esc(W().search)+'" value="'+esc(state.prodQuery)+'">' +
+          '<select id="prodIngFilter" class="search" style="max-width:180px"><option value="">按'+esc(W().ing)+'筛选…</option>'+ingFilterOpts+'</select>' +
+          '<button class="btn" id="addProdBtn">'+esc(W().add)+'</button>' +
+        '</div>' +
+        '<div id="prodFilterBar"></div>' +
+        '<div class="legend">右侧刻度 = '+esc(W().kcalTitle)+'（0–'+W().rulerMax+' 大卡）</div>' +
+        '<div class="prod-list" id="prodList"></div>';
+      document.getElementById("prodSearch").addEventListener("input",function(e){ state.prodQuery=e.target.value; renderProducts(); });
+      document.getElementById("prodIngFilter").addEventListener("change",function(e){ state.prodIngFilter=e.target.value; renderProducts(); });
+      document.getElementById("addProdBtn").addEventListener("click",function(){ openProductModal(null); });
+    }
+    var filterBar=document.getElementById("prodFilterBar");
+    if(filterBar){
+      filterBar.innerHTML = ingFilter ? '<div class="toolbar" style="border:none;padding:0 0 12px"><span class="legend" style="margin:0">「'+esc(filtIng?filtIng.name:"")+'」共 '+list.length+' 款产品　</span><button class="btn sm" id="prodIngToggle">'+(anyOn?'停用':'启用')+'这 '+list.length+' 款</button></div>' : '';
+      var tg=document.getElementById("prodIngToggle");
+      if(tg) tg.addEventListener("click",async function(){
         var to = anyOn ? false : true;
         var ok = await askConfirm({
           title: (to?"启用":"停用")+"产品",
@@ -5567,6 +5577,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         toast("已"+(to?"启用":"停用")+" "+n+" 款产品");
       });
     }
+    var listEl=document.getElementById("prodList");
+    if(listEl) listEl.innerHTML = rows||'<div class="empty">'+esc(W().empty)+'</div>';
+
     body.querySelectorAll("[data-edit-p]").forEach(function(b){ b.addEventListener("click",function(){ openProductModal(b.dataset.editP); }); });
     body.querySelectorAll("[data-copy-p]").forEach(function(b){ b.addEventListener("click",function(){ cloneProduct(byId(db.products,b.dataset.copyP)); }); });
     body.querySelectorAll("[data-del-p]").forEach(function(b){ b.addEventListener("click",async function(){
@@ -6805,11 +6818,23 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   }
 
   function renderShop(){
-    var html='<div class="wrap">';
-    html += '<h1 class="page-title">菜单</h1><p class="page-sub">选择大类，查看每款饮品的热量与配料构成；风味拿铁 / 轻因拿铁可换奶，美式家族与气泡特调固定不换。</p>';
-    html += '<div class="chips">'+["全部"].concat(BIG_CATS).map(function(c){return '<button class="chip '+(state.shopCat===c?"active":"")+'" data-sc="'+c+'">'+c+'</button>';}).join("")+'</div>';
-    html += '<div class="chips">'+HEAT_FILTERS.map(function(f){return '<button class="chip '+(state.heatFilter===f[0]?"active":"")+'" data-heat="'+f[0]+'">'+f[1]+'</button>';}).join("")+'</div>';
-    html += '<div class="toolbar"><input type="search" id="shopSearch" class="search" placeholder="搜索饮品名称…" value="'+esc(state.shopQuery)+'"></div>';
+    var first = !document.getElementById("shopSearch");
+    if(first){
+      app.innerHTML =
+        '<div class="wrap">' +
+        '<h1 class="page-title">菜单</h1><p class="page-sub">选择大类，查看每款饮品的热量与配料构成；风味拿铁 / 轻因拿铁可换奶，美式家族与气泡特调固定不换。</p>' +
+        '<div class="chips">'+["全部"].concat(BIG_CATS).map(function(c){return '<button class="chip '+(state.shopCat===c?"active":"")+'" data-sc="'+c+'">'+c+'</button>';}).join("")+'</div>' +
+        '<div class="chips">'+HEAT_FILTERS.map(function(f){return '<button class="chip '+(state.heatFilter===f[0]?"active":"")+'" data-heat="'+f[0]+'">'+f[1]+'</button>';}).join("")+'</div>' +
+        '<div class="toolbar"><input type="search" id="shopSearch" class="search" placeholder="搜索饮品名称…" value="'+esc(state.shopQuery)+'"></div>' +
+        '<div class="shop-grid" id="shopGrid"></div>' +
+        '</div>';
+      app.querySelectorAll(".chip").forEach(function(c){c.addEventListener("click",function(){
+        if(c.dataset.sc) state.shopCat=c.dataset.sc;
+        if(c.dataset.heat) state.heatFilter=c.dataset.heat;
+        state.selProduct=null; render();
+      });});
+      document.getElementById("shopSearch").addEventListener("input",function(e){ state.shopQuery=e.target.value; renderShop(); });
+    }
 
     if(!state.selProduct){
       var sq = state.shopQuery.trim().toLowerCase();
@@ -6832,16 +6857,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
           '<span class="tag '+t.cls+'">'+t.label+'</span>'+ruler(c.total,0,300)+'<span class="rtxt">大卡</span>' + '</div></div>';
       }).join("");
       var emptyTxt = sq ? ('没有匹配「'+esc(state.shopQuery.trim())+'」的饮品') : '该分类暂无饮品';
-      html += '<div class="shop-grid">'+(cards||'<div class="empty">'+emptyTxt+'</div>')+'</div>';
-      html += '</div>';
-      app.innerHTML=html;
-      app.querySelectorAll(".chip").forEach(function(c){c.addEventListener("click",function(){
-        if(c.dataset.sc) state.shopCat=c.dataset.sc;
-        if(c.dataset.heat) state.heatFilter=c.dataset.heat;
-        state.selProduct=null; render();
-      });});
-      var ss=document.getElementById("shopSearch");
-      if(ss) ss.addEventListener("input",function(e){ state.shopQuery=e.target.value; renderShop(); var s=document.getElementById("shopSearch"); s.focus(); s.setSelectionRange(s.value.length,s.value.length); });
+      var grid=document.getElementById("shopGrid");
+      if(grid) grid.innerHTML = cards||'<div class="empty">'+emptyTxt+'</div>';
       app.querySelectorAll(".shop-card").forEach(function(c){c.addEventListener("click",function(){state.selProduct=c.dataset.p;render();});});
     } else {
       renderDetail();
