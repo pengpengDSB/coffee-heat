@@ -1673,17 +1673,39 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       base:Number(r.base)||100, kJ:Number(r.kJ)||0, note:r.note||"", image:r.image||"",
       brand:r.brand||"", milk_sub:r.milk_sub||"", active:r.active!==false };
   }
+  /* ---------- 热/冰配方切换（数据结构与 spec-core.js 对齐） ---------- */
+  function recipeOf(p){ return (typeof SpecCore!=="undefined") ? SpecCore.recipeOf(p) : { hot:Array.isArray(p.items)?p.items:[], cold:{base:Array.isArray(p.items)?p.items:[], ice:null}, opts:[] }; }
+  function recipeItemsOf(p, ice){ return (typeof SpecCore!=="undefined") ? SpecCore.recipeItems(p, ice) : (Array.isArray(p.items)?p.items:[]).slice(); }
+  function specTplNow(){ return (typeof specCurrent==="function") ? specCurrent() : (typeof SpecCore!=="undefined"?SpecCore.DEFAULT:{id:"drink",dims:[]}); }
+  function iceOptsOf(p){ return (typeof SpecCore!=="undefined") ? SpecCore.iceOptionsOf(specTplNow(), p) : ["热","正常冰","少冰"]; }
+  function defaultIceFor(p){ return (typeof SpecCore!=="undefined") ? SpecCore.defaultIce(specTplNow(), p, {}) : "热"; }
+  /* 热 + 冰两套配方里的全部物料（去重），用于「含不含某配料」这类判断 */
+  function allRecipeItems(p){
+    var r = recipeOf(p), seen = {}, out = [];
+    ((r.hot||[]).concat((r.cold && r.cold.base)||[])).forEach(function(x){
+      if(x && x.ingId && !seen[x.ingId]){ seen[x.ingId]=true; out.push(x); }
+    });
+    return out;
+  }
+  /* 批量换料只换热/冰配方里的物料，冰块（cold.ice）不动 */
+  function replaceIngInRecipe(p, fromId, toId){
+    var r = recipeOf(p), hit = false;
+    ((r.hot||[]).concat((r.cold&&r.cold.base)||[])).forEach(function(it){
+      if(it && it.ingId===fromId){ it.ingId=toId; hit=true; }
+    });
+    return hit;
+  }
   function prodToRow(p){
     return { lid:p.id, name:p.name, big:p.big, milk_switch:!!p.milkSwitch,
       milk_options:(p.milkOptions||[]).slice(),
-      items:JSON.parse(JSON.stringify(p.items||[])), desc:p.desc||"",
+      items:JSON.parse(JSON.stringify(p.items!=null?p.items:{})), desc:p.desc||"",
       price:(p.price===null||p.price==="")?null:Number(p.price)||null,
       size:p.size||"", image:p.image||"", active:p.active!==false };
   }
   function rowToProduct(r){
     return { id:r.lid, name:r.name, big:r.big, milkSwitch:!!r.milk_switch,
       milkOptions:Array.isArray(r.milk_options)?r.milk_options:[],
-      items:Array.isArray(r.items)?r.items:[], desc:r.desc||"",
+      items:(r.items && typeof r.items==="object")?r.items:[], desc:r.desc||"",
       price:(r.price==null||r.price==="")?"":Number(r.price), size:r.size||"",
       image:r.image||"", active:r.active!==false };
   }
@@ -2053,28 +2075,30 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   }
   function hasCost(i){ return unitCostOf(i)>0; }
 
-  function costOfProduct(p, milkId){
+  function costOfProduct(p, milkId, ice){
+    if(ice==null) ice = defaultIceFor(p);
+    var items = recipeItemsOf(p, ice);
     var total=0, known=0, rows=[];
-    p.items.forEach(function(it){
+    items.forEach(function(it){
       var iid = it.role==="milk" ? (milkId||it.ingId) : it.ingId;
       var i = ing(iid), qty=+it.qty||0, c=unitCostOf(i)*qty;
       if(hasCost(i)) known++;
       total += c;
       rows.push({ing:i, qty:qty, cost:c, priced:hasCost(i)});
     });
-    return { total:total, rows:rows, known:known, all:p.items.length };
+    return { total:total, rows:rows, known:known, all:items.length };
   }
   function costRangeOf(p){
-    var list = milkAvail(p) ? (p.milkOptions||[]).filter(function(m){ return !!ing(m); }) : [defaultMilk(p)];
-    if(!list.length) return {min:null,max:null,minMilk:"",maxMilk:""};
-    var min=null,max=null,minMilk="",maxMilk="";
-    list.forEach(function(mid){
-      var c=costOfProduct(p, mid);
+    var opts = iceOptsOf(p);
+    if(!opts.length) return {min:null,max:null,minIce:"",maxIce:""};
+    var min=null,max=null,minIce="",maxIce="";
+    opts.forEach(function(ice){
+      var c=costOfProduct(p, defaultMilk(p), ice);
       if(!c.known) return;
-      if(min===null||c.total<min){ min=c.total; minMilk=mid; }
-      if(max===null||c.total>max){ max=c.total; maxMilk=mid; }
+      if(min===null||c.total<min){ min=c.total; minIce=ice; }
+      if(max===null||c.total>max){ max=c.total; maxIce=ice; }
     });
-    return {min:min, max:max, minMilk:minMilk, maxMilk:maxMilk};
+    return {min:min, max:max, minIce:minIce, maxIce:maxIce};
   }
   /* 按订单行找菜谱还原成本（仅「原料」口径，未含杯材与人工） */
   function costOfOrder(o){
@@ -2082,7 +2106,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     (o.items||[]).forEach(function(x){
       var p=db.products.filter(function(q){ return q.name===x.name; })[0];
       if(!p){ complete=false; return; }
-      var c=costOfProduct(p, x.milk||defaultMilk(p));
+      var c=costOfProduct(p, x.milk||defaultMilk(p), x.ice||defaultIceFor(p));
       if(!c.known){ complete=false; } else { any=true; }
       total += c.total*(+x.qty||1);
       /* 加料也是原料：按加料定义里的配料与用量计价 */
@@ -2205,9 +2229,11 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     }
     return BC_CACHE.cat;
   }
-  function legacyProductKcal(p, milkId){
+  function legacyProductKcal(p, milkId, ice){
+    if(ice==null) ice = defaultIceFor(p);
+    var items = recipeItemsOf(p, ice);
     var total=0, rows=[];
-    p.items.forEach(function(it){
+    items.forEach(function(it){
       var iid = it.role==="milk" ? (milkId||it.ingId) : it.ingId;
       var i = ing(iid);
       if(!i){ rows.push({missing:true, ingId:iid, qty:+it.qty||0, role:it.role, kcal:0}); return; }
@@ -2217,11 +2243,13 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     });
     return { total:total, rows:rows };
   }
-  function productKcal(p, milkId){
+  function productKcal(p, milkId, ice){
+    if(ice==null) ice = defaultIceFor(p);
+    var items = recipeItemsOf(p, ice);
     var cat = bomCatalog();
-    if(!cat) return legacyProductKcal(p, milkId);
+    if(!cat) return legacyProductKcal(p, milkId, ice);
     var meta=[], lines=[];
-    p.items.forEach(function(it){
+    items.forEach(function(it){
       var iid = it.role==="milk" ? (milkId||it.ingId) : it.ingId;
       var i = ing(iid);
       meta.push({it:it, ing:i, iid:iid});
@@ -3727,7 +3755,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     var t = specCurrent();
 
     var html = '<div class="set-head"><h2>规格设置 · 顾客点单时要选的选项</h2>'+
-      '<p>糖度、冰量这类选项只记录「做法」，<b>不参与热量计算</b>，所以它和配方是两件事。'+
+      '<p>糖度只记录「做法」，不参与热量；<b>冰量会切换热/冰配方</b>，所以热量随冰量变。'+
       '有哪些维度、每个维度有哪些选项，由行业模板定死（饮品店就是糖度 + 冰量）。'+
       '你能改两件事：这个维度<b>对顾客显不显示</b>、顾客打开时<b>默认选哪个</b>。'+
       '关掉的维度不再出现在点单页，订单里也不再记这一项。</p>'+
@@ -3945,7 +3973,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
   /* ----- 配料库 ----- */
   function refsOfIng(id){
-    return db.products.filter(function(p){ return p.items.some(function(it){return it.ingId===id;}); });
+    return db.products.filter(function(p){ return allRecipeItems(p).some(function(it){return it.ingId===id;}); });
   }
 
   /* ================= 顾客：从订单聚合的回头客 =================
@@ -4408,7 +4436,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       var n=0;
       db.products.forEach(function(p){
         var hit=false;
-        (p.items||[]).forEach(function(it){ if(it.ingId===fromId){ it.ingId=toId; hit=true; } });
+        hit = replaceIngInRecipe(p, fromId, toId) || hit;
         if(Array.isArray(p.milkOptions) && p.milkOptions.length){
           p.milkOptions=p.milkOptions.map(function(m){ return m===fromId?toId:m; });
         }
@@ -4423,7 +4451,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       if(r.error) throw r.error;
       var n=(typeof r.data==="number")?r.data:(r.data||0);
       db.products.forEach(function(p){
-        (p.items||[]).forEach(function(it){ if(it.ingId===fromId) it.ingId=toId; });
+        replaceIngInRecipe(p, fromId, toId);
         if(Array.isArray(p.milkOptions) && p.milkOptions.length){
           p.milkOptions=p.milkOptions.map(function(m){ return m===fromId?toId:m; });
         }
@@ -4435,7 +4463,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   async function doSetProductsByIngredient(ingId, active){
     if(!supaReady()){
       var n=0;
-      db.products.forEach(function(p){ if((p.items||[]).some(function(it){return it.ingId===ingId;})){ p.active=active; n++; } });
+      db.products.forEach(function(p){ if(allRecipeItems(p).some(function(it){return it.ingId===ingId;})){ p.active=active; n++; } });
       return n;
     }
     var pass=adminPass();
@@ -5488,7 +5516,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     var ingFilter = state.prodIngFilter || "";
     var list = db.products.filter(function(p){
       var qOk = !q || p.name.toLowerCase().indexOf(q.toLowerCase())>=0;
-      var ingOk = !ingFilter || (p.items||[]).some(function(it){return it.ingId===ingFilter;});
+      var ingOk = !ingFilter || allRecipeItems(p).some(function(it){return it.ingId===ingFilter;});
       return qOk && ingOk;
     });
     var filtIng = ingFilter ? ing(ingFilter) : null;
@@ -5496,7 +5524,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     var rows = list.map(function(p,idx){
       var c = productKcal(p, defaultMilk(p));
       var t = tier(c.total, p.big);
-      var milkRowP = (p.items||[]).find(function(x){return x.role==="milk";});
+      var milkRowP = recipeItemsOf(p, "热").find(function(x){ var i=ing(x.ingId); return i && i.category==="牛奶"; });
       var milkIngP = milkRowP ? ing(milkRowP.ingId) : null;
       var milkLabel = INDUSTRY==="meal" ? ""
         : ((milkRowP && milkIngP) ? ('固定牛奶 '+esc(milkIngP.name)+(milkRowP.qty?' '+milkRowP.qty+'ml':'')) : "无牛奶");
@@ -5517,7 +5545,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
           costTxt += '　毛利 <b>¥'+r2(profit)+'</b>（'+Math.round(rate)+'%）';
         }
         if(INDUSTRY!=="meal" && rng.min!==null && rng.max!==null && Math.abs(rng.max-rng.min)>0.009){
-          costTxt += '　·　换奶后 ¥'+r2(rng.min)+'–'+r2(rng.max);
+          costTxt += '　·　热/冰档位 ¥'+r2(rng.min)+'–'+r2(rng.max);
           if(price!==null && price>0){
             costTxt += '（毛利 '+Math.round((price-rng.max)/price*100)+'–'+Math.round((price-rng.min)/price*100)+'%）';
           }
@@ -5529,7 +5557,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         (p.image?'<img class="prod-thumb" src="'+esc(p.image)+'" alt="">':'<div class="prod-thumb thumb-ic">'+ic(catIcon(p.big))+'</div>') +
         '<div class="prod-body">' +
         '<div class="prod-top"><span class="prod-name">'+esc(p.name)+(p.active===false?'<span class="prod-off">已停用</span>':"")+'<span class="prod-cat">'+esc(p.big)+(milkLabel?' · '+milkLabel:'')+(p.size?' · '+esc(p.size):"")+'</span></span></div>' +
-        '<div class="prod-meta">'+p.items.length+' 项'+W().ing+(INDUSTRY!=="meal" && p.milkOptions.length?' · 牛奶候选 '+p.milkOptions.length+' 款':"")+'</div>' +
+        '<div class="prod-meta">'+allRecipeItems(p).length+' 项'+W().ing+(INDUSTRY!=="meal" && p.milkOptions.length?' · 牛奶候选 '+p.milkOptions.length+' 款':"")+'</div>' +
         '<div class="prod-meta" style="font-size:11px;letter-spacing:.02em">'+costHtml+'</div>' +
         '<div class="ing-ops"><button class="btn sm ghost" data-edit-p="'+p.id+'">编辑</button>' +
         '<button class="btn sm ghost" data-copy-p="'+p.id+'">复制</button>' +
@@ -5572,7 +5600,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         if(!ok) return;
         var n = await doSetProductsByIngredient(ingFilter, to);
         if(n===null) return;
-        db.products.forEach(function(p){ if((p.items||[]).some(function(it){return it.ingId===ingFilter;})) p.active=to; });
+        db.products.forEach(function(p){ if(allRecipeItems(p).some(function(it){return it.ingId===ingFilter;})) p.active=to; });
         save(); await syncRemote(); render();
         toast("已"+(to?"启用":"停用")+" "+n+" 款产品");
       });
@@ -5609,30 +5637,43 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   }
 
   function openProductModal(id){
-    var p = id ? byId(db.products,id) : {name:"",big:BIG_CATS[0],milkSwitch:false,milkOptions:[],items:[{ingId:"",qty:0,role:"other"}],desc:"",price:"",size:"",image:"",active:true};
+    var emptyRecipe = function(){ return {hot:[{ingId:"",qty:0,role:"other"}], cold:{base:[{ingId:"",qty:0,role:"other"}], ice:{"正常冰":{ingId:"",qty:0},"少冰":{ingId:"",qty:0}}}, opts:["热","正常冰","少冰"]}; };
+    var p = id ? byId(db.products,id) : {name:"",big:BIG_CATS[0],milkSwitch:false,milkOptions:[],items:emptyRecipe(),desc:"",price:"",size:"",image:"",active:true};
     state.modal={type:"product",id:id};
 
-    var milkOpts = milkIngs();
-    var milkRow = p.items.find(function(x){return x.role==="milk";}) || {ingId:"",qty:0};
-    var otherRows = p.items.filter(function(x){return x.role!=="milk";});
+    var rp = recipeOf(p);
+    var hotState = (rp.hot||[]).slice();
+    var coldBaseState = ((rp.cold&&rp.cold.base)||[]).slice();
+    var iceState = { "正常冰": ((rp.cold&&rp.cold.ice&&rp.cold.ice["正常冰"])||{ingId:"",qty:0}),
+                     "少冰": ((rp.cold&&rp.cold.ice&&rp.cold.ice["少冰"])||{ingId:"",qty:0}) };
+    var optsState = (Array.isArray(rp.opts)&&rp.opts.length) ? rp.opts.slice() : ["热","正常冰","少冰"];
+    var ICE = db.ings.filter(function(i){return i.name==="冰块";})[0] || null;
+    if(ICE){ if(!iceState["正常冰"].ingId) iceState["正常冰"].ingId=ICE.id; if(!iceState["少冰"].ingId) iceState["少冰"].ingId=ICE.id; }
 
     function ingOptions(sel){
       var opts = db.ings.filter(function(i){ return i.active!==false || i.id===sel; });
       return '<option value="">选择'+W().ing+'</option>' + opts.map(function(i){return '<option value="'+i.id+'"'+(i.id===sel?"selected":"")+'>'+esc(i.name)+(i.active===false?'（已停用）':'')+'（'+esc(i.category)+'）</option>';}).join("");
     }
 
-    function otherRowHtml(row, idx){
+    function rowHtml(row, idx, prefix){
       var i = ing(row.ingId);
       var unit = i ? i.unit : "";
       var chips = quickQty(i?i.category:"").map(function(q){return '<button type="button" class="qty-chip" data-q="'+q+'">'+q+'</button>';}).join("");
       return '<div class="ing-row-edit" data-idx="'+idx+'">' +
         '<div class="row2">' +
-          '<div class="field"><label>'+W().ing+'</label><select data-oidx="'+idx+'">'+ingOptions(row.ingId)+'</select></div>' +
-          '<div class="field"><label>用量'+(unit?'（'+esc(unit)+'）':'')+'</label><input type="number" data-qidx="'+idx+'" min="0" step="1" value="'+esc(row.qty)+'"></div>' +
+          '<div class="field"><label>'+W().ing+'</label><select data-'+prefix+'oidx="'+idx+'">'+ingOptions(row.ingId)+'</select></div>' +
+          '<div class="field"><label>用量'+(unit?'（'+esc(unit)+'）':'')+'</label><input type="number" data-'+prefix+'qidx="'+idx+'" min="0" step="1" value="'+esc(row.qty)+'"></div>' +
         '</div>' +
         '<div class="qty-chips">'+chips+'</div>' +
-        '<button class="btn sm danger" data-del-row="'+idx+'">移除</button></div>';
+        '<button class="btn sm danger" data-'+prefix+'del="'+idx+'">移除</button></div>';
     }
+    function listHtml(prefix, arr){
+      return arr.map(function(r,idx){return rowHtml(r,idx,prefix);}).join("");
+    }
+    var optChips = ["热","正常冰","少冰"].map(function(v){
+      var on = optsState.indexOf(v)>=0;
+      return '<label class="check-row"><input type="checkbox" data-opt="'+v+'"'+(on?" checked":"")+'><span>'+v+'</span></label>';
+    }).join("");
 
     document.getElementById("modal").innerHTML =
       '<h2>'+(id?W().edit:W().addShort)+'</h2>' +
@@ -5661,42 +5702,59 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
             '<span class="img-hint">建议成品图，前端自动压缩后上传</span>' +
           '</div>' +
         '</div></div>' +
-      (INDUSTRY==="meal" ? "" : '<div class="field" id="milkBlock"><label>牛奶（固定配方，顾客不可换）</label>' +
-        '<div class="row2">' +
-          '<div class="field"><label>牛奶</label><select id="p_milk"></select></div>' +
-          '<div class="field"><label>牛奶用量（ml）</label><input type="number" id="p_milkQty" min="0" step="1" value="'+esc(milkRow.qty)+'"></div>' +
+      (INDUSTRY==="meal" ? "" :
+        '<div class="field"><label>支持冰量档位（顾客端只显示勾选的）</label><div class="chk-line">'+optChips+'</div></div>') +
+      (INDUSTRY==="meal" ?
+        '<div class="field"><label>配方'+W().ing+'</label><div id="hotRows">'+listHtml("h",hotState)+'</div>' +
+          '<button class="btn sm ghost" id="addHot" style="margin-top:6px">＋ 添加'+W().ing+'</button></div>'
+        :
+        '<div class="rec-sec"><div class="rec-sec-h">热配方</div>' +
+          '<div class="field"><label>热饮'+W().ing+'</label><div id="hotRows">'+listHtml("h",hotState)+'</div>' +
+            '<button class="btn sm ghost" id="addHot" style="margin-top:6px">＋ 添加'+W().ing+'</button></div>' +
         '</div>' +
-        '<div class="qty-chips" id="milkChips">'+[180,280,360].map(function(q){return '<button type="button" class="qty-chip" data-q="'+q+'">'+q+'</button>';}).join("")+'</div></div>') +
-      '<div class="field"><label>'+(INDUSTRY==="meal"?"配方":"其他")+W().ing+'</label><div id="otherRows">'+otherRows.map(otherRowHtml).join("")+'</div>' +
-        '<button class="btn sm ghost" id="addRow" style="margin-top:6px">＋ 添加'+W().ing+'</button></div>' +
+        '<div class="rec-sec"><div class="rec-sec-h">冰配方</div>' +
+          '<div class="field"><label>冰饮'+W().ing+'（不含冰块）</label><div id="coldRows">'+listHtml("c",coldBaseState)+'</div>' +
+            '<button class="btn sm ghost" id="addCold" style="margin-top:6px">＋ 添加'+W().ing+'</button></div>' +
+          '<div class="field"><label>冰块量（ml）'+(ICE?' · '+esc(ICE.name):'')+'</label>' +
+            '<div class="row2">' +
+              '<div class="field"><label>正常冰</label><input type="number" id="iceNormalQty" min="0" step="1" value="'+esc(iceState["正常冰"].qty)+'"></div>' +
+              '<div class="field"><label>少冰</label><input type="number" id="iceLessQty" min="0" step="1" value="'+esc(iceState["少冰"].qty)+'"></div>' +
+            '</div>' +
+            (!ICE?'<div class="gapnote">配料库里还没有「冰块」物料，先执行热冰分配方 SQL 或手动加一个「冰块」。</div>':'') +
+          '</div>' +
+        '</div>') +
       '<div class="btn-row"><button class="btn" id="saveProd">保存</button><button class="btn ghost" id="closeModal">取消</button></div>';
 
     document.getElementById("overlay").classList.add("open");
     document.getElementById("closeModal").addEventListener("click",closeModal);
 
-    var milkBlock=document.getElementById("milkBlock");
-    var bigSel=document.getElementById("p_big");
-    if(bigSel){
-      function syncMilkBlock(){ if(milkBlock) milkBlock.style.display = noMilkCat(bigSel.value) ? "none" : ""; }
-      bigSel.addEventListener("change",syncMilkBlock);
-      syncMilkBlock();
+    function bindList(prefix, stateArr, boxId){
+      var box=document.getElementById(boxId);
+      if(!box) return;
+      function render(){ box.innerHTML = listHtml(prefix, stateArr); bindEvts(); }
+      function bindEvts(){
+        box.querySelectorAll("[data-"+prefix+"del]").forEach(function(b){ b.addEventListener("click",function(){ stateArr.splice(+b.dataset[prefix+"del"],1); render(); }); });
+        box.querySelectorAll("[data-"+prefix+"oidx]").forEach(function(s){ s.addEventListener("change",function(){ stateArr[+s.dataset[prefix+"oidx"]].ingId=s.value; render(); }); });
+        box.querySelectorAll("[data-"+prefix+"qidx]").forEach(function(inp){ inp.addEventListener("input",function(){ stateArr[+inp.dataset[prefix+"qidx"]].qty=parseFloat(inp.value)||0; }); });
+        box.querySelectorAll(".qty-chip").forEach(function(ch){ ch.addEventListener("click",function(){
+          var row=ch.closest(".ing-row-edit"); var idx=+row.dataset.idx;
+          stateArr[idx].qty=parseFloat(ch.dataset.q)||0;
+          row.querySelector("[data-"+prefix+"qidx]").value=ch.dataset.q;
+        }); });
+      }
+      render();
     }
-
-    /* 餐食店没有牛奶块，这一段整体跳过 */
-    var milkSel=document.getElementById("p_milk");
-    if(milkSel){
-      var milkRowIng = milkRow.ingId ? ing(milkRow.ingId) : null;
-      var milkExtra = (milkRowIng && milkOpts.indexOf(milkRowIng)<0)
-        ? '<option value="'+milkRowIng.id+'" selected>'+esc(milkRowIng.name)+(milkRowIng.brand?'（'+esc(milkRowIng.brand)+'）':'')+'（已停用）</option>'
-        : "";
-      milkSel.innerHTML='<option value="">无牛奶</option>'+milkExtra+milkOpts.map(function(m){
-        return '<option value="'+m.id+'"'+(m.id===milkRow.ingId?"selected":"")+'>'+esc(m.name)+(m.brand?'（'+esc(m.brand)+'）':'')+'</option>';
-      }).join("");
-      var milkChips=document.getElementById("milkChips");
-      if(milkChips) milkChips.querySelectorAll(".qty-chip").forEach(function(ch){
-        ch.addEventListener("click",function(){ document.getElementById("p_milkQty").value=ch.dataset.q; });
+    bindList("h", hotState, "hotRows");
+    bindList("c", coldBaseState, "coldRows");
+    var addHot=document.getElementById("addHot"); if(addHot) addHot.addEventListener("click",function(){ hotState.push({ingId:"",qty:0,role:"other"}); bindList("h",hotState,"hotRows"); });
+    var addCold=document.getElementById("addCold"); if(addCold) addCold.addEventListener("click",function(){ coldBaseState.push({ingId:"",qty:0,role:"other"}); bindList("c",coldBaseState,"coldRows"); });
+    Array.prototype.forEach.call(document.querySelectorAll("#modal [data-opt]"), function(el){
+      el.addEventListener("change", function(){
+        var v=el.dataset.opt;
+        if(el.checked){ if(optsState.indexOf(v)<0) optsState.push(v); }
+        else { optsState=optsState.filter(function(x){return x!==v;}); }
       });
-    }
+    });
 
     /* 饮品图片状态：current=原有图，blob/dataUrl=本次新选，removed=已移除 */
     var imgState = { current:p.image||"", blob:null, dataUrl:"", removed:false };
@@ -5725,35 +5783,26 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     });
     renderImgPreview();
 
-    var otherState = otherRows.slice();
-
-    function rebindRows(){
-      var box=document.getElementById("otherRows");
-      box.innerHTML = otherState.map(function(r,idx){return otherRowHtml(r,idx);}).join("");
-      box.querySelectorAll("[data-del-row]").forEach(function(b){ b.addEventListener("click",function(){ otherState.splice(+b.dataset.delRow,1); rebindRows(); }); });
-      box.querySelectorAll("[data-oidx]").forEach(function(s){ s.addEventListener("change",function(){ otherState[+s.dataset.oidx].ingId=s.value; rebindRows(); }); });
-      box.querySelectorAll("[data-qidx]").forEach(function(inp){ inp.addEventListener("input",function(){ otherState[+inp.dataset.qidx].qty=parseFloat(inp.value)||0; }); });
-      box.querySelectorAll(".qty-chip").forEach(function(ch){ ch.addEventListener("click",function(){
-        var row=ch.closest(".ing-row-edit"); var idx=+row.dataset.idx;
-        otherState[idx].qty=parseFloat(ch.dataset.q)||0;
-        row.querySelector("[data-qidx]").value=ch.dataset.q;
-      }); });
-    }
-    rebindRows();
-    document.getElementById("addRow").addEventListener("click",function(){ otherState.push({ingId:"",qty:0,role:"other"}); rebindRows(); });
-
     var saveBtn=document.getElementById("saveProd");
     function setSaving(on){ saveBtn.disabled=on; saveBtn.textContent=on?"上传中…":"保存"; }
     saveBtn.addEventListener("click",async function(){
       var name=document.getElementById("p_name").value.trim();
       if(!name){ alert("请填写"+W().item+"名称"); return; }
       var bigVal=document.getElementById("p_big").value;
-      var milkIdEl=document.getElementById("p_milk"), milkQtyEl=document.getElementById("p_milkQty");
-      var milkId=milkIdEl ? milkIdEl.value : "";
-      var milkQty=milkQtyEl ? (parseFloat(milkQtyEl.value)||0) : 0;
-      var items=[];
-      if(milkId) items.push({ingId:milkId,qty:milkQty,role:"milk"});
-      otherState.forEach(function(r){ if(r.ingId) items.push({ingId:r.ingId,qty:r.qty||0,role:"other"}); });
+      function cleanRows(arr){ return arr.filter(function(r){return r.ingId;}).map(function(r){return {ingId:r.ingId,qty:r.qty||0,role:r.role||"other"};}); }
+      var iceIngId = ICE ? ICE.id : (iceState["正常冰"].ingId || iceState["少冰"].ingId || "");
+      var iceNEl=document.getElementById("iceNormalQty"), iceLEl=document.getElementById("iceLessQty");
+      var recipe = {
+        hot: cleanRows(hotState),
+        cold: {
+          base: cleanRows(coldBaseState),
+          ice: {
+            "正常冰": {ingId:iceIngId, qty: iceNEl?(parseFloat(iceNEl.value)||0):0},
+            "少冰": {ingId:iceIngId, qty: iceLEl?(parseFloat(iceLEl.value)||0):0}
+          }
+        },
+        opts: optsState.length ? optsState : ["热","正常冰","少冰"]
+      };
       var priceVal=document.getElementById("p_price").value.trim();
       var prodId = id || ("p"+Date.now());
 
@@ -5777,7 +5826,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       var data={
         name:name, big:bigVal, milkSwitch:false,
         milkOptions:[],
-        items:items, desc:"",
+        items:recipe, desc:"",
         price:priceVal===""?"":Number(priceVal), size:document.getElementById("p_size").value,
         image:image,
         active:document.getElementById("p_active").value==="1"
@@ -5926,7 +5975,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       return '<div class="landing-card" data-p="'+p.id+'">' +
         (p.image?'<img class="lc-img" src="'+esc(p.image)+'" alt="">':'<div class="lc-img thumb-ic">'+ic(catIcon(p.big))+'</div>') +
         '<div class="lc-body"><div class="lc-name">'+esc(p.name)+'<span class="prod-cat">'+esc(p.big)+'</span></div>' +
-        '<div class="lc-meta"><span class="m">≈'+r1(c.total)+' 大卡 · '+p.items.length+' '+Q.unitIng+'</span>' +
+        '<div class="lc-meta"><span class="m">≈'+r1(c.total)+' 大卡 · '+allRecipeItems(p).length+' '+Q.unitIng+'</span>' +
         (p.price!=null&&p.price!==""?'<span class="price">¥'+p.price+'</span>':'')+'</div></div></div>';
     }).join("");
     var html =
@@ -6851,7 +6900,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
           (p.image?'<img class="shop-thumb" src="'+esc(p.image)+'" alt="">':'<div class="shop-thumb thumb-ic">'+ic(catIcon(p.big))+'</div>') +
           '<div class="prod-body">' +
           '<div class="prod-top"><span class="prod-name">'+esc(p.name)+'<span class="prod-cat">'+esc(p.big)+milkTxt+(p.size?' · '+esc(p.size):"")+'</span></span></div>' +
-          '<div class="shop-meta">'+(p.price!=null&&p.price!==""?'<span class="price">¥'+p.price+'</span> · ':"")+p.items.length+' 项配料</div>' +
+          '<div class="shop-meta">'+(p.price!=null&&p.price!==""?'<span class="price">¥'+p.price+'</span> · ':"")+allRecipeItems(p).length+' 项配料</div>' +
           '</div>' +
           '<div class="kblock"><span class="prod-kcal">'+r1(c.total)+'</span>' +
           '<span class="tag '+t.cls+'">'+t.label+'</span>'+ruler(c.total,0,300)+'<span class="rtxt">大卡</span>' + '</div></div>';

@@ -853,7 +853,7 @@
     brand:r.brand||"", milk_sub:r.milk_sub||"", active:r.active!==false }; }
   function rowToProduct(r){ return { id:r.lid, name:r.name, big:r.big, milkSwitch:!!r.milk_switch,
     milkOptions:Array.isArray(r.milk_options)?r.milk_options:[],
-    items:Array.isArray(r.items)?r.items:[], desc:r.desc||"",
+    items:(r.items && typeof r.items==="object")?r.items:[], desc:r.desc||"",
     price:(r.price==null||r.price==="")?"":Number(r.price), size:r.size||"", image:r.image||"", active:r.active!==false }; }
 
   function isLocalEnv(){ var h=location.hostname||""; return location.protocol==="file:"||h==="localhost"||h==="127.0.0.1"||h==="::1"||h==="[::1]"; }
@@ -886,9 +886,15 @@
     }
     return BC_CACHE.cat;
   }
-  function legacyProductKcal(p, milkId){
+  /* ---------- 热/冰配方切换（与 spec-core.js 对齐） ---------- */
+  function recipeItemsOf(p, ice){ return (typeof SpecCore!=="undefined") ? SpecCore.recipeItems(p, ice) : (Array.isArray(p.items)?p.items:[]).slice(); }
+  function defaultIceFor(p){ return (typeof SpecCore!=="undefined") ? SpecCore.defaultIce(specTpl(), p, specOf(p)) : "热"; }
+  function iceOptsOf(p){ return (typeof SpecCore!=="undefined") ? SpecCore.iceOptionsOf(specTpl(), p) : ["热","正常冰","少冰"]; }
+  function legacyProductKcal(p, milkId, ice){
+    if(ice==null) ice = defaultIceFor(p);
+    var items = recipeItemsOf(p, ice);
     var total=0, rows=[];
-    p.items.forEach(function(it){
+    items.forEach(function(it){
       var iid = it.role==="milk" ? (milkId||it.ingId) : it.ingId;
       var i = ing(iid);
       if(!i){ rows.push({missing:true, ingId:iid, qty:+it.qty||0, role:it.role, kcal:0}); return; }
@@ -897,11 +903,13 @@
     });
     return { total:total, rows:rows };
   }
-  function productKcal(p, milkId){
+  function productKcal(p, milkId, ice){
+    if(ice==null) ice = defaultIceFor(p);
+    var items = recipeItemsOf(p, ice);
     var cat = bomCatalog();
-    if(!cat) return legacyProductKcal(p, milkId);
+    if(!cat) return legacyProductKcal(p, milkId, ice);
     var meta=[], lines=[];
-    p.items.forEach(function(it){
+    items.forEach(function(it){
       var iid = it.role==="milk" ? (milkId||it.ingId) : it.ingId;
       var i = ing(iid);
       meta.push({it:it, ing:i, iid:iid});
@@ -1339,7 +1347,7 @@
   }
   function renderQuick(){
     var p=byId(db.products,qPid); if(!p) return;
-    var cf=detailCfg(p), c=productKcal(p,cf.milkId), price=Number(p.price);
+    var cf=detailCfg(p), c=productKcal(p,cf.milkId,cf.specs.ice), price=Number(p.price);
     var milk="";
     var validMilk=(p.milkOptions||[]).filter(function(mid){ return !!ing(mid); });
     if(false && validMilk.length){ /* 固定配方，禁用换奶 */
@@ -1357,12 +1365,12 @@
         '<div class="qt">'+(p.image?'<img loading="lazy" decoding="async" src="'+esc(p.image)+'" alt="">':'<span>'+esc((p.name||'·').charAt(0))+'</span>')+'</div>'+
         '<div class="qmeta"><b>'+esc(p.name)+'</b>'+
           '<div class="kk">≈'+nz(c.total)+' 大卡 · '+esc(tier(c.total,p.big))+'</div>'+
-          '<div class="qs">'+esc([p.big,p.size||"",(p.items||[]).length+' 项'+W().ing].filter(Boolean).join(' · '))+'</div>'+
+          '<div class="qs">'+esc([p.big,p.size||"",recipeItemsOf(p, defaultIceFor(p)).length+' 项'+W().ing].filter(Boolean).join(' · '))+'</div>'+
         '</div>'+
         '<button id="qclose" aria-label="关闭">✕</button>'+
       '</div>'+
       milk+
-      specRowsHTML(cf.specs, "q", "只记录做法")+
+      specRowsHTML(cf.specs, "q", null, p)+
       '<div class="qbar2"><div class="qq"><button id="qminus">−</button><b>'+cf.qty+'</b><button id="qplus">+</button></div>'+
         '<button class="go" id="qaddcart">'+((qEditKey?"保存修改 · ¥":(price?"加入购物车 · ¥":"")))+(price?money(price*cf.qty):"")+'</button></div>';
     document.getElementById("qclose").addEventListener("click",closeQuick);
@@ -1401,7 +1409,7 @@
   function specFootNote(){
     var names = specTpl().dims.map(function(d){ return d.label; }).filter(Boolean);
     if(!names.length) return "这店不提供规格选择，热量按标准配方标注。";
-    return names.join("与") + "只记录做法，热量按标准配方标注。";
+    return "糖度只记录做法；冰量会切换热/冰配方，热量按所选配方计算。";
   }
   function specOf(p){
     if(typeof SpecCore === "undefined") return {};
@@ -1417,13 +1425,18 @@
     return SpecCore.describe(specTpl(), s);
   }
   /* 规格选项区：两处 UI 共用同一份渲染，文案各自传（快速层窄，写得短） */
-  function specRowsHTML(sel, prefix, noteOverride){
+  function specRowsHTML(sel, prefix, noteOverride, p){
     return specTpl().dims.map(function(d){
       var note = (noteOverride != null) ? noteOverride : d.note;
       var cur = sel ? sel[d.key] : d.def;
+      var options = d.options;
+      if(d.key==="ice" && p){
+        var opts = iceOptsOf(p);
+        if(opts.length) options = options.filter(function(o){ return opts.indexOf(o)>=0; });
+      }
       return '<div class="specrow"><div class="sl"><b>'+esc(d.label)+'</b>'+
         (note?'<span>'+esc(note)+'</span>':"")+'</div><div class="specopts">'+
-        d.options.map(function(v){
+        options.map(function(v){
           return '<button data-'+prefix+'dim="'+esc(d.key)+'" data-'+prefix+'val="'+esc(v)+'" class="'+(cur===v?"on":"")+'">'+esc(v)+'</button>';
         }).join("")+'</div></div>';
     }).join("");
@@ -1442,9 +1455,14 @@
     });
   }
   function detailCfg(p){
+    var specs = specOf(p);
+    var opts = iceOptsOf(p);
+    if(opts.length && opts.indexOf(specs.ice)<0){
+      specs = Object.assign({}, specs, {ice: defaultIceFor(p)});
+    }
     return {
       milkId: defaultMilk(p),
-      specs: specOf(p),
+      specs: specs,
       qty: state.qty[p.id] || 1
     };
   }
@@ -1452,7 +1470,7 @@
   function renderDetail(){
     var p=byId(db.products,state.selProduct);
     if(!p){ state.selProduct=null; render(); return; }
-    var cf=detailCfg(p), milkId=cf.milkId, c=productKcal(p,milkId);
+    var cf=detailCfg(p), milkId=cf.milkId, c=productKcal(p,milkId,cf.specs.ice);
     var ad=addonKcal(p);                 /* 加料单独算，再和配方相加 */
     var kcalTotal=c.total+ad.total;
     var tg=tier(kcalTotal,p.big);
@@ -1471,7 +1489,7 @@
         (hasGap?'<div class="gapnote">灰掉的牛奶还没填千焦值，补完后台就能切换重算。</div>':"")+'</div>';
     }
 
-    var specs = specRowsHTML(cf.specs, "", "只记录做法，不改已标热量");
+    var specs = specRowsHTML(cf.specs, "", null, p);
 
     var addonList = addonsFor(p);
     var selMap = state.addons[p.id] || {};
@@ -1566,7 +1584,7 @@
   }
 
   function addToCart(p){
-    var cf=detailCfg(p), c=productKcal(p,cf.milkId), ad=addonKcal(p);
+    var cf=detailCfg(p), c=productKcal(p,cf.milkId,cf.specs.ice), ad=addonKcal(p);
     var key=itemKey(p.id,cf.milkId,cf.specs,addonSig(p));
     /* 加料拍进订单快照：名字、单价、份数、单份热量，一次性冻结 */
     var addons=addonPick(p).map(function(x){

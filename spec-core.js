@@ -39,8 +39,8 @@
       dims: [
         { key: 'sugar', label: '糖度', note: '只记录做法，不改已标热量',
           options: ['标准糖', '少糖', '无糖'], def: '标准糖', enabled: true },
-        { key: 'ice', label: '冰量', note: '只记录做法，不改已标热量',
-          options: ['热', '正常冰', '少冰', '去冰'], def: '正常冰', enabled: true }
+        { key: 'ice', label: '冰量', note: '热走热配方；冰走冰配方 + 冰块',
+          options: ['热', '正常冰', '少冰'], def: '正常冰', enabled: true }
       ]
     },
     /* 餐食模板：按真实面馆/小吃的点单习惯定，不是拍脑袋想的。
@@ -185,6 +185,56 @@
       .join(sep || ' · ');
   }
 
+  /* ============================================================
+   * 配方按「冰量」档位切换
+   * ------------------------------------------------------------
+   * 一款产品可以分别配「热配方」和「冰配方」；冰配方含「冰块」这个真实
+   * 配料（0 热量、有成本），正常冰 / 少冰对应不同冰块量。
+   * recipe = { hot:[{ingId,qty,role}…],
+   *            cold:{ base:[…], ice:{ "正常冰":{ingId,qty}, "少冰":{ingId,qty} } } }
+   * 老数据没有 recipe 字段时，把 items 数组当热配方回退，保证旧页面不炸。
+   * ============================================================ */
+  function recipeOf(p){
+    var it = p && p.items;
+    if (it && typeof it === 'object' && !Array.isArray(it)) return it;
+    var arr = Array.isArray(it) ? it : [];
+    return { hot: arr, cold: { base: arr, ice: null }, opts: [] };
+  }
+  function recipeItems(p, ice){
+    var r = recipeOf(p);
+    var arr = (ice === '热' ? r.hot : (r.cold && r.cold.base)) || [];
+    var rows = arr.slice();
+    if (ice !== '热'){
+      var e = r.cold && r.cold.ice ? r.cold.ice[ice] : null;
+      if (e && e.ingId && (+e.qty || 0) > 0) rows.push({ ingId: e.ingId, qty: +e.qty, role: 'ice' });
+    }
+    return rows;
+  }
+  /* 产品级可选档位：存 items.opts，没配就退回模板 ice 维度的全部选项 */
+  function iceOptionsOf(t, p){
+    var dims = active(t).dims, dim = null, i;
+    for (i = 0; i < dims.length; i++){ if (dims[i].key === 'ice'){ dim = dims[i]; break; } }
+    var all = dim ? dim.options.slice() : [];
+    var r = recipeOf(p);
+    if (Array.isArray(r.opts) && r.opts.length){
+      var kept = [];
+      r.opts.forEach(function (o){ if (all.indexOf(o) >= 0 && kept.indexOf(o) < 0) kept.push(o); });
+      return kept.length ? kept : all;
+    }
+    return all;
+  }
+  function defaultIce(t, p, specs){
+    var opts = iceOptionsOf(t, p);
+    if (!opts.length) return '';
+    var v = specs && specs.ice;
+    if (v && opts.indexOf(v) >= 0) return v;
+    var dims = active(t).dims, i;
+    for (i = 0; i < dims.length; i++){
+      if (dims[i].key === 'ice' && opts.indexOf(dims[i].def) >= 0) return dims[i].def;
+    }
+    return opts[0];
+  }
+
   function warnings() { return WARN.slice(); }
   function clearWarnings() { WARN.length = 0; }
 
@@ -198,6 +248,10 @@
     pick: pick,
     serialize: serialize,
     describe: describe,
+    recipeOf: recipeOf,
+    recipeItems: recipeItems,
+    iceOptionsOf: iceOptionsOf,
+    defaultIce: defaultIce,
     warnings: warnings,
     clearWarnings: clearWarnings
   };
