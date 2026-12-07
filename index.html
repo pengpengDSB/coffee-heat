@@ -1744,10 +1744,10 @@
 
   function renderMeSub(){
     var t={
-      about:{t:"热量怎么算",b:["每一项"+W().ing+"都有单位热量，按每 1g 或 1ml 的大卡值记录。",W().item+"热量 = Σ（单位热量 × 该"+W().ing+"用量）。","配方固定，"+W().ing+"与用量以店内标注为准。"],
+      about:{t:"热量怎么算",b:["每一项"+W().ing+"都有单位热量，按每 1g 或 1ml 的大卡值记录。",W().item+"热量 = Σ（单位热量 × 该"+W().ing+"用量）。","配方透明，"+W().ing+"与用量随冰量自动计算。"],
         rows:isMeal()
           ? db.products.slice(0,3).map(function(p){ return [p.name, nz(productKcal(p,defaultMilk(p)).total)]; })
-          : [["拿铁 · 全脂奶 280ml","222.0"],["拿铁 · 燕麦奶 280ml","186.4"],["拿铁 · 去糖浆","190.0"]]},
+          : [["澳白 · 热","221.6"],["澳白 · 正常冰","148.3"],["澳白 · 少冰","185.0"]]},
       legend:(function(){
         var L=tierCfg();
         var b = isMeal()
