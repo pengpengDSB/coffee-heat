@@ -1,7 +1,7 @@
 /**
  * SpecCore — 规格维度配置核心
  * ---------------------------------------------------------------
- * 解决一件事：把「糖度 = 标准糖/少糖/无糖、冰量 = 热/正常冰/少冰/去冰」
+ * 解决一件事：把「冰量 = 热/正常冰/少冰，各档按容量比例加冰、冰块挤掉牛奶」
  * 这种写死在两个页面各一遍的常量，收成一份可配置的模板。
  *
  * 为什么不塞进 bom-core.js：计算核心只管「物料 × 用量 → 热量」，
@@ -37,10 +37,9 @@
       id: 'drink',
       name: '饮品',
       dims: [
-        { key: 'sugar', label: '糖度', note: '只记录做法，不改已标热量',
-          options: ['标准糖', '少糖', '无糖'], def: '标准糖', enabled: true },
-        { key: 'ice', label: '冰量', note: '只记录做法，不改已标热量',
-          options: ['热', '正常冰', '少冰', '去冰'], def: '正常冰', enabled: true }
+        { key: 'ice', label: '冰量', note: '热=无冰；冰档位按容量比例加冰，冰块挤掉牛奶',
+          options: ['热', '正常冰', '少冰'], def: '正常冰', enabled: true,
+          ratios: { '热': 0, '少冰': 0.15, '正常冰': 0.30 } }
       ]
     },
     /* 餐食模板：按真实面馆/小吃的点单习惯定，不是拍脑袋想的。
@@ -106,6 +105,12 @@
         def = opts2[0];
       }
 
+      var ratios = null;
+      if (d.ratios && typeof d.ratios === 'object') {
+        ratios = {};
+        opts2.forEach(function (o) { ratios[o] = Number(d.ratios[o]) || 0; });
+      }
+
       seen[key] = true;
       dims.push({
         key: key,
@@ -113,7 +118,8 @@
         note: str(d.note),
         options: opts2,
         def: def,
-        enabled: d.enabled !== false
+        enabled: d.enabled !== false,
+        ratios: ratios
       });
     });
 
@@ -126,7 +132,12 @@
 
   function clone(t) {
     return { id: t.id, name: t.name, dims: t.dims.map(function (d) {
-      return { key: d.key, label: d.label, note: d.note, options: d.options.slice(), def: d.def, enabled: d.enabled };
+      var out = { key: d.key, label: d.label, note: d.note, options: d.options.slice(), def: d.def, enabled: d.enabled };
+      if (d.ratios && typeof d.ratios === 'object') {
+        out.ratios = {};
+        Object.keys(d.ratios).forEach(function (k) { out.ratios[k] = d.ratios[k]; });
+      }
+      return out;
     }) };
   }
 

@@ -968,6 +968,13 @@
   .spec-key{font-size:10px;font-weight:400;letter-spacing:.1em;color:var(--ink-faint);
     border:1px solid var(--line);border-radius:999px;padding:1px 8px;text-transform:uppercase}
   .spec-opts{margin-top:6px;font-size:11.5px;color:var(--ink-soft);line-height:1.9}
+  .spec-ratios{margin-top:11px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  .ratio{display:inline-flex;align-items:center;gap:7px;font-size:11.5px;color:var(--ink-soft)}
+  .ratio span{min-width:38px;color:var(--ink)}
+  .ratio input{width:56px;font:inherit;font-size:12px;color:var(--ink);background:var(--card);
+    border:1px solid var(--line-strong);border-radius:2px;padding:6px 8px;outline:none}
+  .ratio input:focus{border-color:var(--ink)}
+  .ratio-hint{margin-top:8px;font-size:10.5px;color:var(--ink-faint);line-height:1.7;flex-basis:100%}
   .spec-ctrl{display:flex;flex-wrap:wrap;gap:20px;align-items:center;margin-top:13px}
   .spec-sw{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;color:var(--ink);cursor:pointer;user-select:none}
   .spec-sw input{width:15px;height:15px;accent-color:var(--ink);cursor:pointer;margin:0}
@@ -1678,14 +1685,16 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       milk_options:(p.milkOptions||[]).slice(),
       items:JSON.parse(JSON.stringify(p.items||[])), desc:p.desc||"",
       price:(p.price===null||p.price==="")?null:Number(p.price)||null,
-      size:p.size||"", image:p.image||"", active:p.active!==false };
+      size:p.size||"", image:p.image||"", active:p.active!==false,
+      volume_ml:(p.volume_ml==null||p.volume_ml==="")?360:Number(p.volume_ml)||360 };
   }
   function rowToProduct(r){
     return { id:r.lid, name:r.name, big:r.big, milkSwitch:!!r.milk_switch,
       milkOptions:Array.isArray(r.milk_options)?r.milk_options:[],
       items:Array.isArray(r.items)?r.items:[], desc:r.desc||"",
       price:(r.price==null||r.price==="")?"":Number(r.price), size:r.size||"",
-      image:r.image||"", active:r.active!==false };
+      image:r.image||"", active:r.active!==false,
+      volume_ml:(r.volume_ml==null||r.volume_ml==="")?360:Number(r.volume_ml)||360 };
   }
 
   /* ---------- 饮品图片：前端压缩 + Storage 上传 ---------- */
@@ -1971,6 +1980,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         L.push("|---|---|---|---|");
         c.rows.forEach(function(r){
           if(r.missing){ L.push("| 配料缺失（"+mdEsc(r.ingId)+"） | "+r.qty+" | — | — |"); return; }
+          if(r.ice){ L.push("| 冰块 | "+r.qty+r.unit+" | 0 | — |"); return; }
           var pct=c.total>0?Math.round(r.kcal/c.total*100):0;
           L.push("| "+mdEsc(r.ing.name)+" | "+r.qty+mdEsc(r.ing.unit)+(r.role==="milk"?"（牛奶位）":"")+" | "+r1(r.kcal)+" | "+pct+"% |");
         });
@@ -2053,16 +2063,35 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   }
   function hasCost(i){ return unitCostOf(i)>0; }
 
-  function costOfProduct(p, milkId){
+  function costOfProduct(p, milkId, iceRatio){
+    if(iceRatio === undefined) iceRatio = iceRatioOf();
+    iceRatio = Number(iceRatio) || 0;
+    var volume = +(p && p.volume_ml) || 360;
     var total=0, known=0, rows=[];
-    p.items.forEach(function(it){
-      var iid = it.role==="milk" ? (milkId||it.ingId) : it.ingId;
-      var i = ing(iid), qty=+it.qty||0, c=unitCostOf(i)*qty;
+    var fixedVol=0, fillers=[];
+    (p.items||[]).forEach(function(it){
+      if(it.role==="milk" || it.role==="filler"){
+        fillers.push(it);
+      }else{
+        var iid = it.ingId;
+        var i = ing(iid), qty=+it.qty||0, c=unitCostOf(i)*qty;
+        fixedVol += qty;
+        if(hasCost(i)) known++;
+        total += c;
+        rows.push({ing:i, qty:qty, cost:c, priced:hasCost(i)});
+      }
+    });
+    var iceVol = Math.round(volume * iceRatio * 10) / 10;
+    var fillerTotal = Math.max(0, volume - fixedVol - iceVol);
+    fillers.forEach(function(it){
+      var isMilk = it.role==="milk";
+      var iid = isMilk ? (milkId||it.ingId) : it.ingId;
+      var i = ing(iid), c=unitCostOf(i)*fillerTotal;
       if(hasCost(i)) known++;
       total += c;
-      rows.push({ing:i, qty:qty, cost:c, priced:hasCost(i)});
+      rows.push({ing:i, qty:fillerTotal, cost:c, priced:hasCost(i), filler:true});
     });
-    return { total:total, rows:rows, known:known, all:p.items.length };
+    return { total:total, rows:rows, known:known, all:(p.items||[]).length };
   }
   function costRangeOf(p){
     var list = milkAvail(p) ? (p.milkOptions||[]).filter(function(m){ return !!ing(m); }) : [defaultMilk(p)];
@@ -2082,7 +2111,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     (o.items||[]).forEach(function(x){
       var p=db.products.filter(function(q){ return q.name===x.name; })[0];
       if(!p){ complete=false; return; }
-      var c=costOfProduct(p, x.milk||defaultMilk(p));
+      var c=costOfProduct(p, x.milk||defaultMilk(p), iceRatioOf({ice:x.ice}));
       if(!c.known){ complete=false; } else { any=true; }
       total += c.total*(+x.qty||1);
       /* 加料也是原料：按加料定义里的配料与用量计价 */
@@ -2217,24 +2246,55 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     });
     return { total:total, rows:rows };
   }
-  function productKcal(p, milkId){
+  function iceRatioOf(specs){
+    try{
+      var t = specCurrent();
+      var d = t && t.dims ? t.dims.filter(function(x){ return x.key==="ice"; })[0] : null;
+      if(!d) return 0;
+      var v = (specs && specs.ice) || d.def;
+      var ratios = d.ratios || {};
+      return Number(ratios[v]) || 0;
+    }catch(e){ return 0; }
+  }
+  function productKcal(p, milkId, iceRatio){
     var cat = bomCatalog();
     if(!cat) return legacyProductKcal(p, milkId);
-    var meta=[], lines=[];
-    p.items.forEach(function(it){
-      var iid = it.role==="milk" ? (milkId||it.ingId) : it.ingId;
+    if(iceRatio === undefined) iceRatio = iceRatioOf();
+    iceRatio = Number(iceRatio) || 0;
+    var volume = +(p && p.volume_ml) || 360;
+    var meta=[], lines=[], fixedVol=0, fillers=[];
+    (p.items||[]).forEach(function(it){
+      if(it.role==="milk" || it.role==="filler"){
+        fillers.push(it);
+      }else{
+        var iid = it.ingId;
+        var i = ing(iid);
+        fixedVol += (+it.qty||0);
+        meta.push({it:it, ing:i, iid:iid, kind:"fixed"});
+        lines.push({ id:iid, amount:+it.qty||0, unit: i?i.unit:"克" });
+      }
+    });
+    var iceVol = Math.round(volume * iceRatio * 10) / 10;
+    var fillerTotal = Math.max(0, volume - fixedVol - iceVol);
+    fillers.forEach(function(it){
+      var isMilk = it.role==="milk";
+      var iid = isMilk ? (milkId||it.ingId) : it.ingId;
       var i = ing(iid);
-      meta.push({it:it, ing:i, iid:iid});
-      lines.push({ id:iid, amount:+it.qty||0, unit: i?i.unit:"克" });
+      meta.push({it:it, ing:i, iid:iid, kind:"filler"});
+      lines.push({ id:iid, amount:fillerTotal, unit: i?i.unit:"克" });
     });
     var r = BomCore.compute(lines, cat, { serving:1, rules:{ precision:8 } });
     var byAt = {}; r.items.forEach(function(x){ byAt[x.at]=x; });
     var rows = meta.map(function(m, idx){
       var x = byAt[idx];
-      if(!m.ing) return {missing:true, ingId:m.iid, qty:+m.it.qty||0, role:m.it.role, kcal:0};
-      return {ing:m.ing, qty:+m.it.qty||0, role:m.it.role, kcal: x?x.kcal:0};
+      var qty = (m.kind==="filler") ? fillerTotal : (+m.it.qty||0);
+      if(!m.ing) return {missing:true, ingId:m.iid, qty:qty, role:m.it.role, kcal:0};
+      return {ing:m.ing, qty:qty, role:m.it.role, kcal: x?x.kcal:0, filler:(m.kind==="filler")};
     });
-    return { total:r.total, rows:rows };
+    if(iceVol > 0){
+      rows.push({ ice:true, name:"冰块", qty:iceVol, unit:"ml", role:"ice", kcal:0 });
+    }
+    return { total:r.total, rows:rows, iceVol:iceVol, volume:volume, fillerTotal:fillerTotal };
   }
   /* ================= 前台模板预设 ================= */
   function presets(){
@@ -2710,7 +2770,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
               '<button type="button" class="chip'+(state.pfNewInd==="meal"?"":" on")+'" data-ind="drink">饮品店</button>'+
               '<button type="button" class="chip'+(state.pfNewInd==="meal"?" on":"")+'" data-ind="meal">餐食店</button>'+
             '</div>'+
-            '<div class="pfHint">决定用哪套分类、表单与文案：饮品是杯/糖度冰量，餐食是碗/份量干湿辣度</div></div>'+
+            '<div class="pfHint">决定用哪套分类、表单与文案：饮品是杯/冰量，餐食是碗/份量干湿辣度</div></div>'+
           '<div class="pfField"><label>菜单模板</label><select id="pfNewTpl">'+tpl+'</select>'+
             '<div class="pfHint">连同配料、成本、加料、豆价复制一份独立数据</div></div>'+
         '</div>'+
@@ -3524,7 +3584,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     }
 
     var html = '<div class="set-head"><h2>加料 · 顾客点单时可以额外加的</h2>' +
-      '<p>加料和规格是两件事：规格（糖度、冰量）免费、单选、只记做法；' +
+      '<p>加料和规格是两件事：规格（冰量）免费、单选，会按冰量比例重算热量；' +
       '加料<b>要加钱、可以选多份、要算进热量和订单明细</b>，所以单独管。</p>' +
       '<p>一条加料只要四样：叫什么、每份加多少钱、用哪个配料多少量、能加在哪些产品上。' +
       '热量不写死，按配料的单位热量现算 —— 配料以后补了千焦值，这里自动跟着对。</p>' +
@@ -3727,18 +3787,27 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     var t = specCurrent();
 
     var html = '<div class="set-head"><h2>规格设置 · 顾客点单时要选的选项</h2>'+
-      '<p>糖度、冰量这类选项只记录「做法」，<b>不参与热量计算</b>，所以它和配方是两件事。'+
-      '有哪些维度、每个维度有哪些选项，由行业模板定死（饮品店就是糖度 + 冰量）。'+
-      '你能改两件事：这个维度<b>对顾客显不显示</b>、顾客打开时<b>默认选哪个</b>。'+
+      '<p>饮品店的规格现在只有「冰量」一维：<b>冰量会真实影响热量</b>——冷饮按比例加冰、冰块挤掉牛奶，牛奶变少热量就变低。'+
+      '你能改：这个维度<b>对顾客显不显示</b>、默认<b>选哪个</b>，以及每个冰档<b>加多少冰</b>（占成品容量的比例）。'+
       '关掉的维度不再出现在点单页，订单里也不再记这一项。</p>'+
       '<div class="set-sync" id="specState">'+esc(specStateText())+'</div>'+
       '</div>';
 
     html += '<div class="spec-panel">';
     t.dims.forEach(function(d,i){
+      var ratiosHtml = "";
+      if(d.key==="ice" && d.ratios){
+        ratiosHtml = '<div class="spec-ratios">'+
+          d.options.map(function(o){
+            var pct = Math.round((Number(d.ratios[o])||0)*100);
+            return '<label class="ratio"><span>'+esc(o)+'</span><input type="number" data-ratio="'+i+'" data-opt="'+esc(o)+'" min="0" max="100" step="5" value="'+pct+'">%</label>';
+          }).join('')+
+          '<div class="ratio-hint">比例 = 冰块占成品容量的百分比；冷饮按这个量挤掉牛奶，热量随之变化。</div></div>';
+      }
       html += '<div class="spec-card'+(d.enabled?'':' off')+'" data-i="'+i+'">'+
         '<div class="spec-name">'+esc(d.label)+'<span class="spec-key">'+esc(d.key)+'</span></div>'+
         '<div class="spec-opts">'+(d.note?esc(d.note)+' · ':'')+'共 '+d.options.length+' 档：'+esc(d.options.join(' / '))+'</div>'+
+        ratiosHtml+
         '<div class="spec-ctrl">'+
           '<label class="spec-sw"><input type="checkbox" data-on="'+i+'"'+(d.enabled?' checked':'')+'><span>对顾客显示</span></label>'+
           '<label class="spec-def">默认值<select data-def="'+i+'">'+
@@ -3755,8 +3824,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       '<span class="hint">模板编号：'+esc(t.id)+'</span>'+
       '</div>';
 
-    html += '<div class="spec-note">为什么不让商家自己加选项：选项一多，同一个意思会被写成「少糖 / 半糖 / 五分糖」三种，'+
-      '统计口径就散了。要加维度（温度、杯型）属于换行业模板，平台侧统一改，同业态所有店一起生效。</div>';
+    html += '<div class="spec-note">为什么不让商家自己加冰量档位：档位一多，统计口径就散了。要加维度（如温度）属于换行业模板，平台侧统一改，同业态所有店一起生效。杯型不走这里，在产品里单独配容量。</div>';
 
     document.getElementById("adminBody").innerHTML = html;
 
@@ -3780,6 +3848,17 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       el.addEventListener("change", function(){
         var i = +el.dataset.def;
         specCurrent().dims[i].def = el.value;
+        markDirty();
+      });
+    });
+
+    document.querySelectorAll("#adminBody [data-ratio]").forEach(function(el){
+      el.addEventListener("input", function(){
+        var i = +el.dataset.ratio;
+        var opt = el.dataset.opt;
+        var dim = specCurrent().dims[i];
+        dim.ratios = dim.ratios || {};
+        dim.ratios[opt] = (parseFloat(el.value)||0)/100;
         markDirty();
       });
     });
@@ -5499,7 +5578,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       var milkRowP = (p.items||[]).find(function(x){return x.role==="milk";});
       var milkIngP = milkRowP ? ing(milkRowP.ingId) : null;
       var milkLabel = INDUSTRY==="meal" ? ""
-        : ((milkRowP && milkIngP) ? ('固定牛奶 '+esc(milkIngP.name)+(milkRowP.qty?' '+milkRowP.qty+'ml':'')) : "无牛奶");
+        : ((milkRowP && milkIngP) ? ('牛奶 '+esc(milkIngP.name)+'（自动倒满）') : "无牛奶");
       var cost = costOfProduct(p, defaultMilk(p));
       var rng = costRangeOf(p);
       var price = (p.price!=null && p.price!=="") ? (+p.price||0) : null;
@@ -5625,18 +5704,24 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       var i = ing(row.ingId);
       var unit = i ? i.unit : "";
       var chips = quickQty(i?i.category:"").map(function(q){return '<button type="button" class="qty-chip" data-q="'+q+'">'+q+'</button>';}).join("");
+      var isFiller = row.role==="filler";
       return '<div class="ing-row-edit" data-idx="'+idx+'">' +
         '<div class="row2">' +
           '<div class="field"><label>'+W().ing+'</label><select data-oidx="'+idx+'">'+ingOptions(row.ingId)+'</select></div>' +
-          '<div class="field"><label>用量'+(unit?'（'+esc(unit)+'）':'')+'</label><input type="number" data-qidx="'+idx+'" min="0" step="1" value="'+esc(row.qty)+'"></div>' +
+          '<div class="field"><label>角色</label><select data-ridx="'+idx+'">' +
+            '<option value="other"'+(isFiller?'':' selected')+'>固定量</option>' +
+            '<option value="filler"'+(isFiller?' selected':'')+'>填充基底（倒满）</option>' +
+          '</select></div>' +
         '</div>' +
-        '<div class="qty-chips">'+chips+'</div>' +
+        '<div class="field"><label>用量'+(unit?'（'+esc(unit)+'）':'')+'</label><input type="number" data-qidx="'+idx+'" min="0" step="1" value="'+esc(row.qty)+'"'+(isFiller?' disabled':'')+'></div>' +
+        (isFiller?'<div class="hint">填充基底用量 = 容量 − 固定配料 − 冰块，自动计算</div>':'<div class="qty-chips">'+chips+'</div>') +
         '<button class="btn sm danger" data-del-row="'+idx+'">移除</button></div>';
     }
 
     document.getElementById("modal").innerHTML =
       '<h2>'+(id?W().edit:W().addShort)+'</h2>' +
       '<div class="field"><label>'+W().item+'名称</label><input id="p_name" value="'+esc(p.name)+'"></div>' +
+      (INDUSTRY==="meal" ? "" : '<div class="field"><label>成品容量（ml，含冰总杯量）</label><input type="number" id="p_volume" min="0" step="10" value="'+esc((p.volume_ml!=null?p.volume_ml:360))+'"></div>') +
       '<div class="field"><label>大分类</label><select id="p_big">'+BIG_CATS.map(function(c){return '<option '+(p.big===c?"selected":"")+'>'+c+'</option>';}).join("")+'</select></div>' +
       '<div class="row2">' +
         '<div class="field"><label>售价（元）</label><input type="number" id="p_price" min="0" step="0.5" value="'+esc(p.price)+'"></div>' +
@@ -5661,12 +5746,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
             '<span class="img-hint">建议成品图，前端自动压缩后上传</span>' +
           '</div>' +
         '</div></div>' +
-      (INDUSTRY==="meal" ? "" : '<div class="field" id="milkBlock"><label>牛奶（固定配方，顾客不可换）</label>' +
-        '<div class="row2">' +
-          '<div class="field"><label>牛奶</label><select id="p_milk"></select></div>' +
-          '<div class="field"><label>牛奶用量（ml）</label><input type="number" id="p_milkQty" min="0" step="1" value="'+esc(milkRow.qty)+'"></div>' +
-        '</div>' +
-        '<div class="qty-chips" id="milkChips">'+[180,280,360].map(function(q){return '<button type="button" class="qty-chip" data-q="'+q+'">'+q+'</button>';}).join("")+'</div></div>') +
+      (INDUSTRY==="meal" ? "" : '<div class="field" id="milkBlock"><label>牛奶（填充基底，自动倒满）</label>' +
+        '<div class="field"><label>牛奶</label><select id="p_milk"></select></div>' +
+        '<div class="hint">牛奶量 = 成品容量 − 固定配料 − 冰块，自动计算，不用手填。</div></div>') +
       '<div class="field"><label>'+(INDUSTRY==="meal"?"配方":"其他")+W().ing+'</label><div id="otherRows">'+otherRows.map(otherRowHtml).join("")+'</div>' +
         '<button class="btn sm ghost" id="addRow" style="margin-top:6px">＋ 添加'+W().ing+'</button></div>' +
       '<div class="btn-row"><button class="btn" id="saveProd">保存</button><button class="btn ghost" id="closeModal">取消</button></div>';
@@ -5692,10 +5774,6 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       milkSel.innerHTML='<option value="">无牛奶</option>'+milkExtra+milkOpts.map(function(m){
         return '<option value="'+m.id+'"'+(m.id===milkRow.ingId?"selected":"")+'>'+esc(m.name)+(m.brand?'（'+esc(m.brand)+'）':'')+'</option>';
       }).join("");
-      var milkChips=document.getElementById("milkChips");
-      if(milkChips) milkChips.querySelectorAll(".qty-chip").forEach(function(ch){
-        ch.addEventListener("click",function(){ document.getElementById("p_milkQty").value=ch.dataset.q; });
-      });
     }
 
     /* 饮品图片状态：current=原有图，blob/dataUrl=本次新选，removed=已移除 */
@@ -5732,6 +5810,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       box.innerHTML = otherState.map(function(r,idx){return otherRowHtml(r,idx);}).join("");
       box.querySelectorAll("[data-del-row]").forEach(function(b){ b.addEventListener("click",function(){ otherState.splice(+b.dataset.delRow,1); rebindRows(); }); });
       box.querySelectorAll("[data-oidx]").forEach(function(s){ s.addEventListener("change",function(){ otherState[+s.dataset.oidx].ingId=s.value; rebindRows(); }); });
+      box.querySelectorAll("[data-ridx]").forEach(function(s){ s.addEventListener("change",function(){ otherState[+s.dataset.ridx].role=s.value; rebindRows(); }); });
       box.querySelectorAll("[data-qidx]").forEach(function(inp){ inp.addEventListener("input",function(){ otherState[+inp.dataset.qidx].qty=parseFloat(inp.value)||0; }); });
       box.querySelectorAll(".qty-chip").forEach(function(ch){ ch.addEventListener("click",function(){
         var row=ch.closest(".ing-row-edit"); var idx=+row.dataset.idx;
@@ -5748,12 +5827,13 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       var name=document.getElementById("p_name").value.trim();
       if(!name){ alert("请填写"+W().item+"名称"); return; }
       var bigVal=document.getElementById("p_big").value;
-      var milkIdEl=document.getElementById("p_milk"), milkQtyEl=document.getElementById("p_milkQty");
+      var volumeEl=document.getElementById("p_volume");
+      var volumeMl=volumeEl ? (parseFloat(volumeEl.value)||0) : 0;
+      var milkIdEl=document.getElementById("p_milk");
       var milkId=milkIdEl ? milkIdEl.value : "";
-      var milkQty=milkQtyEl ? (parseFloat(milkQtyEl.value)||0) : 0;
       var items=[];
-      if(milkId) items.push({ingId:milkId,qty:milkQty,role:"milk"});
-      otherState.forEach(function(r){ if(r.ingId) items.push({ingId:r.ingId,qty:r.qty||0,role:"other"}); });
+      if(milkId) items.push({ingId:milkId,qty:0,role:"milk"});
+      otherState.forEach(function(r){ if(r.ingId) items.push({ingId:r.ingId,qty:r.qty||0,role:r.role==="filler"?"filler":"other"}); });
       var priceVal=document.getElementById("p_price").value.trim();
       var prodId = id || ("p"+Date.now());
 
@@ -5780,7 +5860,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         items:items, desc:"",
         price:priceVal===""?"":Number(priceVal), size:document.getElementById("p_size").value,
         image:image,
-        active:document.getElementById("p_active").value==="1"
+        active:document.getElementById("p_active").value==="1",
+        volume_ml:(volumeMl||360)
       };
       if(id){ Object.assign(byId(db.products,id),data); }
       else{ data.id=prodId; db.products.push(data); }
@@ -6875,6 +6956,10 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       if(r.missing){
         return '<div class="split-row"><span><span class="s-name">配料缺失</span><br><span class="s-meta">原配料已被删除，请在后台补全</span></span>' +
           '<span class="s-kcal">—</span></div>';
+      }
+      if(r.ice){
+        return '<div class="split-row"><span class="s-left"><div class="s-thumb thumb-ic">'+ic("bubble")+'</div><span><span class="s-name">冰块</span><br><span class="s-meta">'+r.qty+r.unit+' · 挤掉等量牛奶</span></span></span>' +
+          '<span class="s-kcal">0 大卡</span></div>';
       }
       var pct = c.total>0 ? Math.round(r.kcal/c.total*100) : 0;
       var thumb = r.ing.image ? '<img class="s-thumb" src="'+esc(r.ing.image)+'" alt="">' : '<div class="s-thumb thumb-ic">'+ic(ingIcon(r.ing))+'</div>';
