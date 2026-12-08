@@ -153,8 +153,9 @@
   .qty-chip:active{background:var(--paper-2)}
 
   /* ===== 后台布局：左栏导航 + 右栏内容 ===== */
-  .admin-layout{display:grid;grid-template-columns:216px minmax(0,1fr);align-items:start}
-  .admin-side{border-right:1px solid var(--line);padding:22px 12px;flex:none;min-height:60vh}
+  .admin-layout{display:grid;grid-template-columns:216px minmax(0,1fr);align-items:start;max-width:none}
+  .admin-side{border-right:1px solid var(--line);padding:22px 12px;flex:none;
+    position:sticky;top:57px;height:calc(100vh - 57px);overflow-y:auto}
   .side-group{margin-bottom:20px}
   .side-group:last-child{margin-bottom:0}
   .side-title{font-size:10px;color:var(--ink-faint);letter-spacing:.12em;padding:0 12px;margin:0 0 8px}
@@ -904,7 +905,7 @@
     .brand{font-size:11px;white-space:nowrap;letter-spacing:.08em}
     .view-switch button{padding:5px 0 4px;font-size:10.5px;letter-spacing:.06em}
     .admin-layout{grid-template-columns:1fr}
-    .admin-side{border-right:none;border-bottom:1px solid var(--line);display:flex;gap:16px;overflow-x:auto;padding:10px 12px;min-height:0}
+    .admin-side{border-right:none;border-bottom:1px solid var(--line);display:flex;gap:16px;overflow-x:auto;overflow-y:visible;padding:10px 12px;min-height:0;position:static;height:auto}
     .side-group{margin-bottom:0;display:flex;align-items:center;gap:6px;flex:none}
     .side-title{width:auto;padding:0;margin:0 4px 0 0;flex:none}
     .admin-side button[data-tab].active::before{display:none}
@@ -938,7 +939,6 @@
     .row2{grid-template-columns:1fr}
     .total-bar{flex-wrap:wrap;gap:6px}
   }
-
 
   /* ===== 登录 / 鉴权 ===== */
   .acct{display:flex;align-items:center;gap:12px;margin-left:20px;min-width:104px;justify-content:flex-end;visibility:hidden}
