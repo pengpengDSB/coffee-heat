@@ -153,7 +153,7 @@
   .qty-chip:active{background:var(--paper-2)}
 
   /* ===== 后台布局：左栏导航 + 右栏内容 ===== */
-  .admin-layout{display:grid;grid-template-columns:216px minmax(0,1fr);align-items:start;max-width:none}
+  .admin-layout{display:grid;grid-template-columns:216px minmax(0,1fr);align-items:start;max-width:none;padding-left:32px;padding-right:32px}
   .admin-side{border-right:1px solid var(--line);padding:22px 12px;flex:none;
     position:sticky;top:57px;height:calc(100vh - 57px);overflow-y:auto}
   .side-group{margin-bottom:20px}
@@ -166,6 +166,7 @@
   .admin-side button[data-tab].active{background:var(--gold-soft);color:var(--gold);font-weight:500}
   .admin-side button[data-tab].active::before{content:"";width:3px;height:15px;background:var(--gold);border-radius:2px;margin-left:-12px;flex:none}
   .admin-main{min-width:0;padding-left:30px}
+  body.admin-view .topbar-in{max-width:none;padding-left:32px;padding-right:32px}
 
   /* ===== 后台标题区：主操作上提 + 营业状态 ===== */
   .adm-head{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 28px;padding-top:34px}
@@ -904,7 +905,8 @@
     .acct{display:none}
     .brand{font-size:11px;white-space:nowrap;letter-spacing:.08em}
     .view-switch button{padding:5px 0 4px;font-size:10.5px;letter-spacing:.06em}
-    .admin-layout{grid-template-columns:1fr}
+    .admin-layout{grid-template-columns:1fr;padding-left:16px;padding-right:16px}
+    body.admin-view .topbar-in{padding-left:16px;padding-right:16px}
     .admin-side{border-right:none;border-bottom:1px solid var(--line);display:flex;gap:16px;overflow-x:auto;overflow-y:visible;padding:10px 12px;min-height:0;position:static;height:auto}
     .side-group{margin-bottom:0;display:flex;align-items:center;gap:6px;flex:none}
     .side-title{width:auto;padding:0;margin:0 4px 0 0;flex:none}
@@ -3244,6 +3246,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     }
     if(state.view==="admin" && !isAuthed() && !BOARD_MODE) state.view="login";
     applyAuthUI();
+    document.body.classList.toggle("admin-view", state.view==="admin");
     document.querySelectorAll("#viewSwitch button").forEach(function(b){
       b.classList.toggle("active", b.dataset.view===state.view || (state.view==="login" && b.dataset.view==="admin"));
     });
