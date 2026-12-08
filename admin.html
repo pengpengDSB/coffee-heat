@@ -661,8 +661,10 @@
   .ing-row-edit .row2{align-items:end}
 
   /* ===== 双栏录品弹窗：左信息 / 右配方 ===== */
-  .modal.wide{max-width:980px}
+  .modal.wide{max-width:980px;max-height:calc(100vh - 36px);display:flex;flex-direction:column;overflow:hidden}
+  .modal.wide .modal-body{flex:1;min-height:0;overflow-y:auto}
   .modal-body.two-col{display:grid;grid-template-columns:340px 1fr;gap:0}
+  .modal.wide .btn-row{position:static;flex:none;margin-top:0}
   .col-left{padding:22px 24px 26px;border-right:1px solid var(--line);background:var(--card-2)}
   .col-right{padding:22px 28px 26px;min-width:0}
   .rec-sec{border:1px solid var(--line);border-radius:var(--radius-sm);padding:16px;margin-bottom:16px;background:var(--card)}
