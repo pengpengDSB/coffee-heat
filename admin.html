@@ -131,6 +131,7 @@
   .btn:active{opacity:.86}
   .btn:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
   .btn.ghost{background:none;color:var(--ink);border:1px solid var(--line-strong)}
+  .btn.ghost:hover{border-color:var(--gold);color:var(--gold);background:var(--gold-soft)}
   .btn.sm{padding:7px 12px;font-size:11px;border-radius:2px;letter-spacing:.06em}
   .btn.danger{background:none;color:var(--high);border:1px solid #DCC3BB}
   .btn-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
@@ -3598,12 +3599,12 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
             return '<div class="home-pick"><label>推荐位 '+(i+1)+'</label><select id="homePick'+i+'">'+prodOpts(pid)+'</select></div>';
           }).join("")+
         '</div>'+
-        '<div class="home-actions"><button class="ghost-btn" id="saveHomePicks">保存首页推荐</button><span class="hint">保存后顾客刷新即生效；上了 hero 的款不会重复出现在推荐里。</span></div>'+
+        '<div class="home-actions"><button class="btn" id="saveHomePicks">保存首页推荐</button><span class="hint">保存后顾客刷新即生效；上了 hero 的款不会重复出现在推荐里。</span></div>'+
       '</div>'+
       '<div class="set-actions">'+
-        '<button class="ghost-btn" id="previewLanding">预览首页</button>'+
-        '<button class="ghost-btn" id="previewLogin">预览登录页</button>'+
-        '<button class="ghost-btn" id="copyLoginLink">复制登录链接</button>'+
+        '<button class="btn ghost" id="previewLanding">预览首页</button>'+
+        '<button class="btn ghost" id="previewLogin">预览登录页</button>'+
+        '<button class="btn ghost" id="copyLoginLink">复制登录链接</button>'+
       '</div>'+
       '<div class="set-note">当前：首页 '+cur+' · '+now.nm+' → 登录页 '+now.li+'。<br>'+
         '切换会调用 public.set_site_setting(pass, val) 把 heroStyle 写进 public.settings 表：口令对才写得进去，读取对所有人开放，所以「设置一次、所有访客一致」。<br>'+
