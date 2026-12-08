@@ -117,6 +117,15 @@
   .heatrow button{border:none;background:none;font:inherit;font-size:10px;color:rgba(244,241,233,.5);cursor:pointer;padding:0;letter-spacing:.06em}
   .heatrow button.on{color:#F4F1E9}
   .heatrow .sep{color:rgba(244,241,233,.28)}
+  .tagrow{display:flex;align-items:center;gap:8px;margin-top:12px;flex-wrap:wrap}
+  .tagrow button{border:1px solid rgba(244,241,233,.28);background:none;font:inherit;font-size:10px;color:rgba(244,241,233,.7);cursor:pointer;padding:3px 10px;border-radius:999px;letter-spacing:.06em}
+  .tagrow button.on{background:#F4F1E9;color:var(--dark);border-color:#F4F1E9}
+  .m-tag{display:inline-block;font-size:9px;padding:1px 7px;border-radius:999px;margin-left:6px;letter-spacing:.05em;white-space:nowrap;vertical-align:middle}
+  .tag-gold{background:#EFE7DE;color:#7A4E33}
+  .tag-high{background:#F7E9E5;color:#9C4A38}
+  .tag-mid{background:#F5EFE3;color:#8A6A2F}
+  .tag-low{background:#EDF2EE;color:#3F6B52}
+  .tag-clay{background:#F3E7E0;color:#A86350}
 
   .searchline{display:flex;align-items:center;gap:9px;margin:20px 22px 0;padding-bottom:10px;border-bottom:1px solid var(--line)}
   .searchline svg{width:13px;height:13px;color:var(--gray-2);flex:none}
@@ -673,7 +682,7 @@
       (w ? ("今天 "+bizWindowText()+" 营业，开门后可下单") : "今天休息，不开门")+
       '</span></div>';
   }
-  var state = { tab:"home", selProduct:null, milkSel:{}, cat:"全部", heat:"全部", q:"", mePage:null, selId:null,
+  var state = { tab:"home", selProduct:null, milkSel:{}, cat:"全部", heat:"全部", tag:"全部", q:"", mePage:null, selId:null,
     specs:{}, addons:{}, qty:{}, cart:[], sheet:false, viewOrder:null, orders:[], closed:false };
 
   /* ---------- 本机存储：购物车 / 匿名访客 / 订单 / 顾客身份，全部按商户分键 ---------- */
@@ -835,7 +844,8 @@
          items:[{ingId:"m1", qty:280, role:"milk"},{ingId:"s7", qty:25, role:"other"},{ingId:"o1", qty:36, role:"other"}], desc:""},
         {id:"p3", name:"桂花气泡特调", big:"气泡特调", milkSwitch:false, milkOptions:[], price:26, size:"中杯", image:IMG_BASE+"pw-osmanthus.jpg",
          items:[{ingId:"o2", qty:300, role:"other"},{ingId:"s7", qty:25, role:"other"}], desc:""}
-      ]
+      ],
+      tags:[]
     };
   }
 
@@ -854,7 +864,8 @@
   function rowToProduct(r){ return { id:r.lid, name:r.name, big:r.big, milkSwitch:!!r.milk_switch,
     milkOptions:Array.isArray(r.milk_options)?r.milk_options:[],
     items:(r.items && typeof r.items==="object")?r.items:[], desc:r.desc||"",
-    price:(r.price==null||r.price==="")?"":Number(r.price), size:r.size||"", image:r.image||"", active:r.active!==false }; }
+    price:(r.price==null||r.price==="")?"":Number(r.price), size:r.size||"", image:r.image||"", active:r.active!==false,
+    tags:Array.isArray(r.tags)?r.tags.slice(0,2):[] }; }
 
   function isLocalEnv(){ var h=location.hostname||""; return location.protocol==="file:"||h==="localhost"||h==="127.0.0.1"||h==="::1"||h==="[::1]"; }
   function supaReady(){ return !!SUPA_CONFIG.url && !!SUPA_CONFIG.anonKey && typeof supabase!=="undefined" && !isLocalEnv(); }
@@ -863,6 +874,13 @@
   function r1(n){ return Math.round((+n||0)*10)/10; }
   function byId(a,id){ return a.find(function(x){return x.id===id;}); }
   function ing(id){ return byId(db.ings,id); }
+  function tagById(id){ return (db.tags||[]).find(function(t){return t.id===id;}); }
+  function hasTag(p,id){ return Array.isArray(p.tags) && p.tags.indexOf(id)>=0; }
+  function tagBadgeHtml(id){
+    var t=tagById(id); if(!t) return "";
+    return '<span class="m-tag tag-'+esc(t.color||"gold")+'">'+esc(t.label)+'</span>';
+  }
+  function tagBadgesHtml(p){ return (p.tags||[]).map(tagBadgeHtml).join(""); }
   function kcalPerUnit(i){ if(!i) return 0; return (+i.kJ||0)/KJ/(+i.base||100); }
   function tierCfg(){ return IND_TIER[INDUSTRY] || IND_TIER.drink; }
   function tier(k,big){ var L=tierCfg(); return k<L.low?"低卡":k<=L.mid?"中卡":"高卡"; }
@@ -1245,11 +1263,20 @@
   }
 
   function renderMenu(){
+    function kcalOf(p){ return productKcal(p,defaultMilk(p)).total; }
     var list=db.products.filter(function(p){
       var q=state.q.trim().toLowerCase();
+      var tagOk = state.tag==="全部" || hasTag(p,state.tag);
       return (state.cat==="全部" || p.big===state.cat) && (!q||p.name.toLowerCase().indexOf(q)>=0)
-        && inHeat(productKcal(p,defaultMilk(p)).total,state.heat);
-    }).sort(function(a,b){ return productKcal(a,defaultMilk(a)).total-productKcal(b,defaultMilk(b)).total; });
+        && inHeat(kcalOf(p),state.heat) && tagOk;
+    });
+    /* 带标签的置顶，置顶组内按热量升序；无标签的在后，同样按热量升序 */
+    var tagged=list.filter(function(p){return (p.tags||[]).length>0;});
+    var plain=list.filter(function(p){return (p.tags||[]).length===0;});
+    tagged.sort(function(a,b){return kcalOf(a)-kcalOf(b);});
+    plain.sort(function(a,b){return kcalOf(a)-kcalOf(b);});
+    list=tagged.concat(plain);
+    var tagDict=db.tags||[];
 
     var first = !document.getElementById("q");
     if(first){
@@ -1261,6 +1288,8 @@
           '<div class="heatrow">'+(function(){var L=tierCfg();return [["全部","热量不限"],["低","＜"+L.low],["中",L.low+"–"+L.mid],["高","＞"+L.mid]];})().map(function(f,i){
             return (i?'<span class="sep">/</span>':"")+'<button data-heat="'+f[0]+'" class="'+(state.heat===f[0]?"on":"")+'">'+f[1]+'</button>';
           }).join("")+'</div>' +
+          (tagDict.length?'<div class="tagrow"><button data-tag="全部" class="'+(state.tag==="全部"?"on":"")+'">全部</button>'+
+            tagDict.map(function(t){return '<button data-tag="'+t.id+'" class="'+(state.tag===t.id?"on":"")+'">'+esc(t.label)+'</button>';}).join("")+'</div>':"") +
         '</div>' +
         '<div class="searchline">'+IC.search+'<input id="q" type="text" placeholder="'+W().search+'" value="'+esc(state.q)+'"></div>' +
         '<div class="mrows" id="menuRows"></div>' +
@@ -1270,6 +1299,9 @@
       });
       Array.prototype.forEach.call(app.querySelectorAll(".heatrow button"),function(b){
         b.addEventListener("click",function(){ state.heat=b.dataset.heat; renderMenu(); });
+      });
+      Array.prototype.forEach.call(app.querySelectorAll(".tagrow button"),function(b){
+        b.addEventListener("click",function(){ state.tag=b.dataset.tag; renderMenu(); });
       });
       document.getElementById("q").addEventListener("input",function(e){ state.q=e.target.value; renderMenu(); });
     }
@@ -1281,14 +1313,14 @@
       var c=productKcal(p,defaultMilk(p));
       return '<div class="mrow" data-p="'+p.id+'">' +
         (p.image?'<div class="th"><img loading="lazy" decoding="async" src="'+esc(p.image)+'" alt=""></div>':'<div class="th"></div>') +
-        '<div class="in"><div class="n">'+esc(p.name)+'</div><div class="s">'+esc(subline(p))+'</div>' +
+        '<div class="in"><div class="n">'+esc(p.name)+tagBadgesHtml(p)+'</div><div class="s">'+esc(subline(p))+'</div>' +
           '<div class="k"><b>≈'+nz(c.total)+'</b> 大卡 · '+esc(tier(c.total,p.big))+'</div></div>' +
         '<div class="pr">'+(p.price!=null&&p.price!==""?"¥"+p.price:'<span style="color:#B5B3AA">—</span>')+
           '<button class="qadd" data-q="'+p.id+'">选规格'+(inCartQty(p.id)?'<span class="dot">'+inCartQty(p.id)+'</span>':'')+'</button>'+
         '</div></div>';
     }).join(""):'<div class="foot" style="margin:26px 0 0">'+W().empty+'</div>');
     var foot=document.getElementById("menuFoot");
-    if(foot) foot.textContent = '共 '+list.length+' '+W().unit+' · 按热量由低到高';
+    if(foot) foot.textContent = '共 '+list.length+' '+W().unit+' · 带标签优先，组内按热量由低到高';
     Array.prototype.forEach.call(app.querySelectorAll("[data-p]"),function(el){
       el.addEventListener("click",function(){ state.selProduct=el.dataset.p; render(); });
     });
@@ -2132,7 +2164,7 @@
       if(pack.status==="off"){ state.closed=true; db={ings:[],products:[]}; render(); return; }
       var ings=(pack.ingredients||[]).map(rowToIng),
           prods=(pack.products||[]).map(rowToProduct).filter(function(p){ return p.active!==false; });
-      db=(ings.length||prods.length)?{ings:ings,products:prods}:defaultData();
+      db=(ings.length||prods.length)?{ings:ings,products:prods,tags:Array.isArray(pack.tags)?pack.tags:[]}:defaultData();
       await loadSpecTemplate();
       await loadAddons();
     }catch(e){
