@@ -112,10 +112,13 @@
   .tag-low{background:#EDF2EE;color:#3F6B52}
   .tag-clay{background:#F3E7E0;color:#A86350}
 
-  .searchline{display:flex;align-items:center;gap:9px;margin:20px 22px 0;padding-bottom:10px;border-bottom:1px solid var(--line)}
-  .searchline svg{width:13px;height:13px;color:var(--gray-2);flex:none}
-  .searchline input{flex:1;min-width:0;border:none;background:none;font:inherit;font-size:12.5px;color:var(--ink);outline:none;letter-spacing:.05em}
-  .searchline input::placeholder{color:var(--gray-2);letter-spacing:.12em;font-size:11px}
+  .searchbar{display:flex;align-items:center;gap:9px;padding:16px 0 10px}
+  .search-toggle{flex:none;border:none;background:none;padding:4px;cursor:pointer;color:var(--gray-2);display:flex;align-items:center}
+  .search-toggle svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+  .searchbox{flex:1;min-width:0;display:none;align-items:center;border-bottom:1px solid var(--line);padding-bottom:6px}
+  .searchbox.open{display:flex}
+  .searchbox input{flex:1;min-width:0;border:none;background:none;font:inherit;font-size:12.5px;color:var(--ink);outline:none;letter-spacing:.05em}
+  .searchbox input::placeholder{color:var(--gray-2);letter-spacing:.12em;font-size:11px}
 
   /* ---------- 点单：左分类栏 + 右产品流 ---------- */
   .menu-page{display:flex;flex-direction:column;height:calc(100vh - 64px);height:calc(100dvh - 64px);min-height:0}
@@ -144,9 +147,6 @@
   .side-divider{height:1px;background:var(--line-2);margin:8px 14px;flex:none}
   .side-tags button{padding:10px 4px}
   .menu-main{flex:1;min-width:0;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 18px 24px}
-  .mhead{display:flex;justify-content:space-between;align-items:baseline;padding-top:16px}
-  .mhead h1{font-size:13px;font-weight:500;letter-spacing:.2em}
-  .mhead span{font-size:9.5px;color:var(--gray-2);letter-spacing:.1em}
 
   .mrows{margin:12px 0 0}
   .qadd{border:none;background:var(--brown);color:#fff;font:inherit;font-size:9.5px;letter-spacing:.08em;
@@ -725,7 +725,8 @@
       '</span></div>';
   }
   var state = { tab:"home", selProduct:null, milkSel:{}, cat:"全部", heat:"全部", tag:"全部", q:"", mePage:null, selId:null,
-    specs:{}, addons:{}, qty:{}, cart:[], sheet:false, viewOrder:null, orders:[], closed:false, descOpen:false };
+    specs:{}, addons:{}, qty:{}, cart:[], sheet:false, viewOrder:null, orders:[], closed:false, descOpen:false,
+    activeFilter:"cat", searchOpen:false };
 
   /* ---------- 本机存储：购物车 / 匿名访客 / 订单 / 顾客身份，全部按商户分键 ---------- */
   var CART_KEY="cafe_cart_v1_"+TENANT, VIS_KEY="cafe_visitor_v1_"+TENANT, ORD_KEY="cafe_orders_v1_"+TENANT;
@@ -1345,11 +1346,25 @@
 
   function renderMenu(){
     function kcalOf(p){ return productKcal(p,defaultMilk(p)).total; }
+    var tagDict=db.tags||[];
+    /* 全量在售产品实际挂载的标签（不随当前分类/搜索变化），沿用后台字典原顺序 */
+    var usedTagIds={};
+    db.products.forEach(function(p){ (p.tags||[]).forEach(function(id){ usedTagIds[id]=1; }); });
+    var usedTags=tagDict.filter(function(t){ return usedTagIds[t.id]; });
+    /* 默认选中第一项：分类落第一个具体分类，标签落第一个有挂载标签；选中项失效时回落第一项。
+       归一化必须在过滤之前，否则首次渲染仍按初始「全部」出全部菜品 */
+    if(BIG_CATS.length && BIG_CATS.indexOf(state.cat)<0) state.cat=BIG_CATS[0];
+    if(usedTags.length && !usedTags.some(function(t){return t.id===state.tag;})) state.tag=usedTags[0].id;
+    if(state.activeFilter!=="cat" && state.activeFilter!=="tag") state.activeFilter="cat";
+
     var list=db.products.filter(function(p){
       var q=state.q.trim().toLowerCase();
-      var tagOk = state.tag==="全部" || hasTag(p,state.tag);
-      return (state.cat==="全部" || p.big===state.cat) && (!q||p.name.toLowerCase().indexOf(q)>=0)
-        && inHeat(kcalOf(p),state.heat) && tagOk;
+      /* 标签组与分类组独立互斥：仅当前激活的一组参与筛选，另一组不叠加 */
+      var filterOk = state.activeFilter==="tag"
+        ? (state.tag==="全部" || hasTag(p,state.tag))
+        : (state.cat==="全部" || p.big===state.cat);
+      return filterOk && (!q||p.name.toLowerCase().indexOf(q)>=0)
+        && inHeat(kcalOf(p),state.heat);
     });
     /* 带标签的置顶，置顶组内按热量升序；无标签的在后，同样按热量升序 */
     var tagged=list.filter(function(p){return (p.tags||[]).length>0;});
@@ -1357,14 +1372,6 @@
     tagged.sort(function(a,b){return kcalOf(a)-kcalOf(b);});
     plain.sort(function(a,b){return kcalOf(a)-kcalOf(b);});
     list=tagged.concat(plain);
-    var tagDict=db.tags||[];
-    /* 全量在售产品实际挂载的标签（不随当前分类/搜索变化），沿用后台字典原顺序 */
-    var usedTagIds={};
-    db.products.forEach(function(p){ (p.tags||[]).forEach(function(id){ usedTagIds[id]=1; }); });
-    var usedTags=tagDict.filter(function(t){ return usedTagIds[t.id]; });
-    /* 默认选中第一项：分类落第一个具体分类，标签落第一个有挂载标签；选中项失效时回落第一项 */
-    if(BIG_CATS.length && BIG_CATS.indexOf(state.cat)<0) state.cat=BIG_CATS[0];
-    if(usedTags.length && !usedTags.some(function(t){return t.id===state.tag;})) state.tag=usedTags[0].id;
 
     var first = !document.getElementById("q");
     if(first){
@@ -1391,19 +1398,22 @@
               }).join("") +
             '</aside>' +
             '<div class="menu-main">' +
-              '<div class="mhead"><h1>点单</h1><span id="menuCount"></span></div>' +
-              '<div class="searchline">'+IC.search+'<input id="q" type="text" placeholder="'+W().search+'" value="'+esc(state.q)+'"></div>' +
+              '<div class="searchbar">' +
+                '<button class="search-toggle" id="searchToggle" aria-label="搜索">'+IC.search+'</button>' +
+                '<div class="searchbox'+(state.searchOpen?' open':'')+'"><input id="q" type="text" placeholder="'+W().search+'" value="'+esc(state.q)+'"></div>' +
+              '</div>' +
               '<div class="mrows" id="menuRows"></div>' +
               '<div class="foot" id="menuFoot"></div>' +
             '</div>' +
           '</div>' +
         '</div>';
       Array.prototype.forEach.call(app.querySelectorAll(".sidecat button[data-cat]"),function(b){
-        b.addEventListener("click",function(){ state.cat=b.dataset.cat; renderMenu(); });
+        b.addEventListener("click",function(){ state.activeFilter="cat"; state.cat=b.dataset.cat; renderMenu(); });
       });
       Array.prototype.forEach.call(app.querySelectorAll(".sidecat button[data-tag]"),function(b){
         b.addEventListener("click",function(){
           var id=b.dataset.tag;
+          state.activeFilter="tag";
           if(state.tag!==id){ state.tag=id; renderMenu(); }
         });
       });
@@ -1414,12 +1424,17 @@
         if(card) card.classList.toggle("open", state.descOpen);
         this.textContent = state.descOpen?"收起 ∧":"更多 ∨";
       });
+      var searchToggle=document.getElementById("searchToggle");
+      if(searchToggle) searchToggle.addEventListener("click",function(){
+        state.searchOpen=!state.searchOpen;
+        var box=document.querySelector(".searchbox");
+        if(box) box.classList.toggle("open", state.searchOpen);
+        if(state.searchOpen){ var inp=document.getElementById("q"); if(inp) inp.focus(); }
+      });
       document.getElementById("q").addEventListener("input",function(e){ state.q=e.target.value; renderMenu(); });
       setupStoreDist();
     }
 
-    var count=document.getElementById("menuCount");
-    if(count) count.textContent = list.length+' / '+db.products.length+' '+W().unit;
     Array.prototype.forEach.call(app.querySelectorAll(".sidecat button[data-cat]"),function(b){ b.classList.toggle("on", b.dataset.cat===state.cat); });
     Array.prototype.forEach.call(app.querySelectorAll(".sidecat button[data-tag]"),function(b){ b.classList.toggle("on", b.dataset.tag===state.tag); });
     var rowsEl=document.getElementById("menuRows");
