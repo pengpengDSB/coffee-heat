@@ -104,8 +104,7 @@
   .li .pr{font-size:11px;color:var(--gray);width:36px;text-align:right;flex:none}
   .foot{margin:22px 22px 0;font-size:9.5px;color:var(--gray-2);line-height:1.95;letter-spacing:.04em}
 
-  /* ---------- 点单：标签胶囊 ---------- */
-  .tagrow{display:flex;align-items:center;gap:8px;margin-top:12px;flex-wrap:wrap}
+  /* ---------- 点单：标签徽章 ---------- */
   .m-tag{display:inline-block;font-size:9px;padding:1px 7px;border-radius:999px;margin-left:6px;letter-spacing:.05em;white-space:nowrap;vertical-align:middle}
   .tag-gold{background:#EFE7DE;color:#7A4E33}
   .tag-high{background:#F7E9E5;color:#9C4A38}
@@ -134,14 +133,12 @@
   .sidecat button svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
   .sidecat button.on{color:var(--brown);font-weight:500}
   .sidecat button.on::before{content:"";position:absolute;left:0;top:50%;transform:translateY(-50%);width:3px;height:18px;background:var(--brown)}
+  .side-divider{height:1px;background:var(--line-2);margin:8px 14px;flex:none}
+  .side-tags button{padding:10px 4px}
   .menu-main{flex:1;min-width:0;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 18px 24px}
   .mhead{display:flex;justify-content:space-between;align-items:baseline;padding-top:16px}
   .mhead h1{font-size:13px;font-weight:500;letter-spacing:.2em}
   .mhead span{font-size:9.5px;color:var(--gray-2);letter-spacing:.1em}
-  .tagrow.light{margin-top:12px;flex-wrap:wrap;gap:8px}
-  .tagrow.light button{border:1px solid var(--line);background:none;color:var(--ink-2);font-size:10px;
-    padding:4px 11px;border-radius:999px;letter-spacing:.06em}
-  .tagrow.light button.on{background:var(--brown);border-color:var(--brown);color:#fff}
 
   .mrows{margin:12px 0 0}
   .qadd{border:none;background:var(--brown);color:#fff;font:inherit;font-size:9.5px;letter-spacing:.08em;
@@ -714,6 +711,7 @@
   /* ---------- 本机存储：购物车 / 匿名访客 / 订单 / 顾客身份，全部按商户分键 ---------- */
   var CART_KEY="cafe_cart_v1_"+TENANT, VIS_KEY="cafe_visitor_v1_"+TENANT, ORD_KEY="cafe_orders_v1_"+TENANT;
   var BUYER_KEY="cafe_buyer_v1_"+TENANT;
+  var TAGCLICK_KEY="cafe_tagclick_v1_"+TENANT;
   /* 老版本没有租户后缀：默认店 bj01 首次访问时把旧键搬过来，避免购物车/身份丢失 */
   (function migrateLegacy(){
     if(TENANT!=="bj01") return;
@@ -729,6 +727,8 @@
   var storeDesc="", storeLat="", storeLng="";  /* 门店简介与经纬度（后台配置） */
   function readLS(k,d){ try{ var r=JSON.parse(localStorage.getItem(k)); return r==null?d:r; }catch(e){ return d; } }
   function writeLS(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+  function tagClicks(){ return readLS(TAGCLICK_KEY, {}) || {}; }
+  function bumpTagClick(id){ var m=tagClicks(); m[id]=(+m[id]||0)+1; writeLS(TAGCLICK_KEY,m); }
   function visitorId(){ var v=readLS(VIS_KEY,null); if(!v){ v="v"+Math.random().toString(36).slice(2,10); writeLS(VIS_KEY,v); } return v; }
   function pad2(n){ return String(n).padStart(2,"0"); }
   function supaHeaders(){ return {apikey:SUPA_CONFIG.anonKey, Authorization:"Bearer "+SUPA_CONFIG.anonKey}; }
@@ -1342,6 +1342,13 @@
     plain.sort(function(a,b){return kcalOf(a)-kcalOf(b);});
     list=tagged.concat(plain);
     var tagDict=db.tags||[];
+    /* 全量在售产品实际挂载的标签（不随当前分类/搜索变化）；按本机点击次数降序，同计数沿用字典原顺序 */
+    var usedTagIds={};
+    db.products.forEach(function(p){ (p.tags||[]).forEach(function(id){ usedTagIds[id]=1; }); });
+    var tagClickMap=tagClicks();
+    var usedTags=tagDict.map(function(t,i){ return {t:t, i:i}; })
+      .filter(function(x){ return usedTagIds[x.t.id]; })
+      .sort(function(a,b){ var ca=+tagClickMap[a.t.id]||0, cb=+tagClickMap[b.t.id]||0; return cb-ca || a.i-b.i; });
 
     var first = !document.getElementById("q");
     if(first){
@@ -1354,6 +1361,10 @@
           '</div>' +
           '<div class="menu-layout">' +
             '<aside class="sidecat">' +
+              (usedTags.length ?
+                '<div class="side-tags">' +
+                  usedTags.map(function(x){ return '<button data-tag="'+x.t.id+'" class="'+(state.tag===x.t.id?"on":"")+'"><span>'+esc(x.t.label)+'</span></button>'; }).join("") +
+                '</div><div class="side-divider"></div>' : '') +
               '<button data-cat="全部" class="'+(state.cat==="全部"?"on":"")+'">'+catIcon("全部")+'<span>全部</span></button>' +
               BIG_CATS.map(function(c){
                 return '<button data-cat="'+c+'" class="'+(state.cat===c?"on":"")+'">'+catIcon(c)+'<span>'+c+'</span></button>';
@@ -1362,18 +1373,22 @@
             '<div class="menu-main">' +
               '<div class="mhead"><h1>点单</h1><span id="menuCount"></span></div>' +
               '<div class="searchline">'+IC.search+'<input id="q" type="text" placeholder="'+W().search+'" value="'+esc(state.q)+'"></div>' +
-              (tagDict.length?'<div class="tagrow light"><button data-tag="全部" class="'+(state.tag==="全部"?"on":"")+'">全部</button>'+
-                tagDict.map(function(t){return '<button data-tag="'+t.id+'" class="'+(state.tag===t.id?"on":"")+'">'+esc(t.label)+'</button>';}).join("")+'</div>':"") +
               '<div class="mrows" id="menuRows"></div>' +
               '<div class="foot" id="menuFoot"></div>' +
             '</div>' +
           '</div>' +
         '</div>';
-      Array.prototype.forEach.call(app.querySelectorAll(".sidecat button"),function(b){
+      Array.prototype.forEach.call(app.querySelectorAll(".sidecat button[data-cat]"),function(b){
         b.addEventListener("click",function(){ state.cat=b.dataset.cat; renderMenu(); });
       });
-      Array.prototype.forEach.call(app.querySelectorAll(".tagrow.light button"),function(b){
-        b.addEventListener("click",function(){ state.tag=b.dataset.tag; renderMenu(); });
+      Array.prototype.forEach.call(app.querySelectorAll(".sidecat button[data-tag]"),function(b){
+        b.addEventListener("click",function(){
+          var id=b.dataset.tag;
+          if(state.tag===id){ state.tag="全部"; }
+          else { bumpTagClick(id); state.tag=id; }
+          app.innerHTML="";  /* 计数已变，强制重建外壳使标签按最新频次重排 */
+          renderMenu();
+        });
       });
       document.getElementById("q").addEventListener("input",function(e){ state.q=e.target.value; renderMenu(); });
       setupStoreDist();
@@ -1381,8 +1396,8 @@
 
     var count=document.getElementById("menuCount");
     if(count) count.textContent = list.length+' / '+db.products.length+' '+W().unit;
-    Array.prototype.forEach.call(app.querySelectorAll(".sidecat button"),function(b){ b.classList.toggle("on", b.dataset.cat===state.cat); });
-    Array.prototype.forEach.call(app.querySelectorAll(".tagrow.light button"),function(b){ b.classList.toggle("on", b.dataset.tag===state.tag); });
+    Array.prototype.forEach.call(app.querySelectorAll(".sidecat button[data-cat]"),function(b){ b.classList.toggle("on", b.dataset.cat===state.cat); });
+    Array.prototype.forEach.call(app.querySelectorAll(".sidecat button[data-tag]"),function(b){ b.classList.toggle("on", b.dataset.tag===state.tag); });
     var rowsEl=document.getElementById("menuRows");
     if(rowsEl) rowsEl.innerHTML = (list.length?list.map(function(p){
       var c=productKcal(p,defaultMilk(p));
