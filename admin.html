@@ -1025,6 +1025,21 @@
   .set-note{font-size:10.5px;color:var(--ink-faint);line-height:1.95;margin-top:20px;padding-top:16px;
     border-top:1px dashed var(--line-strong);max-width:1040px}
 
+  /* 首页推荐选品 */
+  .set-home{max-width:1040px;margin:26px 0 0;padding-top:22px;border-top:1px solid var(--line)}
+  .home-row{display:flex;align-items:center;gap:12px;margin-top:14px;flex-wrap:wrap}
+  .home-row label{font-size:11px;color:var(--ink-soft);width:110px;flex:none;letter-spacing:.05em}
+  .home-row select{flex:1;max-width:360px;min-width:0;padding:10px 11px;border:1px solid var(--line);
+    border-radius:var(--radius-sm);background:var(--card-2);font:inherit;color:var(--ink);font-size:13px}
+  .home-row select:focus,.home-pick select:focus{outline:1px solid var(--ink);outline-offset:1px;border-color:var(--ink)}
+  .home-picks{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px}
+  .home-pick label{display:block;font-size:10.5px;color:var(--ink-faint);margin-bottom:6px;letter-spacing:.05em}
+  .home-pick select{width:100%;min-width:0;padding:10px 11px;border:1px solid var(--line);
+    border-radius:var(--radius-sm);background:var(--card-2);font:inherit;color:var(--ink);font-size:13px;box-sizing:border-box}
+  .home-actions{display:flex;align-items:center;gap:12px;margin-top:16px;flex-wrap:wrap}
+  .home-actions .hint{font-size:10px;color:var(--ink-faint)}
+  @media (max-width:640px){ .home-picks{grid-template-columns:1fr} }
+
   /* 登录 · 对开（图 + 表单） */
   .lg2{min-height:calc(100vh - 57px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);background:var(--paper)}
   .lg2-art{position:relative;overflow:hidden}
@@ -1498,6 +1513,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         if((hv && /^[ABC]$/.test(hv)) || (lm && /^(off|lazy|strict)$/.test(lm))){
           var jt = {heroStyle:(hv && /^[ABC]$/.test(hv)) ? hv : "A",
                     loginMode:(lm && /^(off|lazy|strict)$/.test(lm)) ? lm : "lazy",
+                    heroProduct:(typeof val.heroProduct==="string" ? val.heroProduct : ""),
+                    pickProducts:Array.isArray(val.pickProducts) ? val.pickProducts.filter(function(x){return typeof x==="string";}).slice(0,3) : [],
                     updated:row.updated_at, source:"table"};
           try{ localStorage.setItem(SITE_KEY, JSON.stringify(jt)); }catch(e){}
           return jt;
@@ -1612,6 +1629,31 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     toast("正在同步到线上…");
     var res=await publishSitePatch({loginMode:v});
     if(res.ok){ render(); toast("已上线：" + loginLabel(v) + "，顾客刷新即生效"); }
+    else if(res.reason==="pass"){ toast("口令不对，线上没改"); }
+    else if(!adminPass()){ toast("会话里没有口令，请重新登录后再改"); }
+    else { toast("同步失败：只在本机生效"); }
+  }
+  async function saveHomePicks(){
+    var prods=(db&&db.products)||[];
+    var heroEl=document.getElementById("homeHero");
+    var hero=(heroEl && heroEl.value||"").trim();
+    if(hero && !byId(prods, hero)) hero="";
+    var picks=[0,1,2].map(function(i){
+      var el=document.getElementById("homePick"+i);
+      return (el && el.value||"").trim();
+    }).filter(Boolean);
+    var seen={}, dedup=[];
+    picks.forEach(function(id){
+      if(seen[id]) return; seen[id]=1;
+      if(id===hero) return;                 /* hero 款不重复进推荐 */
+      if(byId(prods,id)) dedup.push(id);
+    });
+    state.homeHero=hero; state.homePicks=dedup.slice(0,3);
+    var patch={heroProduct:hero, pickProducts:dedup.slice(0,3)};
+    if(isLocalEnv()){ toast("本机预览，未写线上"); render(); return; }
+    toast("正在同步到线上…");
+    var res=await publishSitePatch(patch);
+    if(res.ok){ render(); toast("已上线：首页推荐已更新，顾客刷新即生效"); }
     else if(res.reason==="pass"){ toast("口令不对，线上没改"); }
     else if(!adminPass()){ toast("会话里没有口令，请重新登录后再改"); }
     else { toast("同步失败：只在本机生效"); }
@@ -1952,6 +1994,10 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       var cache = cachedSiteSetting();
       if(cache){ state.siteUpdated = cache.updated || ""; }
     }
+    if(siteSet){
+      if(typeof siteSet.heroProduct==="string") state.homeHero=siteSet.heroProduct;
+      if(Array.isArray(siteSet.pickProducts)) state.homePicks=siteSet.pickProducts.slice(0,3);
+    }
     if(!supaReady()){ db = load(); return; }
     try{
       sb = supabase.createClient(SUPA_CONFIG.url, SUPA_CONFIG.anonKey);
@@ -2096,7 +2142,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     loginMode:"lazy",
     suspended:false, pfLoaded:false, pfErr:"",
     pfTagEditId:null, pfTagName:"", pfTagColor:"gold",
-    heroStyle:(function(){ try{ return localStorage.getItem("heat_hero_style")||"A"; }catch(e){ return "A"; } })()
+    heroStyle:(function(){ try{ return localStorage.getItem("heat_hero_style")||"A"; }catch(e){ return "A"; } })(),
+    homeHero:"",            /* 后台指定的首页 hero 产品 id；""=未配置，走自动 */
+    homePicks:[]            /* 后台指定的推荐产品 id 数组（最多3）；空=自动 */
   };
   state.beans = beanRows();
   state.quotes = quoteRows();
@@ -3495,6 +3543,15 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   function renderSettings(){
     var cur=heroPick();
     var now=presets().filter(function(t){return t.k===cur;})[0];
+    function prodOpts(curId){
+      var prods=(db&&db.products)||[];
+      var on=prods.filter(function(p){return p.active!==false;});
+      var chosen=byId(prods,curId);
+      var opts='<option value="">自动选择（不指定）</option>';
+      on.forEach(function(p){ opts+='<option value="'+esc(p.id)+'"'+(p.id===curId?' selected':'')+'>'+esc(p.name)+'</option>'; });
+      if(chosen && chosen.active===false){ opts+='<option value="'+esc(chosen.id)+'" selected>'+esc(chosen.name)+'（已停用）</option>'; }
+      return opts;
+    }
     var html='<div class="set-head"><h2>前台呈现 · 首页与登录页</h2>'+
       '<p>首页 hero 与商家登录页成组搭配：换一组，前台首页和登录页一起换。设置写进 Supabase 存储，所有访客刷新后看到同一版。</p>'+
       (state.siteUpdated? '<div class="set-sync">'+
@@ -3530,6 +3587,18 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
           return '<div class="sl-opt '+(state.loginMode===o[0]?"on":"")+'" data-lm="'+o[0]+'">'+
             '<span class="dot"></span><div><b>'+o[1]+'</b><span>'+o[2]+'</span></div></div>';
         }).join("")+
+      '</div>'+
+      '<div class="set-home">'+
+        '<div class="sl-h">首页推荐 · 上榜产品</div>'+
+        '<div class="sl-d">指定首页大图（hero）展示哪款、下方三张推荐卡放哪几款；留空则按现有规则自动挑。图、名、热量都沿用产品自身。</div>'+
+        '<div class="home-row"><label>首页大图 hero</label><select id="homeHero">'+prodOpts(state.homeHero)+'</select></div>'+
+        '<div class="home-picks">'+
+          [0,1,2].map(function(i){
+            var pid=state.homePicks[i]||"";
+            return '<div class="home-pick"><label>推荐位 '+(i+1)+'</label><select id="homePick'+i+'">'+prodOpts(pid)+'</select></div>';
+          }).join("")+
+        '</div>'+
+        '<div class="home-actions"><button class="ghost-btn" id="saveHomePicks">保存首页推荐</button><span class="hint">保存后顾客刷新即生效；上了 hero 的款不会重复出现在推荐里。</span></div>'+
       '</div>'+
       '<div class="set-actions">'+
         '<button class="ghost-btn" id="previewLanding">预览首页</button>'+
@@ -3571,6 +3640,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       var url=location.origin+location.pathname;
       try{ navigator.clipboard.writeText(url); toast("已复制登录链接"); }catch(e){ toast("复制失败，请手动复制地址"); }
     });
+    var saveHome=document.getElementById("saveHomePicks");
+    if(saveHome) saveHome.addEventListener("click", saveHomePicks);
   }
 
   /* ----- 规格设置 -----

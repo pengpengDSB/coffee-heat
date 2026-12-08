@@ -699,6 +699,7 @@
     });
   })();
   var loginMode="lazy";   /* off=完全不问 / lazy=只在查订单时问 / strict=下单前必须填 */
+  var homeHero="", homePicks=[];  /* 后台指定的首页上榜产品；空数组/空串=走自动规则 */
   function readLS(k,d){ try{ var r=JSON.parse(localStorage.getItem(k)); return r==null?d:r; }catch(e){ return d; } }
   function writeLS(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
   function visitorId(){ var v=readLS(VIS_KEY,null); if(!v){ v="v"+Math.random().toString(36).slice(2,10); writeLS(VIS_KEY,v); } return v; }
@@ -748,6 +749,8 @@
       }
       if(site && site.name) setSiteName(site.name);     /* 店名随 t_site 一起回来 */
       if(site && site.hours) setSiteHours(site.hours);  /* 营业时间同源 */
+      homeHero=(site && typeof site.heroProduct==="string")?site.heroProduct:"";
+      homePicks=(site && Array.isArray(site.pickProducts))?site.pickProducts.filter(function(x){return typeof x==="string";}).slice(0,3):[];
       var lm=site && site.loginMode;
       if(lm==="off"||lm==="lazy"||lm==="strict"){ loginMode=lm; }
       else { var cache=readLS("cafe_login_mode_v1",null); if(cache) loginMode=cache; }
@@ -1136,19 +1139,30 @@
   }
 
   function pickCards(sel){
-    var list=db.products.slice(0).sort(function(a,b){
+    var all=db.products.slice(0).sort(function(a,b){
       return productKcal(a,defaultMilk(a)).total-productKcal(b,defaultMilk(b)).total;
     });
-    var lo=list[0], hi=list[list.length-1];
-    var chosen=[{p:lo,tag:"店里最轻"},{p:byId(db.products,"p1")||sel,tag:"招牌"},{p:hi,tag:"店里最浓"}];
-    var seen={};
-    return chosen.filter(function(x){
-      if(!x.p||seen[x.p.id]) return false; seen[x.p.id]=true; return true;
-    }).map(function(x){
+    var lo=all[0], hi=all[all.length-1], heroId=sel.id;
+    var manual=!!(homeHero||homePicks.length);   /* 后台配过任一上榜即手动模式 */
+    var chosen=[], seen={};
+    function add(p,tag){ if(!p||seen[p.id]) return; seen[p.id]=1; chosen.push({p:p,tag:tag||""}); }
+
+    if(manual){
+      /* 后台指定的推荐位：去重、排除 hero 款与已停用 */
+      homePicks.forEach(function(id){ var p=byId(db.products,id); if(p && p.id!==heroId && p.active!==false) add(p,""); });
+      /* 不足 3 张按热量规则自动补满 */
+      all.forEach(function(p){ if(chosen.length>=3) return; if(p.id!==heroId && p.active!==false) add(p,""); });
+    }else{
+      add(lo,"店里最轻");
+      add(byId(db.products,"p1")||sel,"招牌");
+      add(hi,"店里最浓");
+    }
+    return chosen.filter(function(x){return x.p;}).map(function(x){
       var k=productKcal(x.p,defaultMilk(x.p)).total;
+      var tag=x.tag?'<div class="ptag">'+esc(x.tag)+'</div>':"";
       return '<button class="pcard" data-sel="'+x.p.id+'">'+
         '<div class="pth">'+(x.p.image?'<img loading="lazy" decoding="async" src="'+esc(x.p.image)+'" alt="">':'')+'</div>'+
-        '<div class="ptag">'+esc(x.tag)+'</div>'+
+        tag+
         '<div class="pn">'+esc(x.p.name)+'</div>'+
         '<div class="pk"><b>≈'+r1(k).toFixed(1)+'</b> 大卡</div>'+
         '</button>';
@@ -1157,7 +1171,7 @@
 
   function renderHome(){
     if(!db.products.length){ app.innerHTML='<div class="page" style="padding-top:60px"><div class="foot">'+W().none+'</div></div>'; return; }
-    var sel = byId(db.products, state.selId) || db.products[0];
+    var sel = byId(db.products, state.selId) || byId(db.products, homeHero) || db.products[0];
     state.selId = sel.id;
     var mx=scaleMax();
 
@@ -2172,7 +2186,7 @@
          免得线上店在故障时凭空冒出演示加料 */
       db=defaultData();
     }
-    if(db.products.length && !byId(db.products,state.selId)) state.selId=db.products[0].id;
+    if(db.products.length && !byId(db.products,state.selId)) state.selId=(byId(db.products,homeHero)||db.products[0]).id;
     render();
     loadOrders().then(function(){ if(((state.tab==="me"&&!state.mePage)||state.tab==="orders") && !state.viewOrder) render(); });
   }
