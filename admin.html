@@ -1074,6 +1074,14 @@
   .kblock .rtxt{font-size:9.5px;color:var(--ink-faint);letter-spacing:.12em}
   .prod{display:grid;grid-template-columns:24px 56px 1fr 184px;gap:14px;align-items:start}
   .prod .ing-ops{margin-top:12px}
+  /* 自定义排序：拖拽手柄 / 拖拽态 / 落点态 / 上下移按钮 */
+  .idx{display:flex;flex-direction:column;align-items:flex-start;gap:5px}
+  .drag-grip{width:16px;height:10px;opacity:.4;cursor:grab;color:var(--ink-soft);
+    background-image:radial-gradient(currentColor 1px, transparent 1.5px);background-size:5px 5px;background-position:left top}
+  .prod[draggable="true"] .idx{cursor:grab}
+  .prod.dragging{opacity:.4}
+  .prod.drop-target{outline:1px dashed var(--gold);outline-offset:-2px;border-radius:6px}
+  .move-btn{min-width:26px;padding:5px 7px!important}
   /* 方案A：热/冰并排两行 */
   .kblock.dual{min-width:184px;gap:7px}
   .krow{display:flex;align-items:center;gap:8px;width:100%;justify-content:flex-end}
@@ -1724,14 +1732,16 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       milk_options:(p.milkOptions||[]).slice(),
       items:JSON.parse(JSON.stringify(p.items!=null?p.items:{})), desc:p.desc||"",
       price:(p.price===null||p.price==="")?null:Number(p.price)||null,
-      size:p.size||"", image:p.image||"", active:p.active!==false };
+      size:p.size||"", image:p.image||"", active:p.active!==false,
+      sort:(p.sort==null||p.sort==="")?null:Number(p.sort) };
   }
   function rowToProduct(r){
     return { id:r.lid, name:r.name, big:r.big, milkSwitch:!!r.milk_switch,
       milkOptions:Array.isArray(r.milk_options)?r.milk_options:[],
       items:(r.items && typeof r.items==="object")?r.items:[], desc:r.desc||"",
       price:(r.price==null||r.price==="")?"":Number(r.price), size:r.size||"",
-      image:r.image||"", active:r.active!==false };
+      image:r.image||"", active:r.active!==false,
+      sort:(r.sort==null||r.sort==="")?null:Number(r.sort) };
   }
 
   /* ---------- 饮品图片：前端压缩 + Storage 上传 ---------- */
@@ -2065,6 +2075,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     catFilter:"全部", shopCat:"全部",
     selProduct:null, milkSel:{},
     ingQuery:"", prodQuery:"", heatFilter:"全部", shopQuery:"", cmQuery:"",
+    prodSort:"custom", // custom | kcal-asc | kcal-desc（热量排序为临时视图，不写回自定义顺序）
     modal:null, // {type:'ing'|'product', id:null}
     beans:[],
     loginMode:"lazy",
@@ -5536,6 +5547,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     c.id = "p"+Date.now();
     c.name = p.name + " 副本";
     c.image = "";  // 副本不共享原图，避免互相删图
+    c.sort = db.products.length;
     db.products.push(c);
     save(); syncRemote(); render();
   }
@@ -5551,7 +5563,27 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     });
     var filtIng = ingFilter ? ing(ingFilter) : null;
     var anyOn = list.some(function(p){ return p.active!==false; });
-    var rows = list.map(function(p,idx){
+    /* 热量取值：餐食取热饮；饮品取热 / 冰（正常冰）较高值 */
+    function kcalVal(p){
+      var h = productKcal(p, defaultMilk(p), "热").total;
+      if(INDUSTRY==="meal") return h;
+      var c = productKcal(p, defaultMilk(p), "正常冰").total;
+      return Math.max(h, c);
+    }
+    var sorted = list.slice();
+    if(state.prodSort==="kcal-asc"){
+      sorted.sort(function(a,b){ return kcalVal(a)-kcalVal(b); });
+    }else if(state.prodSort==="kcal-desc"){
+      sorted.sort(function(a,b){ return kcalVal(b)-kcalVal(a); });
+    }else{
+      sorted.sort(function(a,b){
+        var sa=(a.sort==null||a.sort==="")?Infinity:+a.sort;
+        var sb=(b.sort==null||b.sort==="")?Infinity:+b.sort;
+        if(sa!==sb) return sa-sb;
+        return db.products.indexOf(a)-db.products.indexOf(b);
+      });
+    }
+    var rows = sorted.map(function(p,idx){
       var hotK = productKcal(p, defaultMilk(p), "热");
       var coldK = INDUSTRY==="meal" ? null : productKcal(p, defaultMilk(p), "正常冰");
       var hotCount = recipeItemsOf(p, "热").length;
@@ -5602,14 +5634,19 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         }
         costHtml = costTxt;
       }
-      return '<div class="prod'+(p.active===false?' off':'')+'">' +
-        '<div class="idx">'+String(idx+1).padStart(2,"0")+'</div>' +
+      var sortable = state.prodSort==="custom";
+      var moveBtns = sortable
+        ? '<button class="btn sm ghost move-btn" data-move-up="'+p.id+'" title="上移一位">↑</button>'+
+          '<button class="btn sm ghost move-btn" data-move-down="'+p.id+'" title="下移一位">↓</button>'
+        : '';
+      return '<div class="prod'+(p.active===false?' off':'')+'"'+(sortable?' draggable="true" data-pid="'+p.id+'"':'')+'>' +
+        '<div class="idx">'+(sortable?'<span class="drag-grip" aria-hidden="true"></span>':'')+String(idx+1).padStart(2,"0")+'</div>' +
         (p.image?'<img class="prod-thumb" src="'+esc(p.image)+'" alt="">':'<div class="prod-thumb thumb-ic">'+ic(catIcon(p.big))+'</div>') +
         '<div class="prod-body">' +
         '<div class="prod-top"><span class="prod-name">'+esc(p.name)+(p.active===false?'<span class="prod-off">已停用</span>':"")+'<span class="prod-cat">'+esc(p.big)+(milkLabel?' · '+milkLabel:'')+(p.size?' · '+esc(p.size):"")+'</span></span></div>' +
         '<div class="prod-meta">'+allRecipeItems(p).length+' 项'+W().ing+(INDUSTRY!=="meal" && p.milkOptions.length?' · 牛奶候选 '+p.milkOptions.length+' 款':"")+'</div>' +
         '<div class="prod-meta" style="font-size:11px;letter-spacing:.02em">'+costHtml+'</div>' +
-        '<div class="ing-ops"><button class="btn sm ghost" data-edit-p="'+p.id+'">编辑</button>' +
+        '<div class="ing-ops">'+moveBtns+'<button class="btn sm ghost" data-edit-p="'+p.id+'">编辑</button>' +
         '<button class="btn sm ghost" data-copy-p="'+p.id+'">复制</button>' +
         '<button class="btn sm danger" data-del-p="'+p.id+'">删除</button></div>' +
         '</div>' +
@@ -5625,6 +5662,11 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         '<div class="toolbar">' +
           '<input type="search" id="prodSearch" class="search" placeholder="'+esc(W().search)+'" value="'+esc(state.prodQuery)+'">' +
           '<select id="prodIngFilter" class="search" style="max-width:180px"><option value="">按'+esc(W().ing)+'筛选…</option>'+ingFilterOpts+'</select>' +
+          '<select id="prodSort" class="search" style="max-width:170px">' +
+            '<option value="custom"'+(state.prodSort==="custom"?"selected":"")+'>自定义顺序</option>' +
+            '<option value="kcal-asc"'+(state.prodSort==="kcal-asc"?"selected":"")+'>热量从低到高</option>' +
+            '<option value="kcal-desc"'+(state.prodSort==="kcal-desc"?"selected":"")+'>热量从高到低</option>' +
+          '</select>' +
           '<button class="btn" id="addProdBtn">'+esc(W().add)+'</button>' +
         '</div>' +
         '<div id="prodFilterBar"></div>' +
@@ -5632,6 +5674,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         '<div class="prod-list" id="prodList"></div>';
       document.getElementById("prodSearch").addEventListener("input",function(e){ state.prodQuery=e.target.value; renderProducts(); });
       document.getElementById("prodIngFilter").addEventListener("change",function(e){ state.prodIngFilter=e.target.value; renderProducts(); });
+      document.getElementById("prodSort").addEventListener("change",function(e){ state.prodSort=e.target.value; renderProducts(); });
       document.getElementById("addProdBtn").addEventListener("click",function(){ openProductModal(null); });
     }
     var filterBar=document.getElementById("prodFilterBar");
@@ -5673,6 +5716,66 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       if(synced) toast("已删除「"+target.name+"」并同步云端");
       if(target.image) deleteProductImage(target.image);
     }); });
+
+    /* ---- 自定义排序：↑↓ 按钮 + 拖拽（仅自定义顺序模式） ---- */
+    function persistOrder(){
+      db.products.forEach(function(p,k){ p.sort=k; });
+      save();
+      syncRemote().then(function(){ renderProducts(); });
+    }
+    body.querySelectorAll("[data-move-up]").forEach(function(b){
+      b.addEventListener("click",function(){
+        var arr=db.products, i=arr.findIndex(function(x){return x.id===b.dataset.moveUp;});
+        if(i<=0) return;
+        var t=arr[i]; arr[i]=arr[i-1]; arr[i-1]=t; persistOrder();
+      });
+    });
+    body.querySelectorAll("[data-move-down]").forEach(function(b){
+      b.addEventListener("click",function(){
+        var arr=db.products, i=arr.findIndex(function(x){return x.id===b.dataset.moveDown;});
+        if(i<0||i>=arr.length-1) return;
+        var t=arr[i]; arr[i]=arr[i+1]; arr[i+1]=t; persistOrder();
+      });
+    });
+
+    var dragId=null;
+    if(listEl){
+      listEl.addEventListener("dragstart",function(e){
+        var card=e.target.closest(".prod");
+        if(!card||!card.dataset.pid){ e.preventDefault(); return; }
+        dragId=card.dataset.pid; card.classList.add("dragging");
+        e.dataTransfer.effectAllowed="move";
+        try{ e.dataTransfer.setData("text/plain",dragId); }catch(err){}
+      });
+      listEl.addEventListener("dragover",function(e){
+        e.preventDefault();
+        var card=e.target.closest(".prod");
+        if(card) card.classList.add("drop-target");
+      });
+      listEl.addEventListener("dragleave",function(e){
+        var card=e.target.closest(".prod");
+        if(card) card.classList.remove("drop-target");
+      });
+      listEl.addEventListener("drop",function(e){
+        e.preventDefault();
+        var card=e.target.closest(".prod");
+        if(!card||!card.dataset.pid||!dragId||dragId===card.dataset.pid) return;
+        var ids=Array.prototype.map.call(listEl.querySelectorAll(".prod"),function(c){return c.dataset.pid;});
+        var from=ids.indexOf(dragId), targetId=card.dataset.pid;
+        if(from<0) return;
+        ids.splice(from,1);
+        var insertAt=ids.indexOf(targetId);
+        if(insertAt<0) insertAt=ids.length;
+        ids.splice(insertAt,0,dragId);
+        var byIdMap={}; db.products.forEach(function(p){byIdMap[p.id]=p;});
+        db.products=ids.map(function(x){return byIdMap[x];}).filter(Boolean);
+        persistOrder();
+      });
+      listEl.addEventListener("dragend",function(){
+        dragId=null;
+        listEl.querySelectorAll(".prod").forEach(function(c){ c.classList.remove("dragging","drop-target"); });
+      });
+    }
   }
 
   function milkIngs(){ return db.ings.filter(function(i){return i.category==="牛奶" && i.active!==false;}); }
@@ -5899,7 +6002,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         active:document.getElementById("p_active").value==="1"
       };
       if(id){ Object.assign(byId(db.products,id),data); }
-      else{ data.id=prodId; db.products.push(data); }
+      else{ data.id=prodId; data.sort=db.products.length; db.products.push(data); }
       save(); syncRemote(); closeModal(); render();
     });
   }
