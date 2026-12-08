@@ -653,18 +653,17 @@
   /* ===== 弹层 ===== */
   .overlay{position:fixed;inset:0;background:rgba(20,20,16,.45);z-index:30;display:none;padding:18px;overflow-y:auto}
   .overlay.open{display:block}
-  .modal{background:var(--paper);border-radius:2px;max-width:560px;margin:24px auto;padding:26px 26px 0}
-  .modal h2{font-weight:500;color:var(--ink);margin-bottom:16px;padding-bottom:14px;font-size:15px;letter-spacing:.12em;border-bottom:1px solid var(--line)}
-  .modal .btn-row{position:sticky;bottom:0;background:var(--paper);padding:16px 0 18px;margin-top:22px;border-top:1px solid var(--line);z-index:2;box-shadow:0 -12px 16px -14px rgba(20,20,16,.28)}
+  .modal{background:var(--paper);border-radius:2px;max-width:560px;margin:24px auto;padding:26px 26px 0;max-height:calc(100vh - 36px);display:flex;flex-direction:column;overflow:hidden}
+  .modal h2{font-weight:500;color:var(--ink);margin-bottom:16px;padding-bottom:14px;font-size:15px;letter-spacing:.12em;border-bottom:1px solid var(--line);flex:none}
+  .modal-body{flex:1;min-height:0;overflow-y:auto}
+  .modal .btn-row{position:static;flex:none;background:var(--paper);padding:16px 0 18px;margin-top:0;border-top:1px solid var(--line);z-index:2;box-shadow:0 -12px 16px -14px rgba(20,20,16,.28)}
   .modal .ing-row-edit .field{margin-bottom:0}
   .ing-row-edit{border:1px solid var(--line);border-radius:2px;padding:14px;margin-bottom:10px;background:var(--card-2)}
   .ing-row-edit .row2{align-items:end}
 
   /* ===== 双栏录品弹窗：左信息 / 右配方 ===== */
-  .modal.wide{max-width:980px;max-height:calc(100vh - 36px);display:flex;flex-direction:column;overflow:hidden}
-  .modal.wide .modal-body{flex:1;min-height:0;overflow-y:auto}
+  .modal.wide{max-width:980px}
   .modal-body.two-col{display:grid;grid-template-columns:340px 1fr;gap:0}
-  .modal.wide .btn-row{position:static;flex:none;margin-top:0}
   .col-left{padding:22px 24px 26px;border-right:1px solid var(--line);background:var(--card-2)}
   .col-right{padding:22px 28px 26px;min-width:0}
   .rec-sec{border:1px solid var(--line);border-radius:var(--radius-sm);padding:16px;margin-bottom:16px;background:var(--card)}
@@ -3703,6 +3702,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
     document.getElementById("modal").innerHTML =
       '<h2>' + (lid ? '编辑加料' : '新增加料') + '</h2>' +
+      '<div class="modal-body">' +
       '<div class="field"><label>加料名称（顾客看到的就是这行字）</label>' +
         '<input id="a_name" value="' + esc(a.name) + '" placeholder="例：加一份浓缩 / 卤蛋 / 加牛肉"></div>' +
       '<div class="row2">' +
@@ -3729,6 +3729,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         '<div class="field"><label>排序（越小越靠前）</label><input type="number" id="a_sort" step="1" value="' + esc(a.sort || 0) + '"></div>' +
         '<div class="field"><label>对顾客显示</label>' +
           '<label class="spec-sw" style="margin-top:9px"><input type="checkbox" id="a_active"' + (a.active === false ? '' : ' checked') + '><span>显示</span></label></div>' +
+      '</div>' +
       '</div>' +
       '<div class="btn-row">' +
         '<button class="btn" id="a_save">保存</button>' +
@@ -4274,6 +4275,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     state.modal={type:"ing",id:id};
     document.getElementById("modal").innerHTML =
       '<h2>'+(id?"编辑配料":"新增配料")+'</h2>' +
+      '<div class="modal-body">' +
       '<div class="field"><label>配料名称（对外通用名）</label><input id="f_name" value="'+esc(i.name)+'" placeholder="例：牛奶 / 焦糖糖浆"></div>' +
       '<div class="row2">' +
         '<div class="field"><label>品牌 / 厂商</label><input id="f_brand" value="'+esc(i.brand||"")+'" placeholder="例：威士特 / 莫林"></div>' +
@@ -4308,6 +4310,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         '<div class="field"><label>状态</label><select id="f_active"><option value="1"'+(i.active!==false?"selected":"")+'>启用</option><option value="0"'+(i.active===false?"selected":"")+'>停用（不出现在选料里）</option></select></div>' +
       '</div>' +
       '<div class="field"><label>备注</label><input id="f_note" value="'+esc(i.note||"")+'"></div>' +
+      '</div>' +
       '<div class="btn-row"><button class="btn" id="saveIng">保存</button><button class="btn ghost" id="closeModal">取消</button></div>';
     document.getElementById("overlay").classList.add("open");
 
@@ -4427,10 +4430,12 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     state.modal={type:"replace",id:fromId};
     document.getElementById("modal").innerHTML =
       '<h2>批量替换配料</h2>' +
+      '<div class="modal-body">' +
       '<div class="field"><label>原配料</label><div class="rp-static">'+esc(from.name)+(from.brand?'（'+esc(from.brand)+'）':'')+'</div></div>' +
       '<div class="field"><label>替换为</label><select id="rp_to">'+opts+'</select></div>' +
       '<div class="field"><label>影响范围</label><div class="rp-static">以下 '+refs.length+' 款饮品会改用新配料，<b>用量不变</b>、热量按新配料重算：</div><ul class="rp-list">'+refsHtml+'</ul></div>' +
       '<label class="chk-line"><input type="checkbox" id="rp_off">替换后把「'+esc(from.name)+'」停用（保留在库里，不再出现在选料中）</label>' +
+      '</div>' +
       '<div class="btn-row"><button class="btn" id="rpGo">确认替换</button><button class="btn ghost" id="closeModal">取消</button></div>';
     document.getElementById("overlay").classList.add("open");
     document.getElementById("closeModal").addEventListener("click",closeModal);
