@@ -1522,6 +1522,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
                     loginMode:(lm && /^(off|lazy|strict)$/.test(lm)) ? lm : "lazy",
                     heroProduct:(typeof val.heroProduct==="string" ? val.heroProduct : ""),
                     pickProducts:Array.isArray(val.pickProducts) ? val.pickProducts.filter(function(x){return typeof x==="string";}).slice(0,3) : [],
+                    storeDesc:(typeof val.storeDesc==="string" ? val.storeDesc : ""),
+                    storeLat:(val.storeLat==null?"":String(val.storeLat)),
+                    storeLng:(val.storeLng==null?"":String(val.storeLng)),
                     updated:row.updated_at, source:"table"};
           try{ localStorage.setItem(SITE_KEY, JSON.stringify(jt)); }catch(e){}
           return jt;
@@ -1593,7 +1596,12 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   async function publishSitePatch(patch){
     var snap=siteSnapshot();
     var val={heroStyle:snap.heroStyle||state.heroStyle||"A",
-             loginMode:snap.loginMode||state.loginMode||"lazy"};
+             loginMode:snap.loginMode||state.loginMode||"lazy",
+             heroProduct:typeof snap.heroProduct==="string"?snap.heroProduct:(state.homeHero||""),
+             pickProducts:Array.isArray(snap.pickProducts)?snap.pickProducts.slice(0,3):state.homePicks.slice(0,3),
+             storeDesc:typeof snap.storeDesc==="string"?snap.storeDesc:(state.storeDesc||""),
+             storeLat:snap.storeLat!=null?String(snap.storeLat):(state.storeLat||""),
+             storeLng:snap.storeLng!=null?String(snap.storeLng):(state.storeLng||"")};
     Object.keys(patch||{}).forEach(function(k){ val[k]=patch[k]; });
     var body = JSON.stringify(Object.assign({},val,{updated:new Date().toISOString()}));
     try{ localStorage.setItem(SITE_KEY, body); }catch(e){}
@@ -1661,6 +1669,24 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     toast("正在同步到线上…");
     var res=await publishSitePatch(patch);
     if(res.ok){ render(); toast("已上线：首页推荐已更新，顾客刷新即生效"); }
+    else if(res.reason==="pass"){ toast("口令不对，线上没改"); }
+    else if(!adminPass()){ toast("会话里没有口令，请重新登录后再改"); }
+    else { toast("同步失败：只在本机生效"); }
+  }
+  async function saveStoreInfo(){
+    var dEl=document.getElementById("storeDesc");
+    var la=document.getElementById("storeLat"), lo=document.getElementById("storeLng");
+    var desc=(dEl&&dEl.value||"").trim();
+    var lat=(la&&la.value||"").trim(), lng=(lo&&lo.value||"").trim();
+    var nla=lat===""?null:Number(lat), nlo=lng===""?null:Number(lng);
+    if(lat!=="" && !(isFinite(nla) && nla>=-90 && nla<=90)){ toast("纬度需为 -90 ~ 90 的数字"); return; }
+    if(lng!=="" && !(isFinite(nlo) && nlo>=-180 && nlo<=180)){ toast("经度需为 -180 ~ 180 的数字"); return; }
+    state.storeDesc=desc; state.storeLat=lat; state.storeLng=lng;
+    var patch={storeDesc:desc, storeLat:lat, storeLng:lng};
+    if(isLocalEnv()){ toast("本机预览，未写线上"); render(); return; }
+    toast("正在同步到线上…");
+    var res=await publishSitePatch(patch);
+    if(res.ok){ render(); toast("已上线：门店信息已更新，顾客刷新即生效"); }
     else if(res.reason==="pass"){ toast("口令不对，线上没改"); }
     else if(!adminPass()){ toast("会话里没有口令，请重新登录后再改"); }
     else { toast("同步失败：只在本机生效"); }
@@ -2004,6 +2030,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     if(siteSet){
       if(typeof siteSet.heroProduct==="string") state.homeHero=siteSet.heroProduct;
       if(Array.isArray(siteSet.pickProducts)) state.homePicks=siteSet.pickProducts.slice(0,3);
+      if(typeof siteSet.storeDesc==="string") state.storeDesc=siteSet.storeDesc;
+      if(siteSet.storeLat!=null) state.storeLat=String(siteSet.storeLat);
+      if(siteSet.storeLng!=null) state.storeLng=String(siteSet.storeLng);
     }
     if(!supaReady()){ db = load(); return; }
     try{
@@ -2151,7 +2180,10 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     pfTagEditId:null, pfTagName:"", pfTagColor:"gold",
     heroStyle:(function(){ try{ return localStorage.getItem("heat_hero_style")||"A"; }catch(e){ return "A"; } })(),
     homeHero:"",            /* 后台指定的首页 hero 产品 id；""=未配置，走自动 */
-    homePicks:[]            /* 后台指定的推荐产品 id 数组（最多3）；空=自动 */
+    homePicks:[],           /* 后台指定的推荐产品 id 数组（最多3）；空=自动 */
+    storeDesc:"",           /* 门店简介/公告，顾客端菜单顶部展示 */
+    storeLat:"",            /* 门店纬度（十进制度，用于定位距离） */
+    storeLng:""             /* 门店经度 */
   };
   state.beans = beanRows();
   state.quotes = quoteRows();
@@ -3605,6 +3637,14 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         '</div>'+
         '<div class="home-actions"><button class="btn" id="saveHomePicks">保存首页推荐</button><span class="hint">保存后顾客刷新即生效；上了 hero 的款不会重复出现在推荐里。</span></div>'+
       '</div>'+
+      '<div class="set-home">'+
+        '<div class="sl-h">门店信息（顾客端点单页顶部展示）</div>'+
+        '<div class="sl-d">店名取自商户档案；这里补一句门店简介/公告，并填门店经纬度用于按定位估算直线距离。经纬度留空则不展示距离。</div>'+
+        '<div class="home-row"><label>门店简介</label><input id="storeDesc" maxlength="40" placeholder="如：环保主义，到店自带杯每杯减5元" value="'+esc(state.storeDesc)+'"></div>'+
+        '<div class="home-row"><label>纬度</label><input id="storeLat" inputmode="decimal" placeholder="如 32.0603" value="'+esc(state.storeLat)+'"></div>'+
+        '<div class="home-row"><label>经度</label><input id="storeLng" inputmode="decimal" placeholder="如 118.7969" value="'+esc(state.storeLng)+'"></div>'+
+        '<div class="home-actions"><button class="btn" id="saveStoreInfo">保存门店信息</button><span class="hint">保存后顾客刷新即生效；距离为直线估算，仅供参考。</span></div>'+
+      '</div>'+
       '<div class="set-actions">'+
         '<button class="btn ghost" id="previewLanding">预览首页</button>'+
         '<button class="btn ghost" id="previewLogin">预览登录页</button>'+
@@ -3647,6 +3687,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     });
     var saveHome=document.getElementById("saveHomePicks");
     if(saveHome) saveHome.addEventListener("click", saveHomePicks);
+    var saveStore=document.getElementById("saveStoreInfo");
+    if(saveStore) saveStore.addEventListener("click", saveStoreInfo);
   }
 
   /* ----- 规格模板兜底（内置默认）-----

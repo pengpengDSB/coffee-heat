@@ -119,15 +119,23 @@
   .searchline input::placeholder{color:var(--gray-2);letter-spacing:.12em;font-size:11px}
 
   /* ---------- 点单：左分类栏 + 右产品流 ---------- */
-  .menu-layout{display:flex;align-items:stretch;min-height:64vh}
+  .menu-page{display:flex;flex-direction:column;height:calc(100vh - 64px);height:calc(100dvh - 64px);min-height:0}
+  .store-card{flex:none;padding:16px 18px 12px;border-bottom:1px solid var(--line-2);background:var(--paper)}
+  .store-row{display:flex;align-items:center;gap:6px}
+  .store-name{font-size:15px;font-weight:600;letter-spacing:.02em;color:var(--ink)}
+  .store-arrow{color:var(--gray-2);font-size:14px}
+  .store-dist{font-size:11px;color:var(--gray);margin-top:5px;letter-spacing:.03em}
+  .store-desc{font-size:11px;color:var(--gray-2);margin-top:4px;letter-spacing:.02em}
+  .menu-layout{flex:1;min-height:0;display:flex;align-items:stretch}
   .sidecat{flex:none;width:84px;background:#F4F2EC;border-right:1px solid var(--line-2);
-    padding:14px 0;overflow-y:auto;-webkit-overflow-scrolling:touch}
-  .sidecat button{display:block;width:100%;border:none;background:none;font:inherit;font-size:11.5px;
-    color:var(--gray);text-align:center;letter-spacing:.05em;padding:14px 6px;cursor:pointer;line-height:1.4;position:relative}
+    overflow-y:auto;min-height:0;-webkit-overflow-scrolling:touch;padding:8px 0}
+  .sidecat button{display:flex;flex-direction:column;align-items:center;gap:5px;width:100%;border:none;background:none;
+    font:inherit;font-size:10.5px;color:var(--gray);letter-spacing:.03em;padding:13px 4px;cursor:pointer;line-height:1.2;position:relative}
+  .sidecat button svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
   .sidecat button.on{color:var(--brown);font-weight:500}
-  .sidecat button.on::before{content:"";position:absolute;left:0;top:50%;transform:translateY(-50%);width:3px;height:16px;background:var(--brown)}
-  .menu-main{flex:1;min-width:0;padding:0 18px 24px}
-  .mhead{display:flex;justify-content:space-between;align-items:baseline;padding-top:18px}
+  .sidecat button.on::before{content:"";position:absolute;left:0;top:50%;transform:translateY(-50%);width:3px;height:18px;background:var(--brown)}
+  .menu-main{flex:1;min-width:0;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 18px 24px}
+  .mhead{display:flex;justify-content:space-between;align-items:baseline;padding-top:16px}
   .mhead h1{font-size:13px;font-weight:500;letter-spacing:.2em}
   .mhead span{font-size:9.5px;color:var(--gray-2);letter-spacing:.1em}
   .tagrow.light{margin-top:12px;flex-wrap:wrap;gap:8px}
@@ -599,6 +607,17 @@
   var IND_TIER  = { drink:{low:100,mid:250}, meal:{low:400,mid:700} };
   var BIG_CATS = IND_CATS.drink.slice();
   var NO_MILK_CATS = IND_NOMLK.drink.slice();
+  var CAT_ICONS = {
+    "全部": '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+    "风味拿铁": '<path d="M5 8h11v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4V8z"/><path d="M16 9h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M9 11c1 1 2 1 3 0"/>',
+    "美式家族": '<path d="M7 4h10l-1.5 16a1.5 1.5 0 0 1-1.5 1.3h-4A1.5 1.5 0 0 1 8.5 20L7 4z"/><path d="M7.5 9h9"/><path d="M10 6.5c1 1 2 1 3 0"/>',
+    "气泡特调": '<path d="M6 5h12l-1.8 15.2A1.5 1.5 0 0 1 14.7 21H9.3a1.5 1.5 0 0 1-1.5-1.3L6 5z"/><circle cx="10" cy="12" r="1"/><circle cx="13.5" cy="15" r="1.2"/><circle cx="11.5" cy="16.5" r=".8"/>',
+    "轻因拿铁": '<path d="M5 19c0-6 4-12 14-14-1 10-7 14-14 14z"/><path d="M5 19c3-3 6-6 9-9"/>'
+  };
+  function catIcon(cat){
+    var inner=CAT_ICONS[cat]||CAT_ICONS["全部"];
+    return '<svg viewBox="0 0 24 24" aria-hidden="true">'+inner+'</svg>';
+  }
   function isMeal(){ return INDUSTRY === "meal"; }
   /* 一套词管住全站称谓：饮品店面说「杯」，餐食店面说「碗」 */
   function W(){
@@ -707,6 +726,7 @@
   })();
   var loginMode="lazy";   /* off=完全不问 / lazy=只在查订单时问 / strict=下单前必须填 */
   var homeHero="", homePicks=[];  /* 后台指定的首页上榜产品；空数组/空串=走自动规则 */
+  var storeDesc="", storeLat="", storeLng="";  /* 门店简介与经纬度（后台配置） */
   function readLS(k,d){ try{ var r=JSON.parse(localStorage.getItem(k)); return r==null?d:r; }catch(e){ return d; } }
   function writeLS(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
   function visitorId(){ var v=readLS(VIS_KEY,null); if(!v){ v="v"+Math.random().toString(36).slice(2,10); writeLS(VIS_KEY,v); } return v; }
@@ -758,6 +778,9 @@
       if(site && site.hours) setSiteHours(site.hours);  /* 营业时间同源 */
       homeHero=(site && typeof site.heroProduct==="string")?site.heroProduct:"";
       homePicks=(site && Array.isArray(site.pickProducts))?site.pickProducts.filter(function(x){return typeof x==="string";}).slice(0,3):[];
+      storeDesc=(site && typeof site.storeDesc==="string")?site.storeDesc:"";
+      storeLat=(site && site.storeLat!=null)?String(site.storeLat):"";
+      storeLng=(site && site.storeLng!=null)?String(site.storeLng):"";
       var lm=site && site.loginMode;
       if(lm==="off"||lm==="lazy"||lm==="strict"){ loginMode=lm; }
       else { var cache=readLS("cafe_login_mode_v1",null); if(cache) loginMode=cache; }
@@ -1283,6 +1306,27 @@
     ruler.addEventListener("pointercancel",function(){ drag=false; });
   }
 
+  function haversine(lat1,lng1,lat2,lng2){
+    var R=6371000, dLat=(lat2-lat1)*Math.PI/180, dLng=(lng2-lng1)*Math.PI/180;
+    var a=Math.sin(dLat/2)*Math.sin(dLat/2)+Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLng/2)*Math.sin(dLng/2);
+    return 2*R*Math.asin(Math.sqrt(a));
+  }
+  function formatDist(m){
+    if(m<1000) return "约 "+Math.round(m)+" m";
+    return "约 "+(m/1000).toFixed(1)+" km";
+  }
+  function setupStoreDist(){
+    var el=document.getElementById("storeDist");
+    if(!el) return;
+    var la=parseFloat(storeLat), lo=parseFloat(storeLng);
+    if(!isFinite(la)||!isFinite(lo)||!navigator.geolocation){ el.style.display="none"; return; }
+    el.textContent="定位中…";
+    navigator.geolocation.getCurrentPosition(function(pos){
+      var d=haversine(pos.coords.latitude,pos.coords.longitude,la,lo);
+      el.textContent="门店距您"+formatDist(d);
+    },function(){ el.style.display="none"; },{timeout:6000, maximumAge:60000});
+  }
+
   function renderMenu(){
     function kcalOf(p){ return productKcal(p,defaultMilk(p)).total; }
     var list=db.products.filter(function(p){
@@ -1302,20 +1346,27 @@
     var first = !document.getElementById("q");
     if(first){
       app.innerHTML =
-        '<div class="menu-layout">' +
-          '<aside class="sidecat">' +
-            '<button data-cat="全部" class="'+(state.cat==="全部"?"on":"")+'">全部</button>' +
-            BIG_CATS.map(function(c){
-              return '<button data-cat="'+c+'" class="'+(state.cat===c?"on":"")+'">'+c+'</button>';
-            }).join("") +
-          '</aside>' +
-          '<div class="menu-main">' +
-            '<div class="mhead"><h1>点单</h1><span id="menuCount"></span></div>' +
-            '<div class="searchline">'+IC.search+'<input id="q" type="text" placeholder="'+W().search+'" value="'+esc(state.q)+'"></div>' +
-            (tagDict.length?'<div class="tagrow light"><button data-tag="全部" class="'+(state.tag==="全部"?"on":"")+'">全部</button>'+
-              tagDict.map(function(t){return '<button data-tag="'+t.id+'" class="'+(state.tag===t.id?"on":"")+'">'+esc(t.label)+'</button>';}).join("")+'</div>':"") +
-            '<div class="mrows" id="menuRows"></div>' +
-            '<div class="foot" id="menuFoot"></div>' +
+        '<div class="menu-page">' +
+          '<div class="store-card">' +
+            '<div class="store-row"><span class="store-name">'+esc(siteName())+'</span><span class="store-arrow">›</span></div>' +
+            ((storeLat && storeLng)?'<div class="store-dist" id="storeDist"></div>' : '') +
+            (storeDesc?'<div class="store-desc">'+esc(storeDesc)+'</div>' : '') +
+          '</div>' +
+          '<div class="menu-layout">' +
+            '<aside class="sidecat">' +
+              '<button data-cat="全部" class="'+(state.cat==="全部"?"on":"")+'">'+catIcon("全部")+'<span>全部</span></button>' +
+              BIG_CATS.map(function(c){
+                return '<button data-cat="'+c+'" class="'+(state.cat===c?"on":"")+'">'+catIcon(c)+'<span>'+c+'</span></button>';
+              }).join("") +
+            '</aside>' +
+            '<div class="menu-main">' +
+              '<div class="mhead"><h1>点单</h1><span id="menuCount"></span></div>' +
+              '<div class="searchline">'+IC.search+'<input id="q" type="text" placeholder="'+W().search+'" value="'+esc(state.q)+'"></div>' +
+              (tagDict.length?'<div class="tagrow light"><button data-tag="全部" class="'+(state.tag==="全部"?"on":"")+'">全部</button>'+
+                tagDict.map(function(t){return '<button data-tag="'+t.id+'" class="'+(state.tag===t.id?"on":"")+'">'+esc(t.label)+'</button>';}).join("")+'</div>':"") +
+              '<div class="mrows" id="menuRows"></div>' +
+              '<div class="foot" id="menuFoot"></div>' +
+            '</div>' +
           '</div>' +
         '</div>';
       Array.prototype.forEach.call(app.querySelectorAll(".sidecat button"),function(b){
@@ -1325,6 +1376,7 @@
         b.addEventListener("click",function(){ state.tag=b.dataset.tag; renderMenu(); });
       });
       document.getElementById("q").addEventListener("input",function(e){ state.q=e.target.value; renderMenu(); });
+      setupStoreDist();
     }
 
     var count=document.getElementById("menuCount");
