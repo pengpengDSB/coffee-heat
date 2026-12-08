@@ -3172,7 +3172,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       {order_no:pre+"013", status:"待制作", created_at:t(3), total:30, total_kcal:240.7,
        note:"少冰，谢谢", items:[{name:"黄油太妃曲奇拿铁",qty:1,milk:"m1",sugar:"少糖",ice:"正常冰"}]},
       {order_no:pre+"012", status:"制作中", created_at:t(9), total:58, total_kcal:175.6,
-       items:[{name:"澳白",qty:1,milk:"m1",sugar:"无糖",ice:"热"},{name:"桂花气泡特调",qty:1,sugar:"标准糖",ice:"少冰"}]},
+       items:[{name:"澳白",qty:1,milk:"m1",sugar:"不另外加糖",ice:"热"},{name:"桂花气泡特调",qty:1,sugar:"标准糖",ice:"少冰"}]},
       {order_no:pre+"011", status:"已取餐", created_at:t(24), total:30, total_kcal:243.4,
        items:[{name:"桂花拿铁",qty:1,milk:"m3",sugar:"标准糖",ice:"去冰"}]}
     ];
@@ -5647,6 +5647,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     var iceState = { "正常冰": ((rp.cold&&rp.cold.ice&&rp.cold.ice["正常冰"])||{ingId:"",qty:0}),
                      "少冰": ((rp.cold&&rp.cold.ice&&rp.cold.ice["少冰"])||{ingId:"",qty:0}) };
     var optsState = (Array.isArray(rp.opts)&&rp.opts.length) ? rp.opts.slice() : ["热","正常冰","少冰"];
+    var sugarOptsState = (Array.isArray(rp.sugarOpts)&&rp.sugarOpts.length) ? rp.sugarOpts.slice() : ["标准糖","少糖","不另外加糖"];
     var ICE = db.ings.filter(function(i){return i.name==="冰块";})[0] || null;
     if(ICE){ if(!iceState["正常冰"].ingId) iceState["正常冰"].ingId=ICE.id; if(!iceState["少冰"].ingId) iceState["少冰"].ingId=ICE.id; }
 
@@ -5673,6 +5674,10 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     var optChips = ["热","正常冰","少冰"].map(function(v){
       var on = optsState.indexOf(v)>=0;
       return '<label class="check-row"><input type="checkbox" data-opt="'+v+'"'+(on?" checked":"")+'><span>'+v+'</span></label>';
+    }).join("");
+    var sugarChips = ["标准糖","少糖","不另外加糖"].map(function(v){
+      var on = sugarOptsState.indexOf(v)>=0;
+      return '<label class="check-row"><input type="checkbox" data-sugar-opt="'+v+'"'+(on?" checked":"")+'><span>'+v+'</span></label>';
     }).join("");
 
     document.getElementById("modal").innerHTML =
@@ -5703,7 +5708,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
           '</div>' +
         '</div></div>' +
       (INDUSTRY==="meal" ? "" :
-        '<div class="field"><label>支持冰量档位（顾客端只显示勾选的）</label><div class="chk-line">'+optChips+'</div></div>') +
+        '<div class="field"><label>支持冰量档位（顾客端只显示勾选的）</label><div class="chk-line">'+optChips+'</div></div>' +
+        '<div class="field"><label>支持甜度档位（顾客端只显示勾选的）</label><div class="chk-line">'+sugarChips+'</div></div>') +
       (INDUSTRY==="meal" ?
         '<div class="field"><label>配方'+W().ing+'</label><div id="hotRows">'+listHtml("h",hotState)+'</div>' +
           '<button class="btn sm ghost" id="addHot" style="margin-top:6px">＋ 添加'+W().ing+'</button></div>'
@@ -5755,6 +5761,13 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         else { optsState=optsState.filter(function(x){return x!==v;}); }
       });
     });
+    Array.prototype.forEach.call(document.querySelectorAll("#modal [data-sugar-opt]"), function(el){
+      el.addEventListener("change", function(){
+        var v=el.dataset.sugarOpt;
+        if(el.checked){ if(sugarOptsState.indexOf(v)<0) sugarOptsState.push(v); }
+        else { sugarOptsState=sugarOptsState.filter(function(x){return x!==v;}); }
+      });
+    });
 
     /* 饮品图片状态：current=原有图，blob/dataUrl=本次新选，removed=已移除 */
     var imgState = { current:p.image||"", blob:null, dataUrl:"", removed:false };
@@ -5801,7 +5814,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
             "少冰": {ingId:iceIngId, qty: iceLEl?(parseFloat(iceLEl.value)||0):0}
           }
         },
-        opts: optsState.length ? optsState : ["热","正常冰","少冰"]
+        opts: optsState.length ? optsState : ["热","正常冰","少冰"],
+        sugarOpts: sugarOptsState.length ? sugarOptsState : ["标准糖","少糖","不另外加糖"]
       };
       var priceVal=document.getElementById("p_price").value.trim();
       var prodId = id || ("p"+Date.now());

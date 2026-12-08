@@ -1,7 +1,7 @@
 /**
  * SpecCore — 规格维度配置核心
  * ---------------------------------------------------------------
- * 解决一件事：把「糖度 = 标准糖/少糖/无糖、冰量 = 热/正常冰/少冰/去冰」
+ * 解决一件事：把「糖度 = 标准糖/少糖/不另外加糖、冰量 = 热/正常冰/少冰」
  * 这种写死在两个页面各一遍的常量，收成一份可配置的模板。
  *
  * 为什么不塞进 bom-core.js：计算核心只管「物料 × 用量 → 热量」，
@@ -38,7 +38,7 @@
       name: '饮品',
       dims: [
         { key: 'sugar', label: '糖度', note: '只记录做法，不改已标热量',
-          options: ['标准糖', '少糖', '无糖'], def: '标准糖', enabled: true },
+          options: ['标准糖', '少糖', '不另外加糖'], def: '标准糖', enabled: true },
         { key: 'ice', label: '冰量', note: '热走热配方；冰走冰配方 + 冰块',
           options: ['热', '正常冰', '少冰'], def: '正常冰', enabled: true }
       ]
@@ -235,6 +235,32 @@
     return opts[0];
   }
 
+  /* 产品级甜度档位：存 items.sugarOpts，没配就退回模板 sugar 维度的全部选项。
+     与冰量档位（items.opts）同构，只是字段名不同，避免混淆。 */
+  function sugarOptionsOf(t, p){
+    var dims = active(t).dims, dim = null, i;
+    for (i = 0; i < dims.length; i++){ if (dims[i].key === 'sugar'){ dim = dims[i]; break; } }
+    var all = dim ? dim.options.slice() : [];
+    var r = recipeOf(p);
+    if (Array.isArray(r.sugarOpts) && r.sugarOpts.length){
+      var kept = [];
+      r.sugarOpts.forEach(function (o){ if (all.indexOf(o) >= 0 && kept.indexOf(o) < 0) kept.push(o); });
+      return kept.length ? kept : all;
+    }
+    return all;
+  }
+  function defaultSugar(t, p, specs){
+    var opts = sugarOptionsOf(t, p);
+    if (!opts.length) return '';
+    var v = specs && specs.sugar;
+    if (v && opts.indexOf(v) >= 0) return v;
+    var dims = active(t).dims, i;
+    for (i = 0; i < dims.length; i++){
+      if (dims[i].key === 'sugar' && opts.indexOf(dims[i].def) >= 0) return dims[i].def;
+    }
+    return opts[0];
+  }
+
   function warnings() { return WARN.slice(); }
   function clearWarnings() { WARN.length = 0; }
 
@@ -252,6 +278,8 @@
     recipeItems: recipeItems,
     iceOptionsOf: iceOptionsOf,
     defaultIce: defaultIce,
+    sugarOptionsOf: sugarOptionsOf,
+    defaultSugar: defaultSugar,
     warnings: warnings,
     clearWarnings: clearWarnings
   };

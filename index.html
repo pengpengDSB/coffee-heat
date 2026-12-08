@@ -890,6 +890,7 @@
   function recipeItemsOf(p, ice){ return (typeof SpecCore!=="undefined") ? SpecCore.recipeItems(p, ice) : (Array.isArray(p.items)?p.items:[]).slice(); }
   function defaultIceFor(p){ return (typeof SpecCore!=="undefined") ? SpecCore.defaultIce(specTpl(), p, specOf(p)) : "热"; }
   function iceOptsOf(p){ return (typeof SpecCore!=="undefined") ? SpecCore.iceOptionsOf(specTpl(), p) : ["热","正常冰","少冰"]; }
+  function sugarOptsOf(p){ return (typeof SpecCore!=="undefined") ? SpecCore.sugarOptionsOf(specTpl(), p) : ["标准糖","少糖","不另外加糖"]; }
   function legacyProductKcal(p, milkId, ice){
     if(ice==null) ice = defaultIceFor(p);
     var items = recipeItemsOf(p, ice);
@@ -1396,7 +1397,7 @@
   /* ===== 规格配置接入（SpecCore）=====
      糖度/冰量原来是两处各写一遍的数组，现在统一从模板读。
      模板优先云端（t_spec_template），读不到就用内置饮品模板；
-     规格只记录做法、不参与热量，所以核心没加载上时不渲染选项，
+     糖度只记录做法、不参与热量，冰量会切换热/冰配方。核心没加载上时不渲染选项，
      但下单照常 —— 不会算出错的数，只是少了个可选项。 */
   var SPEC_TPL = null;
   function specTpl(){
@@ -1434,6 +1435,10 @@
         var opts = iceOptsOf(p);
         if(opts.length) options = options.filter(function(o){ return opts.indexOf(o)>=0; });
       }
+      if(d.key==="sugar" && p){
+        var sopts = sugarOptsOf(p);
+        if(sopts.length) options = options.filter(function(o){ return sopts.indexOf(o)>=0; });
+      }
       return '<div class="specrow"><div class="sl"><b>'+esc(d.label)+'</b>'+
         (note?'<span>'+esc(note)+'</span>':"")+'</div><div class="specopts">'+
         options.map(function(v){
@@ -1459,6 +1464,10 @@
     var opts = iceOptsOf(p);
     if(opts.length && opts.indexOf(specs.ice)<0){
       specs = Object.assign({}, specs, {ice: defaultIceFor(p)});
+    }
+    var sopts = sugarOptsOf(p);
+    if(sopts.length && sopts.indexOf(specs.sugar)<0){
+      specs = Object.assign({}, specs, {sugar: (typeof SpecCore!=="undefined") ? SpecCore.defaultSugar(specTpl(), p, specs) : sopts[0]});
     }
     return {
       milkId: defaultMilk(p),
