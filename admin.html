@@ -1194,6 +1194,9 @@
   .pf .pfDue.warn{color:#b24a3f}
   .pf .pfDue.warn small{color:#c4726a}
   .pf .pfOps{display:flex;gap:6px;justify-content:flex-end}
+  .pf .pfSwatches{display:flex;gap:10px;align-items:center;padding:9px 0}
+  .pf .pfSwatches .sw{width:24px;height:24px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line);cursor:pointer}
+  .pf .pfSwatches .sw.on{box-shadow:0 0 0 2px var(--ink)}
   .pf .tiny{border:1px solid var(--line);background:#fff;border-radius:6px;padding:6px 11px;font-size:11.5px;cursor:pointer;color:var(--ink-soft);font-family:inherit;white-space:nowrap;transition:color .15s,border-color .15s}
   .pf .tiny:hover{color:var(--ink);border-color:#cfc4b2}
   .pf .tiny.danger:hover{color:#b24a3f;border-color:#dfb9b3}
@@ -2092,6 +2095,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     beans:[],
     loginMode:"lazy",
     suspended:false, pfLoaded:false, pfErr:"",
+    pfTagEditId:null, pfTagName:"", pfTagColor:"gold",
     heroStyle:(function(){ try{ return localStorage.getItem("heat_hero_style")||"A"; }catch(e){ return "A"; } })()
   };
   state.beans = beanRows();
@@ -2604,6 +2608,15 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   /* ================= 平台运营（跨店层）================= */
   /* 入口对所有已登录商户可见，真正的门禁是超管口令本身：不认商户口令，只认 platform_auth 那一条 */
   var pfTenants = [];
+  var pfTags = [];
+  var PF_TAG_COLORS = [
+    {k:"gold",  label:"主推金",   bg:"#EFE7DE", fg:"#7A4E33"},
+    {k:"high",  label:"爆款红",   bg:"#F7E9E5", fg:"#9C4A38"},
+    {k:"mid",   label:"当季琥珀", bg:"#F5EFE3", fg:"#8A6A2F"},
+    {k:"low",   label:"新品绿",   bg:"#EDF2EE", fg:"#3F6B52"},
+    {k:"clay",  label:"复购陶土", bg:"#F3E7E0", fg:"#A86350"}
+  ];
+  function pfTagColorOf(k){ return PF_TAG_COLORS.filter(function(c){return c.k===k;})[0] || PF_TAG_COLORS[0]; }
   var MP_KEY = "cafe_master_v1";
   function pfPass(){ try{ return sessionStorage.getItem(MP_KEY)||""; }catch(e){ return ""; } }
   function setPfPass(v){ try{ if(v) sessionStorage.setItem(MP_KEY,v); else sessionStorage.removeItem(MP_KEY); }catch(e){} }
@@ -2697,6 +2710,71 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       return html;
     }).join("");
     return '<table><thead><tr><th>编码</th><th>店名</th><th>状态</th><th>规模</th><th>到期</th><th style="text-align:right">操作</th></tr></thead><tbody>'+rows+'</tbody></table>';
+  }
+  function pfTagListHtml(){
+    if(!pfTags.length) return '<div class="empty">'+(state.pfLoaded?'还没有标签，上面新增；系统已预置主推 / 爆款 / 当季热销 / 新品 / 超强复购。':'正在读取…')+'</div>';
+    var rows = pfTags.map(function(t){
+      var c = pfTagColorOf(t.color);
+      var pill = t.active ? '<span class="pill active">启用</span>' : '<span class="pill suspended">停用</span>';
+      var editing = state.pfTagEditId === t.id;
+      return '<tr data-id="'+esc(t.id)+'">'+
+        '<td><span style="display:inline-block;font-size:11px;padding:2px 10px;border-radius:999px;background:'+c.bg+';color:'+c.fg+'">'+esc(t.label)+'</span></td>'+
+        '<td class="pfcode">'+esc(t.id)+'</td>'+
+        '<td>'+pill+'</td>'+
+        '<td><div class="pfOps">'+
+          '<button class="tiny'+(editing?' on':'')+'" data-pf="tagEdit" data-id="'+esc(t.id)+'">'+(editing?'收起':'编辑')+'</button>'+
+          '<button class="tiny danger" data-pf="tagToggle" data-id="'+esc(t.id)+'">'+(t.active?'停用':'启用')+'</button>'+
+        '</div></td></tr>';
+    }).join("");
+    return '<table><thead><tr><th>标签</th><th>编号</th><th>状态</th><th style="text-align:right">操作</th></tr></thead><tbody>'+rows+'</tbody></table>';
+  }
+  function renderPfTagSwatches(){
+    var box=document.getElementById("pfTagColor"); if(!box) return;
+    box.innerHTML=PF_TAG_COLORS.map(function(c){
+      return '<div class="sw'+(state.pfTagColor===c.k?" on":"")+'" data-color="'+c.k+'" title="'+c.label+'" style="background:'+c.bg+';color:'+c.fg+'"></div>';
+    }).join("");
+    Array.prototype.forEach.call(box.querySelectorAll(".sw"), function(s){
+      s.addEventListener("click", function(){ state.pfTagColor=s.getAttribute("data-color"); renderPfTagSwatches(); });
+    });
+  }
+  function pfTagReset(){
+    state.pfTagEditId=null; state.pfTagName=""; state.pfTagColor="gold";
+    renderPlatform();
+  }
+  async function pfTagSave(){
+    var name=(state.pfTagName||"").trim();
+    if(!name){ toast("给标签起个名"); return; }
+    var btn=document.getElementById("pfTagBtn");
+    if(btn){ btn.disabled=true; btn.textContent="保存中…"; }
+    try{
+      var editing = pfTags.filter(function(t){return t.id===state.pfTagEditId;})[0];
+      await pfRpc("t_platform_save_tag", {
+        p_master:pfPass(), p_id: editing?editing.id:"",
+        p_label:name, p_color:state.pfTagColor,
+        p_active: editing?editing.active:true
+      });
+      toast(editing?"标签已更新":"已新增标签："+name);
+      pfTagReset();
+      await pfLoad();
+    }catch(e){
+      toast("保存标签失败："+(e.message||e));
+      if(btn){ btn.disabled=false; btn.textContent=state.pfTagEditId?"保存修改":"新增标签"; }
+    }
+  }
+  async function pfTagAct(id, what){
+    var t=pfTags.filter(function(x){return x.id===id;})[0]; if(!t) return;
+    try{
+      if(what==="tagEdit"){
+        if(state.pfTagEditId===id){ pfTagReset(); return; }
+        state.pfTagEditId=id; state.pfTagName=t.label; state.pfTagColor=t.color||"gold";
+        renderPlatform(); return;
+      }
+      if(what==="tagToggle"){
+        await pfRpc("t_platform_save_tag", {p_master:pfPass(), p_id:t.id, p_label:t.label, p_color:t.color, p_active:!t.active});
+        toast(t.active?"已停用 "+t.label:"已启用 "+t.label);
+        if(state.pfTagEditId===id) pfTagReset(); else await pfLoad();
+      }
+    }catch(e){ toast("标签操作失败："+(e.message||e)); }
   }
   /* 行内编辑：改名 / 改口令 / 改到期，全在这一条里完成，不弹浏览器对话框 */
   function pfEditRowHtml(t){
@@ -2810,6 +2888,16 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
           '到期当天 23:59 前顾客端仍可用，次日起自动关闭；<b>永久</b>表示不设期限。到期后要恢复，在列表里点「编辑」改到期即可。</div>'+
       '</div>'+
       '<div class="pfPanel"><h3>商户列表</h3><div id="pfList">'+pfListHtml()+'</div></div>'+
+      '<div class="pfPanel">'+
+        '<h3>卖点标签字典 <span style="font-weight:400;font-size:12px;color:var(--ink-soft)">全局共享，改名 / 停用所有商户同步；产品只存编号，停用后顾客端不再展示</span></h3>'+
+        '<div class="pfGrid">'+
+          '<div class="pfField"><label>标签名</label><input id="pfTagName" maxlength="12" placeholder="如：店长推荐" value="'+esc(state.pfTagName||"")+'"></div>'+
+          '<div class="pfField"><label>颜色</label><div class="pfSwatches" id="pfTagColor"></div></div>'+
+        '</div>'+
+        '<div class="pfActions"><button class="tiny" id="pfTagCancel" style="'+(state.pfTagEditId?'':'display:none')+'">取消</button>'+
+          '<button class="pfGo" id="pfTagBtn">'+(state.pfTagEditId?'保存修改':'新增标签')+'</button></div>'+
+        '<div id="pfTagList" style="margin-top:16px">'+pfTagListHtml()+'</div>'+
+      '</div>'+
       '</div>';
 
     var tplSel = document.getElementById("pfNewTpl");
@@ -2846,6 +2934,14 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       var i=document.getElementById("pfNewId"); if(i) i.focus();
     });
     document.getElementById("pfBack").addEventListener("click", function(){ state.pfEditId=null; state.pfConfirmId=null; state.view="admin"; render(); });
+
+    /* 卖点标签字典 */
+    renderPfTagSwatches();
+    var tagNameEl=document.getElementById("pfTagName");
+    if(tagNameEl) tagNameEl.addEventListener("input", function(){ state.pfTagName=tagNameEl.value; });
+    document.getElementById("pfTagBtn").addEventListener("click", pfTagSave);
+    var tCancel=document.getElementById("pfTagCancel");
+    if(tCancel) tCancel.addEventListener("click", pfTagReset);
 
     /* 到期档位切换（开号 / 行内编辑共用一套事件） */
     function bindChips(scope, prefix, onPick){
@@ -2897,6 +2993,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   async function pfLoad(){
     try{
       pfTenants = (await pfRpc("t_platform_list_tenants", {p_master:pfPass()})) || [];
+      try{ pfTags = (await pfRpc("t_platform_list_tags", {p_master:pfPass()})) || []; }
+      catch(e2){ pfTags = []; } /* 标签 SQL 未上云时不拖垮商户列表 */
       state.pfLoaded = true;
     }catch(e){
       if(e.status===401 || /42501|口令|permission/i.test(e.message||"")){
@@ -2924,6 +3022,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   async function pfAct(id, what){
     var t = pfTenants.filter(function(x){ return x.id===id; })[0];
     try{
+      if(what==="tagEdit" || what==="tagToggle"){ pfTagAct(id, what); return; }
       if(what==="edit"){
         if(state.pfEditId === id){ state.pfEditId=null; }
         else { state.pfEditId=id; state.pfEditMode=null; state.pfEditDate=null; }
