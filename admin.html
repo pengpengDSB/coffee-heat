@@ -1072,8 +1072,17 @@
   .ruler .fill{position:absolute;left:0;bottom:-1px;height:2px;background:var(--gold);display:block}
   .kblock{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:none;min-width:132px}
   .kblock .rtxt{font-size:9.5px;color:var(--ink-faint);letter-spacing:.12em}
-  .prod{display:grid;grid-template-columns:24px 56px 1fr 140px;gap:14px;align-items:start}
+  .prod{display:grid;grid-template-columns:24px 56px 1fr 184px;gap:14px;align-items:start}
   .prod .ing-ops{margin-top:12px}
+  /* 方案A：热/冰并排两行 */
+  .kblock.dual{min-width:184px;gap:7px}
+  .krow{display:flex;align-items:center;gap:8px;width:100%;justify-content:flex-end}
+  .kdim{font-size:10px;color:var(--ink-faint);letter-spacing:.12em;width:18px;flex:none}
+  .kval{font-size:15px;font-family:"Archivo","Noto Sans SC",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .kval small{font-size:10px;color:var(--ink-soft)}
+  .mini-ruler{position:relative;width:70px;height:7px;flex:none;background:repeating-linear-gradient(90deg,#DCD8CA 0 1px,transparent 1px 7px) left bottom/100% 5px no-repeat;border-bottom:1px solid #CFCABA}
+  .mini-ruler i{position:absolute;left:0;bottom:-1px;height:2px;background:var(--gold);display:block}
+  .krow .tag{font-size:9.5px;padding:2px 7px;white-space:nowrap}
   .ing-row{display:grid;grid-template-columns:24px 46px 1fr 132px;gap:14px;align-items:start}
   .shop-card{display:grid;grid-template-columns:76px minmax(0,1fr) 104px;gap:14px;align-items:start;overflow:hidden}
   .shop-card .kblock{min-width:0;gap:5px}
@@ -5543,8 +5552,28 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     var filtIng = ingFilter ? ing(ingFilter) : null;
     var anyOn = list.some(function(p){ return p.active!==false; });
     var rows = list.map(function(p,idx){
-      var c = productKcal(p, defaultMilk(p));
-      var t = tier(c.total, p.big);
+      var hotK = productKcal(p, defaultMilk(p), "热");
+      var coldK = INDUSTRY==="meal" ? null : productKcal(p, defaultMilk(p), "正常冰");
+      var hotCount = recipeItemsOf(p, "热").length;
+      var coldCount = INDUSTRY==="meal" ? 0 : recipeItemsOf(p, "正常冰").length;
+      var priceHtml = (p.price!=null&&p.price!=="")?'<span class="price">¥'+p.price+'</span>':'';
+      function krow(dim, k, count){
+        if(!count) return '<div class="krow"><span class="kdim">'+dim+'</span><span class="kval">—</span></div>';
+        var tt = tier(k.total, p.big);
+        var pct = Math.max(0,Math.min(1,(+k.total||0)/W().rulerMax))*100;
+        return '<div class="krow"><span class="kdim">'+dim+'</span>'+
+          '<span class="kval">≈'+r1(k.total)+'<small> 大卡</small></span>'+
+          '<span class="mini-ruler"><i style="width:'+pct.toFixed(1)+'%"></i></span>'+
+          '<span class="tag '+tt.cls+'">'+tt.label+'</span></div>';
+      }
+      var kblockHtml;
+      if(INDUSTRY==="meal"){
+        var tm = tier(hotK.total, p.big);
+        kblockHtml = '<div class="kblock"><span class="prod-kcal">≈'+r1(hotK.total)+'<small> 大卡</small></span>'+
+          ruler(hotK.total,0,W().rulerMax)+'<span class="tag '+tm.cls+'">'+tm.label+'</span>'+priceHtml+'</div>';
+      }else{
+        kblockHtml = '<div class="kblock dual">'+krow('热',hotK,hotCount)+krow('冰',coldK,coldCount)+priceHtml+'</div>';
+      }
       var milkRowP = recipeItemsOf(p, "热").find(function(x){ var i=ing(x.ingId); return i && i.category==="牛奶"; });
       var milkIngP = milkRowP ? ing(milkRowP.ingId) : null;
       var milkLabel = INDUSTRY==="meal" ? ""
@@ -5584,9 +5613,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         '<button class="btn sm ghost" data-copy-p="'+p.id+'">复制</button>' +
         '<button class="btn sm danger" data-del-p="'+p.id+'">删除</button></div>' +
         '</div>' +
-        '<div class="kblock"><span class="prod-kcal">≈'+r1(c.total)+'<small> 大卡</small></span>' +
-        ruler(c.total,0,W().rulerMax) + '<span class="tag '+t.cls+'">'+t.label+'</span>' +
-        (p.price!=null&&p.price!==""?'<span class="price">¥'+p.price+'</span>':'')+'</div></div>';
+        kblockHtml + '</div>';
     }).join("");
 
     var ingFilterOpts = db.ings.filter(function(i){ return refsOfIng(i.id).length; }).map(function(i){
