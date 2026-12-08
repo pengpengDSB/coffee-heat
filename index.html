@@ -1391,10 +1391,10 @@
             '<aside class="sidecat">' +
               (usedTags.length ?
                 '<div class="side-tags">' +
-                  usedTags.map(function(t){ return '<button data-tag="'+t.id+'" class="'+(state.tag===t.id?"on":"")+'">'+tagIcon(t.label)+'<span>'+esc(t.label)+'</span></button>'; }).join("") +
+                  usedTags.map(function(t){ return '<button data-tag="'+t.id+'" class="'+(state.activeFilter==="tag" && state.tag===t.id?"on":"")+'">'+tagIcon(t.label)+'<span>'+esc(t.label)+'</span></button>'; }).join("") +
                 '</div><div class="side-divider"></div>' : '') +
               BIG_CATS.map(function(c){
-                return '<button data-cat="'+c+'" class="'+(state.cat===c?"on":"")+'">'+catIcon(c)+'<span>'+c+'</span></button>';
+                return '<button data-cat="'+c+'" class="'+(state.activeFilter==="cat" && state.cat===c?"on":"")+'">'+catIcon(c)+'<span>'+c+'</span></button>';
               }).join("") +
             '</aside>' +
             '<div class="menu-main">' +
@@ -1435,8 +1435,8 @@
       setupStoreDist();
     }
 
-    Array.prototype.forEach.call(app.querySelectorAll(".sidecat button[data-cat]"),function(b){ b.classList.toggle("on", b.dataset.cat===state.cat); });
-    Array.prototype.forEach.call(app.querySelectorAll(".sidecat button[data-tag]"),function(b){ b.classList.toggle("on", b.dataset.tag===state.tag); });
+    Array.prototype.forEach.call(app.querySelectorAll(".sidecat button[data-cat]"),function(b){ b.classList.toggle("on", state.activeFilter==="cat" && b.dataset.cat===state.cat); });
+    Array.prototype.forEach.call(app.querySelectorAll(".sidecat button[data-tag]"),function(b){ b.classList.toggle("on", state.activeFilter==="tag" && b.dataset.tag===state.tag); });
     var rowsEl=document.getElementById("menuRows");
     if(rowsEl) rowsEl.innerHTML = (list.length?list.map(function(p){
       var c=productKcal(p,defaultMilk(p));
