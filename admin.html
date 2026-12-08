@@ -5647,7 +5647,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     var iceState = { "正常冰": ((rp.cold&&rp.cold.ice&&rp.cold.ice["正常冰"])||{ingId:"",qty:0}),
                      "少冰": ((rp.cold&&rp.cold.ice&&rp.cold.ice["少冰"])||{ingId:"",qty:0}) };
     var optsState = (Array.isArray(rp.opts)&&rp.opts.length) ? rp.opts.slice() : ["热","正常冰","少冰"];
-    var sugarOptsState = (Array.isArray(rp.sugarOpts)&&rp.sugarOpts.length) ? rp.sugarOpts.slice() : ["标准糖","少糖","不另外加糖"];
+    var sugarOptsState = Array.isArray(rp.sugarOpts) ? rp.sugarOpts.slice() : ["标准糖","少糖","不另外加糖"];
     var ICE = db.ings.filter(function(i){return i.name==="冰块";})[0] || null;
     if(ICE){ if(!iceState["正常冰"].ingId) iceState["正常冰"].ingId=ICE.id; if(!iceState["少冰"].ingId) iceState["少冰"].ingId=ICE.id; }
 
@@ -5815,7 +5815,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
           }
         },
         opts: optsState.length ? optsState : ["热","正常冰","少冰"],
-        sugarOpts: sugarOptsState.length ? sugarOptsState : ["标准糖","少糖","不另外加糖"]
+        sugarOpts: sugarOptsState.slice()
       };
       var priceVal=document.getElementById("p_price").value.trim();
       var prodId = id || ("p"+Date.now());

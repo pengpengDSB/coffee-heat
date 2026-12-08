@@ -235,17 +235,18 @@
     return opts[0];
   }
 
-  /* 产品级甜度档位：存 items.sugarOpts，没配就退回模板 sugar 维度的全部选项。
-     与冰量档位（items.opts）同构，只是字段名不同，避免混淆。 */
+  /* 产品级甜度档位：存 items.sugarOpts。
+     配置了（哪怕空数组）就按配置来；空数组 = 该产品不支持甜度选择；
+     未配置才退回模板 sugar 维度的全部选项。 */
   function sugarOptionsOf(t, p){
     var dims = active(t).dims, dim = null, i;
     for (i = 0; i < dims.length; i++){ if (dims[i].key === 'sugar'){ dim = dims[i]; break; } }
     var all = dim ? dim.options.slice() : [];
     var r = recipeOf(p);
-    if (Array.isArray(r.sugarOpts) && r.sugarOpts.length){
+    if (Array.isArray(r.sugarOpts)){
       var kept = [];
       r.sugarOpts.forEach(function (o){ if (all.indexOf(o) >= 0 && kept.indexOf(o) < 0) kept.push(o); });
-      return kept.length ? kept : all;
+      return kept;
     }
     return all;
   }

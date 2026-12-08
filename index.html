@@ -1437,7 +1437,8 @@
       }
       if(d.key==="sugar" && p){
         var sopts = sugarOptsOf(p);
-        if(sopts.length) options = options.filter(function(o){ return sopts.indexOf(o)>=0; });
+        if(!sopts.length) return "";
+        options = options.filter(function(o){ return sopts.indexOf(o)>=0; });
       }
       return '<div class="specrow"><div class="sl"><b>'+esc(d.label)+'</b>'+
         (note?'<span>'+esc(note)+'</span>':"")+'</div><div class="specopts">'+
@@ -1466,7 +1467,9 @@
       specs = Object.assign({}, specs, {ice: defaultIceFor(p)});
     }
     var sopts = sugarOptsOf(p);
-    if(sopts.length && sopts.indexOf(specs.sugar)<0){
+    if(!sopts.length){
+      specs = Object.assign({}, specs, {sugar:""});
+    } else if(sopts.indexOf(specs.sugar)<0){
       specs = Object.assign({}, specs, {sugar: (typeof SpecCore!=="undefined") ? SpecCore.defaultSugar(specTpl(), p, specs) : sopts[0]});
     }
     return {
