@@ -104,22 +104,8 @@
   .li .pr{font-size:11px;color:var(--gray);width:36px;text-align:right;flex:none}
   .foot{margin:22px 22px 0;font-size:9.5px;color:var(--gray-2);line-height:1.95;letter-spacing:.04em}
 
-  /* ---------- 点单：深色筛选带 ---------- */
-  .band{background:var(--dark);color:#F4F1E9;padding:26px 22px 22px}
-  .band .bhd{display:flex;justify-content:space-between;align-items:baseline}
-  .band .bhd h1{font-size:12.5px;font-weight:500;letter-spacing:.22em}
-  .band .bhd span{font-size:9.5px;color:rgba(244,241,233,.55);letter-spacing:.14em}
-  .tabs{display:flex;gap:16px;margin-top:18px}
-  .tabs button{border:none;background:none;font:inherit;font-size:11.5px;color:rgba(244,241,233,.6);
-    cursor:pointer;padding:0 0 6px;letter-spacing:.08em}
-  .tabs button.on{color:#F4F1E9;font-weight:500;border-bottom:1.5px solid #F4F1E9}
-  .heatrow{display:flex;align-items:center;gap:10px;margin-top:14px;font-size:10px;color:rgba(244,241,233,.5);letter-spacing:.06em}
-  .heatrow button{border:none;background:none;font:inherit;font-size:10px;color:rgba(244,241,233,.5);cursor:pointer;padding:0;letter-spacing:.06em}
-  .heatrow button.on{color:#F4F1E9}
-  .heatrow .sep{color:rgba(244,241,233,.28)}
+  /* ---------- 点单：标签胶囊 ---------- */
   .tagrow{display:flex;align-items:center;gap:8px;margin-top:12px;flex-wrap:wrap}
-  .tagrow button{border:1px solid rgba(244,241,233,.28);background:none;font:inherit;font-size:10px;color:rgba(244,241,233,.7);cursor:pointer;padding:3px 10px;border-radius:999px;letter-spacing:.06em}
-  .tagrow button.on{background:#F4F1E9;color:var(--dark);border-color:#F4F1E9}
   .m-tag{display:inline-block;font-size:9px;padding:1px 7px;border-radius:999px;margin-left:6px;letter-spacing:.05em;white-space:nowrap;vertical-align:middle}
   .tag-gold{background:#EFE7DE;color:#7A4E33}
   .tag-high{background:#F7E9E5;color:#9C4A38}
@@ -132,22 +118,39 @@
   .searchline input{flex:1;min-width:0;border:none;background:none;font:inherit;font-size:12.5px;color:var(--ink);outline:none;letter-spacing:.05em}
   .searchline input::placeholder{color:var(--gray-2);letter-spacing:.12em;font-size:11px}
 
-  .mrows{margin:14px 22px 0}
-  .qadd{border:1px solid var(--line);background:none;font:inherit;font-size:9px;letter-spacing:.1em;
-    color:var(--ink-2);padding:4px 8px;cursor:pointer;white-space:nowrap;position:relative}
-  .qadd:active{border-color:var(--ink)}
+  /* ---------- 点单：左分类栏 + 右产品流 ---------- */
+  .menu-layout{display:flex;align-items:stretch;min-height:64vh}
+  .sidecat{flex:none;width:84px;background:#F4F2EC;border-right:1px solid var(--line-2);
+    padding:14px 0;overflow-y:auto;-webkit-overflow-scrolling:touch}
+  .sidecat button{display:block;width:100%;border:none;background:none;font:inherit;font-size:11.5px;
+    color:var(--gray);text-align:center;letter-spacing:.05em;padding:14px 6px;cursor:pointer;line-height:1.4;position:relative}
+  .sidecat button.on{color:var(--brown);font-weight:500}
+  .sidecat button.on::before{content:"";position:absolute;left:0;top:50%;transform:translateY(-50%);width:3px;height:16px;background:var(--brown)}
+  .menu-main{flex:1;min-width:0;padding:0 18px 24px}
+  .mhead{display:flex;justify-content:space-between;align-items:baseline;padding-top:18px}
+  .mhead h1{font-size:13px;font-weight:500;letter-spacing:.2em}
+  .mhead span{font-size:9.5px;color:var(--gray-2);letter-spacing:.1em}
+  .tagrow.light{margin-top:12px;flex-wrap:wrap;gap:8px}
+  .tagrow.light button{border:1px solid var(--line);background:none;color:var(--ink-2);font-size:10px;
+    padding:4px 11px;border-radius:999px;letter-spacing:.06em}
+  .tagrow.light button.on{background:var(--brown);border-color:var(--brown);color:#fff}
+
+  .mrows{margin:12px 0 0}
+  .qadd{border:none;background:var(--brown);color:#fff;font:inherit;font-size:9.5px;letter-spacing:.08em;
+    padding:6px 12px;cursor:pointer;white-space:nowrap;position:relative}
+  .qadd:active{background:#663F28}
   .qadd .dot{position:absolute;top:-7px;right:-7px;min-width:15px;height:15px;line-height:15px;border-radius:8px;
-    background:var(--brown);color:#fff;font-size:9px;font-family:Archivo,sans-serif;text-align:center;padding:0 3px}
-  .mrow{display:flex;gap:14px;padding:16px 0;border-bottom:1px solid var(--line-2);cursor:pointer;align-items:flex-start}
-  .mrow .th{width:76px;height:95px;flex:none;overflow:hidden;background:#EFEDE6}
+    background:var(--dark);color:#fff;font-size:9px;font-family:Archivo,sans-serif;text-align:center;padding:0 3px}
+  .mrow{display:flex;gap:13px;padding:15px 0;border-bottom:1px solid var(--line-2);cursor:pointer;align-items:flex-start}
+  .mrow .th{width:68px;height:86px;flex:none;overflow:hidden;background:#EFEDE6}
   .mrow .th img{width:100%;height:100%;object-fit:cover;display:block}
   .mrow .in{flex:1;min-width:0}
-  .mrow .n{font-size:14px;font-weight:400;letter-spacing:.05em}
+  .mrow .n{font-size:13.5px;font-weight:400;letter-spacing:.05em}
   .mrow .s{font-size:10px;color:var(--gray);margin-top:4px;letter-spacing:.04em}
   .mrow .k{font-size:10.5px;color:var(--brown);margin-top:7px;letter-spacing:.06em}
   .mrow .k b{font-family:Archivo,sans-serif;font-weight:500;font-size:12px}
   .mrow .pr{font-size:13px;color:var(--ink-2);flex:none;padding-top:1px;font-family:Archivo,sans-serif;
-    display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+    display:flex;flex-direction:column;align-items:flex-end;gap:7px}
 
   /* ---------- 详情：记录卡 ---------- */
   .page{padding:0 22px 104px}
@@ -359,6 +362,10 @@
   .qbar2 .qq b{font-family:Archivo,sans-serif;font-size:13px;min-width:12px;text-align:center}
   .qbar2 .go{flex:1;border:1px solid var(--ink);background:var(--ink);color:#fff;font:inherit;font-size:11px;
     letter-spacing:.12em;padding:12px 0;cursor:pointer}
+  .qaddon{margin-top:18px}
+  .qdetail{display:inline-block;border:none;background:none;font:inherit;font-size:10px;color:var(--gray);
+    letter-spacing:.08em;cursor:pointer;padding:14px 0 0;text-decoration:underline;text-underline-offset:3px}
+  .qdetail:active{color:var(--brown)}
 
   .addbar{position:fixed;left:50%;transform:translateX(-50%);bottom:64px;width:100%;max-width:420px;z-index:12;
     background:var(--dark);color:#F4F1E9;display:flex;align-items:center;justify-content:space-between;
@@ -1245,7 +1252,7 @@
       });
     });
     var go=app.querySelector(".hgo");
-    if(go) go.addEventListener("click",function(){ state.selProduct=state.selId; render(); });
+    if(go) go.addEventListener("click",function(){ if(state.selId) openQuick(state.selId); });
     var ruler=app.querySelector(".ruler");
     if(!ruler) return;
     var drag=false, mx=scaleMax();
@@ -1295,26 +1302,26 @@
     var first = !document.getElementById("q");
     if(first){
       app.innerHTML =
-        '<div class="band">' +
-          '<div class="bhd"><h1>点单</h1><span id="menuCount"></span></div>' +
-          '<div class="tabs">'+["全部"].concat(BIG_CATS).map(function(c){
-            return '<button data-cat="'+c+'" class="'+(state.cat===c?"on":"")+'">'+c+'</button>'; }).join("")+'</div>' +
-          '<div class="heatrow">'+(function(){var L=tierCfg();return [["全部","热量不限"],["低","＜"+L.low],["中",L.low+"–"+L.mid],["高","＞"+L.mid]];})().map(function(f,i){
-            return (i?'<span class="sep">/</span>':"")+'<button data-heat="'+f[0]+'" class="'+(state.heat===f[0]?"on":"")+'">'+f[1]+'</button>';
-          }).join("")+'</div>' +
-          (tagDict.length?'<div class="tagrow"><button data-tag="全部" class="'+(state.tag==="全部"?"on":"")+'">全部</button>'+
-            tagDict.map(function(t){return '<button data-tag="'+t.id+'" class="'+(state.tag===t.id?"on":"")+'">'+esc(t.label)+'</button>';}).join("")+'</div>':"") +
-        '</div>' +
-        '<div class="searchline">'+IC.search+'<input id="q" type="text" placeholder="'+W().search+'" value="'+esc(state.q)+'"></div>' +
-        '<div class="mrows" id="menuRows"></div>' +
-        '<div class="foot" id="menuFoot"></div>';
-      Array.prototype.forEach.call(app.querySelectorAll(".tabs button"),function(b){
+        '<div class="menu-layout">' +
+          '<aside class="sidecat">' +
+            '<button data-cat="全部" class="'+(state.cat==="全部"?"on":"")+'">全部</button>' +
+            BIG_CATS.map(function(c){
+              return '<button data-cat="'+c+'" class="'+(state.cat===c?"on":"")+'">'+c+'</button>';
+            }).join("") +
+          '</aside>' +
+          '<div class="menu-main">' +
+            '<div class="mhead"><h1>点单</h1><span id="menuCount"></span></div>' +
+            '<div class="searchline">'+IC.search+'<input id="q" type="text" placeholder="'+W().search+'" value="'+esc(state.q)+'"></div>' +
+            (tagDict.length?'<div class="tagrow light"><button data-tag="全部" class="'+(state.tag==="全部"?"on":"")+'">全部</button>'+
+              tagDict.map(function(t){return '<button data-tag="'+t.id+'" class="'+(state.tag===t.id?"on":"")+'">'+esc(t.label)+'</button>';}).join("")+'</div>':"") +
+            '<div class="mrows" id="menuRows"></div>' +
+            '<div class="foot" id="menuFoot"></div>' +
+          '</div>' +
+        '</div>';
+      Array.prototype.forEach.call(app.querySelectorAll(".sidecat button"),function(b){
         b.addEventListener("click",function(){ state.cat=b.dataset.cat; renderMenu(); });
       });
-      Array.prototype.forEach.call(app.querySelectorAll(".heatrow button"),function(b){
-        b.addEventListener("click",function(){ state.heat=b.dataset.heat; renderMenu(); });
-      });
-      Array.prototype.forEach.call(app.querySelectorAll(".tagrow button"),function(b){
+      Array.prototype.forEach.call(app.querySelectorAll(".tagrow.light button"),function(b){
         b.addEventListener("click",function(){ state.tag=b.dataset.tag; renderMenu(); });
       });
       document.getElementById("q").addEventListener("input",function(e){ state.q=e.target.value; renderMenu(); });
@@ -1322,6 +1329,8 @@
 
     var count=document.getElementById("menuCount");
     if(count) count.textContent = list.length+' / '+db.products.length+' '+W().unit;
+    Array.prototype.forEach.call(app.querySelectorAll(".sidecat button"),function(b){ b.classList.toggle("on", b.dataset.cat===state.cat); });
+    Array.prototype.forEach.call(app.querySelectorAll(".tagrow.light button"),function(b){ b.classList.toggle("on", b.dataset.tag===state.tag); });
     var rowsEl=document.getElementById("menuRows");
     if(rowsEl) rowsEl.innerHTML = (list.length?list.map(function(p){
       var c=productKcal(p,defaultMilk(p));
@@ -1330,13 +1339,13 @@
         '<div class="in"><div class="n">'+esc(p.name)+tagBadgesHtml(p)+'</div><div class="s">'+esc(subline(p))+'</div>' +
           '<div class="k"><b>≈'+nz(c.total)+'</b> 大卡 · '+esc(tier(c.total,p.big))+'</div></div>' +
         '<div class="pr">'+(p.price!=null&&p.price!==""?"¥"+p.price:'<span style="color:#B5B3AA">—</span>')+
-          '<button class="qadd" data-q="'+p.id+'">选规格'+(inCartQty(p.id)?'<span class="dot">'+inCartQty(p.id)+'</span>':'')+'</button>'+
+          '<button class="qadd" data-q="'+p.id+'">选择'+(inCartQty(p.id)?'<span class="dot">'+inCartQty(p.id)+'</span>':'')+'</button>'+
         '</div></div>';
     }).join(""):'<div class="foot" style="margin:26px 0 0">'+W().empty+'</div>');
     var foot=document.getElementById("menuFoot");
     if(foot) foot.textContent = '共 '+list.length+' '+W().unit+' · 带标签优先，组内按热量由低到高';
     Array.prototype.forEach.call(app.querySelectorAll("[data-p]"),function(el){
-      el.addEventListener("click",function(){ state.selProduct=el.dataset.p; render(); });
+      el.addEventListener("click",function(){ openQuick(el.dataset.p); });
     });
     Array.prototype.forEach.call(app.querySelectorAll("[data-q]"),function(el){
       el.addEventListener("click",function(e){ e.stopPropagation(); openQuick(el.dataset.q); });
@@ -1357,6 +1366,8 @@
         /* 老购物车里是平铺的 sugar/ice，转成 specs 再回显 */
         state.specs[pid] = it.specs || (typeof SpecCore!=="undefined" ? SpecCore.fromLegacy(it, specTpl()) : {});
         state.qty[pid]=it.qty;
+        var am={}; (it.addons||[]).forEach(function(g){ am[g.lid]=g.qty; });
+        state.addons[pid]=am;
       }
     }
     renderQuick();
@@ -1366,11 +1377,12 @@
   }
   function saveQuickEdit(pid){
     var p=byId(db.products,pid); if(!p) return;
-    var cf=detailCfg(p), nk=itemKey(p.id,cf.milkId,cf.specs,"-");
+    var cf=detailCfg(p), ad=addonKcal(p), nk=itemKey(p.id,cf.milkId,cf.specs,addonSig(p));
     var idx=-1;
     state.cart.forEach(function(x,i){ if(x.key===qEditKey) idx=i; });
-    var item={key:nk,pid:p.id,name:p.name,price:Number(p.price)||0,kcal:r1(productKcal(p,cf.milkId).total),
-      milk:cf.milkId,specs:cf.specs,sugar:cf.specs.sugar||"",ice:cf.specs.ice||"",qty:cf.qty};
+    var addons=addonPick(p).map(function(x){ return {lid:x.a.lid,name:x.a.name,price:+x.a.price||0,qty:x.n,kcal:addonOneKcal(x.a)||0}; });
+    var item={key:nk,pid:p.id,name:p.name,price:(Number(p.price)||0)+addonPrice(p),kcal:r1(productKcal(p,cf.milkId,cf.specs.ice).total+ad.total),
+      milk:cf.milkId,specs:cf.specs,sugar:cf.specs.sugar||"",ice:cf.specs.ice||"",qty:cf.qty, addons:addons};
     var dup=null;
     state.cart.forEach(function(x,i){ if(x.key===nk && i!==idx) dup=x; });
     if(dup){ dup.qty+=cf.qty; if(idx>=0) state.cart.splice(idx,1); }
@@ -1394,44 +1406,62 @@
   }
   function renderQuick(){
     var p=byId(db.products,qPid); if(!p) return;
-    var cf=detailCfg(p), c=productKcal(p,cf.milkId,cf.specs.ice), price=Number(p.price);
-    var milk="";
-    var validMilk=(p.milkOptions||[]).filter(function(mid){ return !!ing(mid); });
-    if(false && validMilk.length){ /* 固定配方，禁用换奶 */
-      var hasGap=validMilk.some(function(mid){ var m=ing(mid); return m && (+m.kJ||0)<=0; });
-      milk='<div class="qmilk"><div class="lb"><b>牛奶</b>换奶后热量重算</div><div class="milks">'+
-        p.milkOptions.map(function(mid){
-          var m=ing(mid); if(!m) return "";
-          var ok=(+m.kJ||0)>0;
-          return '<button data-qmilk="'+mid+'"'+(ok?'':' disabled')+' class="'+(cf.milkId===mid?"on":"")+'">'+esc(m.name)+(ok?'':'<i>待补</i>')+'</button>';
-        }).join("")+'</div>'+(hasGap?'<div class="gapnote">灰掉的牛奶还没填千焦值。</div>':"")+'</div>';
-    }
+    var cf=detailCfg(p), c=productKcal(p,cf.milkId,cf.specs.ice);
+    var ad=addonKcal(p), kcalTotal=c.total+ad.total;
+    var basePrice=Number(p.price)||0, price=basePrice+addonPrice(p);
+
+    var addonList=addonsFor(p), selMap=state.addons[p.id]||{};
+    var addons=addonList.length?('<div class="blk qaddon"><div class="lb"><b>加料</b><span>可多选，每份单独加价</span></div><div class="addons">'+
+      addonList.map(function(a){
+        var n=+selMap[a.lid]||0, one=addonOneKcal(a);
+        return '<div class="ad">'+
+          '<div class="adl"><b>'+esc(a.name)+'</b><span>+¥'+money(a.price)+
+            (one==null?' · 热量待补':(one>0?' · 约'+one+' 大卡':' · 0 大卡'))+'</span></div>'+
+          '<div class="adq"><button data-adminus="'+esc(a.lid)+'"'+(n?'':' disabled')+'>−</button>'+
+            '<b'+(n?'':' class="zero"')+'>'+n+'</b>'+
+            '<button data-adplus="'+esc(a.lid)+'">+</button></div>'+
+        '</div>';
+      }).join("")+'</div></div>'):"";
+
     var sheet=document.getElementById("qsheet");
     sheet.innerHTML=
       '<div class="qtop">'+
         '<div class="qt">'+(p.image?'<img loading="lazy" decoding="async" src="'+esc(p.image)+'" alt="">':'<span>'+esc((p.name||'·').charAt(0))+'</span>')+'</div>'+
         '<div class="qmeta"><b>'+esc(p.name)+'</b>'+
-          '<div class="kk">≈'+nz(c.total)+' 大卡 · '+esc(tier(c.total,p.big))+'</div>'+
+          '<div class="kk">≈'+nz(kcalTotal)+' 大卡 · '+esc(tier(kcalTotal,p.big))+'</div>'+
           '<div class="qs">'+esc([p.big,p.size||"",recipeItemsOf(p, defaultIceFor(p)).length+' 项'+W().ing].filter(Boolean).join(' · '))+'</div>'+
         '</div>'+
         '<button id="qclose" aria-label="关闭">✕</button>'+
       '</div>'+
-      milk+
       specRowsHTML(cf.specs, "q", null, p)+
+      addons+
+      '<button class="qdetail" id="qdetail">配料与热量明细 →</button>'+
       '<div class="qbar2"><div class="qq"><button id="qminus">−</button><b>'+cf.qty+'</b><button id="qplus">+</button></div>'+
-        '<button class="go" id="qaddcart">'+((qEditKey?"保存修改 · ¥":(price?"加入购物车 · ¥":"")))+(price?money(price*cf.qty):"")+'</button></div>';
+        '<button class="go" id="qaddcart">'+(qEditKey?"保存修改":"加入购物车")+(price?(' · ¥'+money(price*cf.qty)):"")+'</button></div>';
     document.getElementById("qclose").addEventListener("click",closeQuick);
-    Array.prototype.forEach.call(sheet.querySelectorAll("[data-qmilk]"),function(b){
-      b.addEventListener("click",function(){ state.milkSel[p.id]=b.dataset.qmilk; renderQuick(); });
-    });
     bindSpecClicks(sheet, "q",
       function(){ var pp=byId(db.products,qPid); return pp?specOf(pp):(state.specs[qPid]||{}); },
       function(next){ state.specs[qPid]=next; renderQuick(); });
+    Array.prototype.forEach.call(sheet.querySelectorAll("[data-adplus]"),function(b){
+      b.addEventListener("click",function(){
+        var lid=b.dataset.adplus, cur=+((state.addons[p.id]||{})[lid])||0;
+        setAddon(p.id,lid,cur+1); renderQuick();
+      });
+    });
+    Array.prototype.forEach.call(sheet.querySelectorAll("[data-adminus]"),function(b){
+      b.addEventListener("click",function(){
+        var lid=b.dataset.adminus, cur=+((state.addons[p.id]||{})[lid])||0;
+        setAddon(p.id,lid,cur-1); renderQuick();
+      });
+    });
     document.getElementById("qminus").addEventListener("click",function(){
       state.qty[p.id]=Math.max(1,(state.qty[p.id]||1)-1); renderQuick();
     });
     document.getElementById("qplus").addEventListener("click",function(){
       state.qty[p.id]=Math.min(20,(state.qty[p.id]||1)+1); renderQuick();
+    });
+    document.getElementById("qdetail").addEventListener("click",function(){
+      var pid=p.id; closeQuick(); state.selProduct=pid; render();
     });
     document.getElementById("qaddcart").addEventListener("click",function(){
       var pid2=p.id;
@@ -1863,18 +1893,6 @@
         var key=b.dataset.edit;
         var it=state.cart.filter(function(x){ return x.key===key; })[0];
         if(!it) return;
-        /* 带加料的条目没有快速层，回详情页改：把加料与份数原样带回 */
-        if(it.addons && it.addons.length){
-          var m={}; it.addons.forEach(function(g){ m[g.lid]=g.qty; });
-          state.addons[it.pid]=m;
-          state.qty[it.pid]=it.qty;
-          var idx=-1;
-          state.cart.forEach(function(x,k){ if(x.key===key) idx=k; });
-          if(idx>=0) state.cart.splice(idx,1);
-          saveCart(); closeSheet();
-          state.selProduct=it.pid; state.tab="menu"; render();
-          return;
-        }
         closeSheet();
         setTimeout(function(){ openQuick(it.pid, key); },60);
       });
