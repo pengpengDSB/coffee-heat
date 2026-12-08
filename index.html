@@ -1413,8 +1413,10 @@
       Array.prototype.forEach.call(app.querySelectorAll(".sidecat button[data-tag]"),function(b){
         b.addEventListener("click",function(){
           var id=b.dataset.tag;
+          var needRender=(state.activeFilter!=="tag")||(state.tag!==id);
           state.activeFilter="tag";
-          if(state.tag!==id){ state.tag=id; renderMenu(); }
+          state.tag=id;
+          if(needRender) renderMenu();
         });
       });
       var descMore=document.getElementById("descMore");
