@@ -367,6 +367,14 @@
   .hist-rank{font-size:12px;color:var(--ink-faint);text-align:center;font-variant-numeric:tabular-nums}
   .hist-name{font-size:13px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .hist-qty{font-size:12.5px;text-align:right;font-variant-numeric:tabular-nums;color:var(--ink-soft);white-space:nowrap}
+  .hist-trend{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:16px}
+  .hist-trend-title{font-size:10.5px;letter-spacing:.08em;color:var(--ink-faint);margin-bottom:12px}
+  .hist-bars{display:flex;align-items:flex-end;gap:4px;height:120px}
+  .hist-col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;height:100%}
+  .hist-col i{width:100%;max-width:26px;background:var(--gold-soft);border-radius:4px 4px 0 0;min-height:2px}
+  .hist-col i.hist-base{background:var(--line);border-radius:0}
+  .hist-col span{font-size:10px;color:var(--ink-soft);font-variant-numeric:tabular-nums}
+  .hist-col .hist-d{font-size:9px;color:var(--ink-faint);margin-top:2px}
   .cm-card{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
   .cm-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--line);font-size:11.5px;color:var(--ink-soft)}
   .cm-head b{font-size:13px;color:var(--ink);font-weight:600}
@@ -4177,12 +4185,61 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     var topList=Object.keys(top).map(function(k){ return {name:k,qty:top[k]}; }).sort(function(a,b){ return b.qty-a.qty; }).slice(0,5);
     var maxQty=topList.length?topList[0].qty:1;
 
+    /* C 顾客概览：基于当前筛选后的有效单，去重口径与顾客页对齐 */
+    var custMap={};
+    valid.forEach(function(o){
+      var key=cmKeyOf(o);
+      var g=custMap[key];
+      if(!g){ g=custMap[key]={orders:0,spent:0}; }
+      g.orders++; g.spent+=(+o.total||0);
+    });
+    var custKeys=Object.keys(custMap);
+    var custN=custKeys.length;
+    var back=custKeys.filter(function(k){ return custMap[k].orders>=2; }).length;
+    var backRate=custN?Math.round(back/custN*100):0;
+    var custAvg=custN?revenue/custN:0;
+
+    /* D 趋势：按日聚合有效单；全部时间范围取最近 14 天 */
+    var trendDays=range==="7"?7 : range==="30"?30 : 14;
+    var dayMap={};
+    valid.forEach(function(o){
+      var ct=o.created_at?new Date(o.created_at):null;
+      if(!ct||isNaN(ct.getTime())) return;
+      var k=ct.getFullYear()+"-"+(ct.getMonth()+1)+"-"+ct.getDate();
+      dayMap[k]=dayMap[k]||{orders:0,revenue:0};
+      dayMap[k].orders++; dayMap[k].revenue+=(+o.total||0);
+    });
+    var trend=[];
+    for(var i=trendDays-1;i>=0;i--){
+      var d=new Date(now-i*86400000);
+      var k=d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();
+      trend.push({label:(d.getMonth()+1)+"/"+d.getDate(), orders:(dayMap[k]&&dayMap[k].orders)||0, revenue:(dayMap[k]&&dayMap[k].revenue)||0});
+    }
+    var maxOrders=Math.max.apply(null,trend.map(function(t){return t.orders;}).concat([1]));
+
     var kpis='<div class="cm-kpis">'+
       '<div class="cmk"><div class="k">历史订单</div><div class="v">'+n+'<small>单</small></div><div class="m">当前筛选范围 · 不含进行中</div></div>'+
       '<div class="cmk"><div class="k">累计营收</div><div class="v">¥'+r2(revenue)+'</div><div class="m">不含作废单</div></div>'+
       '<div class="cmk"><div class="k">客单价</div><div class="v">¥'+r2(avg)+'</div><div class="m">营收 / 有效订单</div></div>'+
       '<div class="cmk"><div class="k">作废 / 作废率</div><div class="v">'+voids+'<small>单</small></div><div class="m">'+voidRate+'% 订单作废</div></div>'+
       '</div>';
+
+    var custKpis='<div class="cm-kpis">'+
+      '<div class="cmk"><div class="k">历史顾客</div><div class="v">'+custN+'<small>位</small></div><div class="m">去重手机号 / 访客</div></div>'+
+      '<div class="cmk"><div class="k">回头客</div><div class="v">'+back+'<small>位</small></div><div class="m">来过 2 次及以上</div></div>'+
+      '<div class="cmk"><div class="k">回头率</div><div class="v">'+backRate+'<small>%</small></div><div class="m">回头客 / 全部顾客</div></div>'+
+      '<div class="cmk"><div class="k">人均消费</div><div class="v">¥'+r2(custAvg)+'</div><div class="m">营收 / 顾客数</div></div>'+
+      '</div>';
+
+    var trendHtml='<div class="hist-trend"><div class="hist-trend-title">近 '+trendDays+' 天单量趋势</div>'+
+      '<div class="hist-bars">'+
+      trend.map(function(t){
+        var h=t.orders?Math.max(6,Math.round(t.orders/maxOrders*100)):0;
+        var bar=t.orders?'<i style="height:'+h+'%"></i>':'<i class="hist-base"></i>';
+        var dLabel=trendDays<=14?'<span class="hist-d">'+t.label+'</span>':'';
+        return '<div class="hist-col" title="'+t.label+' · '+t.orders+' 单 · ¥'+r2(t.revenue)+'">'+
+          bar+'<span>'+(t.orders||"")+'</span>'+dLabel+'</div>';
+      }).join("")+'</div></div>';
 
     var topHtml="";
     if(topList.length){
@@ -4231,7 +4288,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         '<select id="histRange" class="search" style="max-width:150px">'+rangeOpts.map(function(r){return '<option value="'+r[0]+'"'+(state.histRange===r[0]?"selected":"")+'>'+r[1]+'</option>';}).join("")+'</select>'+
         '<select id="histStatus" class="search" style="max-width:140px">'+stOpts.map(function(s){return '<option value="'+esc(s)+'"'+(state.histStatus===s?" selected":"")+'>'+s+'</option>';}).join("")+'</select>'+
       '</div>'+
-      kpis+topHtml+
+      kpis+custKpis+trendHtml+topHtml+
       (hist.length?'<div class="ordlist">'+rows+'</div>':empty)+
       '<div class="note"><b>说明</b>　历史订单只显示已完成 / 作废的单，进行中的单在「订单看板」处理；指标与排行随上方筛选联动。</div>';
 
