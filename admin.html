@@ -160,6 +160,11 @@
   .dd-opt.sel{color:var(--gold);font-weight:500}
   .dd-dot{width:8px;height:8px;border-radius:50%;flex:none}
   .dd-check{flex:none;color:var(--gold);width:14px;text-align:right}
+  .dd-hidden{display:none}
+  .dd-native{display:block;max-width:100%}
+  .dd-native .dd-trigger{width:100%;max-width:none;min-width:0}
+  .dd-menu{max-height:240px;overflow:auto}
+  .bean-tbl td .dd-native .dd-trigger,.qpf .dd-native .dd-trigger{padding:7px 8px;font-size:12px}
   .ghost-btn{border:none;background:none;color:var(--ink-soft);font:inherit;font-size:11px;cursor:pointer;padding:8px 10px;border-radius:2px;white-space:nowrap;letter-spacing:.08em}
   .ghost-btn:hover{background:var(--paper-2);color:var(--ink)}
   .check-list{display:flex;flex-direction:column;gap:9px}
@@ -2310,6 +2315,63 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   }
   document.addEventListener("mousedown", function(e){ if(!e.target.closest(".dd")) closeAllDD(document); });
   document.addEventListener("keydown", function(e){ if(e.key==="Escape") closeAllDD(document); });
+  window.addEventListener("scroll", function(){ closeAllDD(document); }, true);
+  window.addEventListener("resize", function(){ closeAllDD(document); });
+
+  /* 把原生 select 包装成自定义下拉：隐藏原 select 作为值载体，change 事件照常派发 */
+  function enhanceSelect(sel){
+    if(sel.dataset.ddEnhanced) return;
+    var opts=[].map.call(sel.options,function(o){ return {value:o.value,label:o.textContent.trim()}; });
+    if(!opts.length) return;
+    var wrap=document.createElement("div");
+    wrap.className="dd dd-native";
+    sel.classList.add("dd-hidden");
+    sel.parentNode.insertBefore(wrap, sel);
+    wrap.appendChild(sel);
+    wrap.insertAdjacentHTML("beforeend",
+      '<button type="button" class="dd-trigger"><span class="dd-label"></span>'+
+      '<svg class="dd-caret" width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M3 4.5L6 7.5L9 4.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>'+
+      '<div class="dd-menu"></div>');
+    var trigger=wrap.querySelector(".dd-trigger"), menu=wrap.querySelector(".dd-menu"), labelEl=wrap.querySelector(".dd-label");
+    function renderOpts(){
+      menu.innerHTML=opts.map(function(o){
+        var on=o.value===sel.value;
+        return '<button type="button" class="dd-opt'+(on?" sel":"")+'" data-value="'+esc(o.value)+'"><span class="dd-label">'+esc(o.label)+'</span>'+(on?'<span class="dd-check">✓</span>':"")+'</button>';
+      }).join("");
+    }
+    function syncLabel(){
+      var o=opts.find(function(x){return x.value===sel.value;})||opts[0];
+      labelEl.textContent=o?o.label:"";
+      labelEl.classList.toggle("placeholder", !o);
+    }
+    renderOpts(); syncLabel();
+    function place(){
+      var r=trigger.getBoundingClientRect();
+      menu.style.position="fixed";
+      menu.style.left=r.left+"px";
+      menu.style.top=(r.bottom+6)+"px";
+      menu.style.minWidth=r.width+"px";
+      var mw=menu.offsetWidth||r.width, mh=menu.offsetHeight||180;
+      if(r.left+mw>window.innerWidth-12) menu.style.left=(window.innerWidth-12-mw)+"px";
+      if(r.bottom+6+mh>window.innerHeight-12) menu.style.top=(r.top-6-mh)+"px";
+    }
+    trigger.addEventListener("click",function(e){
+      e.stopPropagation();
+      var wasOpen=wrap.classList.contains("open");
+      closeAllDD(document);
+      if(!wasOpen){ wrap.classList.add("open"); place(); }
+    });
+    menu.addEventListener("click",function(e){
+      var opt=e.target.closest(".dd-opt"); if(!opt) return;
+      sel.value=opt.dataset.value;
+      sel.dispatchEvent(new Event("change",{bubbles:true}));
+      renderOpts(); syncLabel(); closeAllDD(document);
+    });
+    sel.dataset.ddEnhanced="1";
+  }
+  function enhanceAll(root){
+    (root||document).querySelectorAll("select:not([data-dd-enhanced])").forEach(enhanceSelect);
+  }
   function milkAvail(p){ return false; } /* 固定配方：顾客不可换奶 */
   function kcalPerUnit(i){ if(!i) return 0; return (+i.kJ||0)/KJ/(+i.base||100); }
 
@@ -3175,6 +3237,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         pfAct(b.getAttribute("data-id"), b.getAttribute("data-pf"));
       });
     });
+    enhanceAll(document);
     applyHeroSwitch();
     if(!state.pfLoaded) pfLoad();
   }
@@ -3340,6 +3403,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     else if(state.view==="board") renderBoard();
     else if(state.view==="landing") renderLanding();
     else renderShop();
+    enhanceAll(document);
     applyHeroSwitch();
   }
 
@@ -3815,6 +3879,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     if(saveHome) saveHome.addEventListener("click", saveHomePicks);
     var saveStore=document.getElementById("saveStoreInfo");
     if(saveStore) saveStore.addEventListener("click", saveStoreInfo);
+    enhanceAll(document);
   }
 
   /* ----- 规格模板兜底（内置默认）-----
@@ -4102,6 +4167,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     var allEl = document.getElementById("a_all"), prodsEl = document.getElementById("a_prods");
     allEl.addEventListener("change", function(){ prodsEl.style.display = allEl.checked ? "none" : "block"; });
     document.getElementById("a_cancel").addEventListener("click", closeModal);
+    enhanceAll(document);
     document.getElementById("a_save").addEventListener("click", function(){
       var name = document.getElementById("a_name").value.trim();
       var ingId = document.getElementById("a_ing").value;
@@ -4737,6 +4803,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     document.getElementById("overlay").classList.add("open");
 
     document.getElementById("closeModal").addEventListener("click",closeModal);
+    enhanceAll(document);
 
     /* 牛奶细分只在「牛奶」类别显示 */
     var ingCatSel=document.getElementById("f_cat");
@@ -4861,6 +4928,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       '<div class="btn-row"><button class="btn" id="rpGo">确认替换</button><button class="btn ghost" id="closeModal">取消</button></div>';
     document.getElementById("overlay").classList.add("open");
     document.getElementById("closeModal").addEventListener("click",closeModal);
+    enhanceAll(document);
     document.getElementById("rpGo").addEventListener("click",async function(){
       var toId=document.getElementById("rp_to").value;
       var off=document.getElementById("rp_off").checked;
@@ -5446,6 +5514,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         renderBeans();
       });
     });
+    enhanceAll(document);
   }
 
   /* ===== 辅料比价：按「品类/口味」分组，液体按 ¥/L、固体按 ¥/kg ===== */
@@ -5941,6 +6010,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         try{ localStorage.setItem(Q_SHOP_KEY, JSON.stringify(state.qShop)); }catch(e){}
       });
     });
+    enhanceAll(document);
   }
 
   /* ----- 饮品管理 ----- */
@@ -6271,6 +6341,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
     document.getElementById("overlay").classList.add("open");
     document.getElementById("closeModal").addEventListener("click",closeModal);
+    enhanceAll(document);
 
     function bindList(prefix, stateArr, boxId){
       var box=document.getElementById(boxId);
@@ -6285,6 +6356,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
           stateArr[idx].qty=parseFloat(ch.dataset.q)||0;
           row.querySelector("[data-"+prefix+"qidx]").value=ch.dataset.q;
         }); });
+        enhanceAll(box);
       }
       render();
     }
