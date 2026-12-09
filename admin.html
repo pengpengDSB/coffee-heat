@@ -177,7 +177,7 @@
   .qty-chip:active{background:var(--paper-2)}
 
   /* ===== 后台布局：左栏导航 + 右栏内容 ===== */
-  .admin-layout{display:grid;grid-template-columns:216px minmax(0,1fr);align-items:start;max-width:none;padding-left:32px;padding-right:32px}
+  .admin-layout{display:grid;grid-template-columns:216px minmax(0,1fr);align-items:stretch;max-width:none;padding-left:32px;padding-right:32px}
   .admin-side{border-right:1px solid var(--line);padding:22px 12px;flex:none;
     position:sticky;top:57px;height:calc(100vh - 57px);overflow-y:auto}
   .side-group{margin-bottom:20px}
@@ -189,7 +189,9 @@
   .admin-side button[data-tab]:hover{background:var(--paper-2);color:var(--ink)}
   .admin-side button[data-tab].active{background:var(--gold-soft);color:var(--gold);font-weight:500}
   .admin-side button[data-tab].active::before{content:"";width:3px;height:15px;background:var(--gold);border-radius:2px;margin-left:-12px;flex:none}
-  .admin-main{min-width:0;padding-left:30px}
+  .admin-main{min-width:0;padding-left:30px;display:flex;flex-direction:column;height:calc(100vh - 57px);overflow:hidden}
+  #adminBody{flex:1;min-height:0;overflow-y:auto}
+  .admin-toolbar{flex:none}
   body.admin-view .topbar-in{max-width:none;padding-left:32px;padding-right:32px}
 
   /* ===== 后台标题区：主操作上提 + 营业状态 ===== */
@@ -3567,6 +3569,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       '<p class="page-sub adm-sub">维护'+W().ing+'库与'+W().item+'配方；热量按「每 1g / 1ml 大卡 × 用量」实时计算。'+(supaReady()?'数据已同步到云端，多端一致。':'数据保存在本机浏览器。')+'</p>' +
       '</div>';
     html += '<input type="file" id="importFile" accept="application/json" hidden>';
+    html += '<div class="admin-toolbar" id="adminToolbar"></div>';
     html += '<div id="adminBody"></div>';
     html += '</div>';
     html += '</div>';
@@ -3600,6 +3603,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     document.getElementById("exportMdBtn").addEventListener("click",exportMarkdown);
     document.getElementById("importBtn").addEventListener("click",function(){ document.getElementById("importFile").click(); });
     document.getElementById("importFile").addEventListener("change",function(e){ importJSON(e.target.files[0]); });
+
+    var _tb0=document.getElementById("adminToolbar"); if(_tb0) _tb0.innerHTML="";
 
     if(state.tab==="ings") renderIngs();
     else if(state.tab==="products") renderProducts();
@@ -4244,6 +4249,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
   function renderOrders(){
     var body=document.getElementById("adminBody");
+    var tb=document.getElementById("adminToolbar");
     if(!ordLoaded){ body.innerHTML='<div class="empty">正在读取订单…</div>'; loadAdminOrders().then(renderOrders); return; }
 
     var today=new Date(); var prefix="A"+String(today.getMonth()+1).padStart(2,"0")+String(today.getDate()).padStart(2,"0")+"-";
@@ -4296,16 +4302,17 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         (cards||'<div class="ord-col-empty">暂无</div>')+'</div>';
     }).join("");
 
-    body.innerHTML = head +
+    tb.innerHTML = head;
+    body.innerHTML =
       (ordErr ? '<div class="empty">'+esc(ordErr)+'<div style="margin:12px 0 16px;font-size:11px;line-height:2">订单看板读云端 orders 表：用线上域名打开本页、并在 Supabase 后台 SQL Editor 跑过建表 SQL，才会显示真实订单。</div>'+
           '<button class="btn sm ghost" id="copySql">复制建表 SQL</button>' +
           '<button class="btn sm ghost" id="mockOrd">用示例数据预览版式</button></div>' :
         (list.length? '<div class="ord-board">'+board+'</div>' : '<div class="empty">今天还没有订单。顾客端下单后会实时出现在这里。</div>')) +
       '<div class="note"><b>说明</b>　状态由商家手动推进：待制作 → 制作中 → 已取餐。顾客端每 6 秒自动刷新状态。<br>暂不支持在线支付，到店付款；「作废」用于处理下了不来的单。</div>';
 
-    var ar=body.querySelector("#armRemind");
+    var ar=tb.querySelector("#armRemind");
     if(ar) ar.addEventListener("click",function(){ armReminder(); });
-    var ex=body.querySelector("#exportCsv");
+    var ex=tb.querySelector("#exportCsv");
     if(ex) ex.addEventListener("click",function(){ if(ordMock){ alert("示例数据，导出来的不是真账。"); return; } exportTodayCsv(); });
     var mb=body.querySelector("#mockOrd");
     if(mb) mb.addEventListener("click",function(){ ordMock=true; adminOrders=mockOrders(); ordErr=""; renderOrders(); });
@@ -4336,6 +4343,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
   function renderHistory(){
     var body=document.getElementById("adminBody");
+    var tb=document.getElementById("adminToolbar");
     if(!body) return;
     if(!ordLoaded){ body.innerHTML='<div class="empty">正在读取订单…</div>'; loadAdminOrders().then(renderHistory); return; }
 
@@ -4474,12 +4482,13 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
     var empty=n?"":'<div class="empty">当前筛选范围内还没有历史订单。</div>';
 
-    body.innerHTML =
+    tb.innerHTML =
       '<div class="toolbar">'+
         '<input type="search" id="histSearch" class="search" placeholder="单号 / 昵称 / 手机号" value="'+esc(state.histQuery)+'">'+
         '<select id="histRange" class="search" style="max-width:150px">'+rangeOpts.map(function(r){return '<option value="'+r[0]+'"'+(state.histRange===r[0]?"selected":"")+'>'+r[1]+'</option>';}).join("")+'</select>'+
         '<select id="histStatus" class="search" style="max-width:140px">'+stOpts.map(function(s){return '<option value="'+esc(s)+'"'+(state.histStatus===s?" selected":"")+'>'+s+'</option>';}).join("")+'</select>'+
-      '</div>'+
+      '</div>';
+    body.innerHTML =
       kpis+custKpis+trendHtml+topHtml+
       (hist.length?'<div class="ordlist">'+rows+'</div>':empty)+
       '<div class="note"><b>说明</b>　历史订单只显示已完成 / 作废的单，进行中的单在「订单看板」处理；指标与排行随上方筛选联动。</div>';
@@ -4752,6 +4761,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
   function renderIngs(){
     var body = document.getElementById("adminBody");
+    var tb = document.getElementById("adminToolbar");
     var cats = ["全部"].concat(CATEGORIES);
     var chips = cats.map(function(c){
       return '<button class="chip '+(state.catFilter===c?"active":"")+'" data-cat="'+esc(c)+'">'+esc(c)+'</button>';
@@ -4787,22 +4797,23 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
     var first = !document.getElementById("ingSearch");
     if(first){
-      body.innerHTML =
+      tb.innerHTML =
         '<div class="chips">'+chips+'</div>' +
         '<div class="toolbar">' +
           '<input type="search" id="ingSearch" class="search" placeholder="搜索配料名称…" value="'+esc(state.ingQuery)+'">' +
           '<button class="btn" id="addIngBtn">＋ 新增配料</button>' +
         '</div>' +
-        '<div class="legend">右侧刻度 = 每单位热量（0–5 大卡）</div>' +
+        '<div class="legend">右侧刻度 = 每单位热量（0–5 大卡）</div>';
+      body.innerHTML =
         '<div class="ing-table" id="ingRows"></div>';
-      body.querySelectorAll(".chip").forEach(function(c){ c.addEventListener("click",function(){ state.catFilter=c.dataset.cat; renderIngs(); }); });
+      tb.querySelectorAll(".chip").forEach(function(c){ c.addEventListener("click",function(){ state.catFilter=c.dataset.cat; renderIngs(); }); });
       document.getElementById("addIngBtn").addEventListener("click",function(){ openIngModal(null); });
       document.getElementById("ingSearch").addEventListener("input",function(e){ state.ingQuery=e.target.value; renderIngs(); });
     }
     var ingList=document.getElementById("ingRows");
     if(ingList) ingList.innerHTML = rows||'<div class="empty">没有匹配的配料</div>';
 
-    body.querySelectorAll(".chip").forEach(function(c){
+    tb.querySelectorAll(".chip").forEach(function(c){
       c.classList.toggle("active", c.dataset.cat===state.catFilter);
     });
 
@@ -5210,6 +5221,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
   function renderBeans(){
     var body=document.getElementById("adminBody");
+    var tb=document.getElementById("adminToolbar");
     var rows=state.beans;
     var targets=db.ings.filter(function(i){ return i.category==="基底" && i.unit==="g"; });
     state.beanFilter = state.beanFilter || "all";
@@ -5393,8 +5405,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
           : '还没有报价。点「＋ 加一袋」，把每袋的克数、总价、货源填进来，就能按每公斤价排榜比价。')+'</div>';
     }
 
-    body.innerHTML =
-      '<div id="beanKpis" class="bean-kpis">'+kpiHtml(kpi)+'</div>'+
+    tb.innerHTML =
       '<div class="bean-bar">'+
         '<div class="bean-chips">'+chipsHtml+'</div>'+
         '<div class="bean-spacer">'+
@@ -5405,7 +5416,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
           '</select>'+
           '<button class="btn" id="addBeanRow">＋ 加一袋</button>'+
         '</div>'+
-      '</div>'+
+      '</div>';
+    body.innerHTML =
+      '<div id="beanKpis" class="bean-kpis">'+kpiHtml(kpi)+'</div>'+
       '<div class="bean-chan" id="beanChan">'+chanHtml()+'</div>'+
       beanUnitBarHtml(narrow)+
       listHtml+
@@ -5454,7 +5467,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     var sortSel=document.getElementById("beanSort");
     if(sortSel) sortSel.addEventListener("change",function(){ state.beanSort=sortSel.value; renderBeans(); });
 
-    body.querySelectorAll("[data-bchip]").forEach(function(btn){
+    tb.querySelectorAll("[data-bchip]").forEach(function(btn){
       btn.addEventListener("click",function(){ state.beanFilter=btn.dataset.bchip; renderBeans(); });
     });
 
@@ -5730,6 +5743,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
   function renderQuotes(){
     var body=document.getElementById("adminBody");
+    var tb=document.getElementById("adminToolbar");
     if(!state.qLoadedOnce){
       state.qLoadedOnce=true;
       if(!state.quotes.length && supaReady() && adminPass()){
@@ -5914,11 +5928,12 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       ? groups.map(groupHtml).join("")
       : '<div class="bean-empty">'+(rows.length? "" : '还没有辅料报价。点「＋ 加一条报价」，把同一品类不同品牌的包装量和价格填进来，就能按 ¥/L、¥/kg 组内排榜。')+'</div>';
 
-    body.innerHTML =
+    tb.innerHTML =
       '<div class="qp-top">'+
         '<div class="qp-lead">辅料比价：<b>同一个品类才有可比性</b>——莫林焦糖和陶诗奇焦糖可以比，和牛奶不行。液体按 ¥/L、粉酱按 ¥/kg，选中的那条一键写入对应配料的采购价。</div>'+
         addBtn+
-      '</div>'+
+      '</div>';
+    body.innerHTML =
       summary+
       formHtml+
       listHtml+
@@ -6093,6 +6108,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
   function renderProducts(){
     var body = document.getElementById("adminBody");
+    var tb = document.getElementById("adminToolbar");
     var q = state.prodQuery.trim();
     var tagFilter = state.prodTagFilter || "";
     var list = db.products.filter(function(p){
@@ -6207,7 +6223,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     ];
     var first = !document.getElementById("prodSearch");
     if(first){
-      body.innerHTML =
+      tb.innerHTML =
         '<div class="chips">'+catChips+'</div>' +
         '<div class="toolbar">' +
           '<input type="search" id="prodSearch" class="search" placeholder="'+esc(W().search)+'" value="'+esc(state.prodQuery)+'">' +
@@ -6215,13 +6231,14 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
           ddHtml("prodSort", sortOpts, state.prodSort, "排序") +
           '<button class="btn" id="addProdBtn">'+esc(W().add)+'</button>' +
         '</div>' +
+        '<div class="legend">右侧刻度 = '+esc(W().kcalTitle)+'（0–'+W().rulerMax+' 大卡）</div>';
+      body.innerHTML =
         '<div id="prodBatchBar"></div>' +
         '<div id="prodFilterBar"></div>' +
-        '<div class="legend">右侧刻度 = '+esc(W().kcalTitle)+'（0–'+W().rulerMax+' 大卡）</div>' +
         '<div class="prod-list" id="prodList"></div>';
-      body.querySelectorAll(".chip").forEach(function(c){ c.addEventListener("click",function(){ state.prodCatFilter=c.dataset.pcat; renderProducts(); }); });
+      tb.querySelectorAll(".chip").forEach(function(c){ c.addEventListener("click",function(){ state.prodCatFilter=c.dataset.pcat; renderProducts(); }); });
       document.getElementById("prodSearch").addEventListener("input",function(e){ state.prodQuery=e.target.value; renderProducts(); });
-      initDropdowns(body);
+      initDropdowns(tb);
       document.getElementById("dd-prodTag").addEventListener("dd-select",function(e){ state.prodTagFilter=e.detail; renderProducts(); });
       document.getElementById("dd-prodSort").addEventListener("dd-select",function(e){ state.prodSort=e.detail; renderProducts(); });
       document.getElementById("addProdBtn").addEventListener("click",function(){ openProductModal(null); });
@@ -6247,7 +6264,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         '</div>';
       } else { batchBar.innerHTML=''; }
     }
-    body.querySelectorAll(".chip").forEach(function(c){
+    tb.querySelectorAll(".chip").forEach(function(c){
       c.classList.toggle("active", c.dataset.pcat===state.prodCatFilter);
     });
     var listEl=document.getElementById("prodList");
