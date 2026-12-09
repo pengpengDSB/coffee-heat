@@ -307,6 +307,13 @@
   .hval em{font-style:normal;font-size:10px;letter-spacing:.1em;color:#FFF;border:1px solid rgba(255,255,255,.45);padding:3px 7px;margin-left:4px}
   .hgo{position:absolute;right:22px;bottom:30px;background:none;border:none;border-bottom:1px solid rgba(255,255,255,.7);
     color:#FFF;font:inherit;font-size:10.5px;letter-spacing:.12em;padding:0 0 3px;cursor:pointer}
+  .hero-tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+  .hero-tag{display:inline-flex;align-items:center;font-size:9.5px;letter-spacing:.12em;color:#FFF;
+    background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.34);padding:3px 10px;border-radius:999px;
+    backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);text-shadow:0 1px 6px rgba(0,0,0,.3)}
+  .hero-tag.gold{background:rgba(196,150,92,.24);border-color:rgba(214,178,128,.55);color:#F3E2C6}
+  .hero-line{font-size:11px;letter-spacing:.14em;color:rgba(255,255,255,.9);margin-bottom:8px;
+    font-family:"Noto Serif SC",serif;font-weight:400;text-shadow:0 1px 8px rgba(0,0,0,.35)}
 
   .stripwrap{margin-top:22px}
   .striphead{display:flex;justify-content:space-between;margin:0 22px;font-size:10px;color:var(--gray);letter-spacing:.1em}
@@ -316,8 +323,11 @@
   .pickhead{display:flex;justify-content:space-between;margin:0 22px;font-size:9.5px;color:var(--gray-2);letter-spacing:.14em}
   .pickrow{display:flex;gap:9px;margin:12px 22px 0}
   .pcard{flex:1;min-width:0;background:none;border:none;padding:0;text-align:left;font:inherit;cursor:pointer}
-  .pth{width:100%;aspect-ratio:1/1.16;overflow:hidden;background:#EFEDE6;border-radius:6px}
+  .pth{position:relative;width:100%;aspect-ratio:1/1.16;overflow:hidden;background:#EFEDE6;border-radius:6px}
   .pth img{width:100%;height:100%;object-fit:cover;display:block}
+  .ptflag{position:absolute;left:7px;top:7px;font-size:8.5px;letter-spacing:.08em;color:#FFF;
+    background:rgba(20,17,14,.5);border:1px solid rgba(255,255,255,.28);padding:2px 7px;border-radius:999px;
+    backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);white-space:nowrap}
   .ptag{font-size:10px;color:var(--brown);letter-spacing:.08em;margin-top:8px}
   .pn{font-size:12px;font-weight:500;letter-spacing:.03em;margin-top:3px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .pk{font-size:10px;color:var(--gray);margin-top:3px;letter-spacing:.02em}
@@ -933,6 +943,26 @@
     return '<span class="m-tag tag-'+esc(t.color||"gold")+'">'+esc(t.label)+'</span>';
   }
   function tagBadgesHtml(p){ return (p.tags||[]).map(tagBadgeHtml).join(""); }
+  /* 标签对应的氛围短句：按标签文案关键词兜底，未命中给通用句 */
+  function tagMood(label){
+    var l=label||"";
+    if(/上新|新品|首发/.test(l)) return "刚上新，值得一试";
+    if(/当季|季节|桂花|时令/.test(l)) return "应季一杯，正当时";
+    if(/轻|低卡|无负担|清爽/.test(l)) return "清爽无负担的一杯";
+    if(/热销|爆款|招牌|人气|推荐/.test(l)) return "这杯，店里点单率靠前";
+    return "店里常被点到的一杯";
+  }
+  function firstTagOf(p){ return (p.tags&&p.tags[0])?tagById(p.tags[0]):null; }
+  /* hero 深色大图款徽章：半透明磨砂 + 白描边，暖金类标签给暖金强调 */
+  function heroTagsHtml(p){
+    var ids=(p&&p.tags)||[];
+    if(!ids.length) return "";
+    return ids.map(function(id){
+      var t=tagById(id); if(!t) return "";
+      var warm=/gold|clay/.test(t.color||"gold");
+      return '<span class="hero-tag'+(warm?" gold":"")+'">'+esc(t.label)+'</span>';
+    }).join("");
+  }
   function kcalPerUnit(i){ if(!i) return 0; return (+i.kJ||0)/KJ/(+i.base||100); }
   function tierCfg(){ return IND_TIER[INDUSTRY] || IND_TIER.drink; }
   function tier(k,big){ var L=tierCfg(); return k<L.low?"低卡":k<=L.mid?"中卡":"高卡"; }
@@ -1178,9 +1208,12 @@
   function heroFor(p){
     var c=productKcal(p,defaultMilk(p));
     var img=p.image?'<img id="himg" src="'+esc(p.image)+'" alt="" decoding="async">':"";
+    var ft=firstTagOf(p);
+    var mood=ft?'<div class="hero-line" id="hmood">'+esc(tagMood(ft.label))+'</div>':'<div class="hero-line" id="hmood" style="display:none"></div>';
     return '<div class="hero"><div class="hmedia">'+img+'<div class="hscrim"></div></div>'+
       '<div class="hbrand"><span>'+esc(siteName())+'</span><span>NANJING · 2026</span></div>'+
-      '<div class="hmeta"><div class="hname" id="hname">'+esc(p.name)+'</div>'+
+      '<div class="hmeta"><div class="hero-tags" id="htags">'+heroTagsHtml(p)+'</div>'+mood+
+        '<div class="hname" id="hname">'+esc(p.name)+'</div>'+
         '<div class="hsub" id="hsub">'+esc(subline(p))+'</div></div>'+
       '<div class="hval"><b id="hnum">≈'+nz(c.total)+'</b><span>大卡</span><em id="htier">'+esc(tier(c.total,p.big))+'</em></div>'+
       '<button class="hgo" id="hgo" data-sel="'+p.id+'">看'+W().ing+'</button>'+
@@ -1209,8 +1242,10 @@
     return chosen.filter(function(x){return x.p;}).map(function(x){
       var k=productKcal(x.p,defaultMilk(x.p)).total;
       var tag=x.tag?'<div class="ptag">'+esc(x.tag)+'</div>':"";
+      var ft=firstTagOf(x.p);
+      var flag=ft?'<span class="ptflag">'+esc(ft.label)+'</span>':"";
       return '<button class="pcard" data-sel="'+x.p.id+'">'+
-        '<div class="pth">'+(x.p.image?'<img loading="lazy" decoding="async" src="'+esc(x.p.image)+'" alt="">':'')+'</div>'+
+        '<div class="pth">'+(x.p.image?'<img loading="lazy" decoding="async" src="'+esc(x.p.image)+'" alt="">':'')+flag+'</div>'+
         tag+
         '<div class="pn">'+esc(x.p.name)+'</div>'+
         '<div class="pk"><b>≈'+r1(k).toFixed(1)+'</b> 大卡</div>'+
@@ -1280,6 +1315,11 @@
     document.getElementById("hnum").textContent="≈"+nz(c.total);
     document.getElementById("htier").textContent=tier(c.total,p.big);
     document.getElementById("hgo").dataset.sel=id;
+    var ft=firstTagOf(p);
+    var ht=document.getElementById("htags");
+    if(ht) ht.innerHTML=heroTagsHtml(p);
+    var hm=document.getElementById("hmood");
+    if(hm){ if(ft){ hm.style.display=""; hm.textContent=tagMood(ft.label); } else { hm.style.display="none"; hm.textContent=""; } }
     var sv=document.getElementById("stripval");
     if(sv) sv.textContent="第 "+rankOf(id)+" 轻 · 共 "+db.products.length+" "+W().unit;
     var mk=app.querySelector(".marks");
