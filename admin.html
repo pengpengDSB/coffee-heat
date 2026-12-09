@@ -1177,6 +1177,12 @@
   .idx{display:flex;flex-direction:column;align-items:flex-start;gap:5px}
   .prod-check{display:flex;align-items:center;cursor:pointer}
   .prod-check input{width:15px;height:15px;accent-color:var(--ink);cursor:pointer;margin:0}
+  .prod-sw{position:relative;width:34px;height:19px;border-radius:999px;background:var(--line);border:none;cursor:pointer;flex:none;padding:0;transition:background .15s}
+  .prod-sw i{position:absolute;top:2px;left:2px;width:15px;height:15px;border-radius:999px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:left .15s}
+  .prod-sw.on{background:var(--ink)}
+  .prod-sw.on i{left:17px}
+  .prod-sw-lbl{font-size:10.5px;color:var(--ink-faint);letter-spacing:.08em;margin-right:4px;align-items:center}
+  .ing-ops .prod-sw-lbl.off{color:#A8635A}
   .drag-grip{width:16px;height:10px;opacity:.4;cursor:grab;color:var(--ink-soft);
     background-image:radial-gradient(currentColor 1px, transparent 1.5px);background-size:5px 5px;background-position:left top}
   .drag-grip:hover{opacity:.9;color:var(--ink)}
@@ -6154,7 +6160,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         '<div class="prod-top"><span class="prod-name">'+esc(p.name)+tagBadgesHtml(p)+(p.active===false?'<span class="prod-off">已停用</span>':"")+'<span class="prod-cat">'+esc(p.big)+(milkLabel?' · '+milkLabel:'')+(p.size?' · '+esc(p.size):"")+'</span></span></div>' +
         '<div class="prod-meta">'+allRecipeItems(p).length+' 项'+W().ing+(INDUSTRY!=="meal" && p.milkOptions.length?' · 牛奶候选 '+p.milkOptions.length+' 款':"")+'</div>' +
         '<div class="prod-meta" style="font-size:11px;letter-spacing:.02em">'+costHtml+'</div>' +
-        '<div class="ing-ops"><button class="btn sm ghost" data-edit-p="'+p.id+'">编辑</button>' +
+        '<div class="ing-ops"><button class="prod-sw '+(p.active===false?"":"on")+'" data-sw-p="'+p.id+'" role="switch" aria-checked="'+(p.active!==false)+'" title="'+(p.active===false?"上架":"停用")+'"><i></i></button>' +
+        '<span class="prod-sw-lbl'+(p.active===false?" off":"")+'">'+(p.active===false?"已停用":"上架中")+'</span>' +
+        '<button class="btn sm ghost" data-edit-p="'+p.id+'">编辑</button>' +
         '<button class="btn sm ghost" data-copy-p="'+p.id+'">复制</button>' +
         '<button class="btn sm danger" data-del-p="'+p.id+'">删除</button></div>' +
         '</div>' +
@@ -6286,6 +6294,15 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     var bOff=document.getElementById("batchOff"); if(bOff) bOff.addEventListener("click",function(){ setBatchActive(false); });
     var bDel=document.getElementById("batchDel"); if(bDel) bDel.addEventListener("click",batchDelete);
     var bClear=document.getElementById("batchClear"); if(bClear) bClear.addEventListener("click",function(){ state.prodSel=[]; renderProducts(); });
+
+    async function toggleActive(id){
+      var t=byId(db.products,id); if(!t) return;
+      t.active = t.active===false ? true : false;
+      save(); render();
+      await syncRemote();
+      toast((t.active!==false?"已上架 ":"已下架 ")+t.name+" 并同步云端");
+    }
+    body.querySelectorAll("[data-sw-p]").forEach(function(b){ b.addEventListener("click",function(){ toggleActive(b.dataset.swP); }); });
 
     /* ---- 自定义排序：↑↓ 按钮 + 拖拽（仅自定义顺序模式） ---- */
     function persistOrder(){
