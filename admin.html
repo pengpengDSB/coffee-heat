@@ -360,6 +360,13 @@
   .cmk .v{font-size:24px;font-weight:500;color:var(--ink);font-variant-numeric:tabular-nums;line-height:1.15}
   .cmk .v small{font-size:12px;color:var(--ink-soft);margin-left:3px}
   .cmk .m{font-size:11px;color:var(--ink-soft);margin-top:6px}
+  .hist-top{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:16px}
+  .hist-top-title{font-size:10.5px;letter-spacing:.08em;color:var(--ink-faint);margin-bottom:8px}
+  .hist-row{display:grid;grid-template-columns:22px 1fr 72px;gap:10px;align-items:center;padding:8px 0;border-bottom:1px dashed var(--line)}
+  .hist-row:last-child{border-bottom:none}
+  .hist-rank{font-size:12px;color:var(--ink-faint);text-align:center;font-variant-numeric:tabular-nums}
+  .hist-name{font-size:13px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .hist-qty{font-size:12.5px;text-align:right;font-variant-numeric:tabular-nums;color:var(--ink-soft);white-space:nowrap}
   .cm-card{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
   .cm-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--line);font-size:11.5px;color:var(--ink-soft)}
   .cm-head b{font-size:13px;color:var(--ink);font-weight:600}
@@ -2194,6 +2201,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     catFilter:"全部", shopCat:"全部",
     selProduct:null, milkSel:{},
     ingQuery:"", prodQuery:"", heatFilter:"全部", shopQuery:"", cmQuery:"",
+    histRange:"all", histStatus:"全部", histQuery:"",
     prodSort:"custom", // custom | kcal-asc | kcal-desc（热量排序为临时视图，不写回自定义顺序）
     modal:null, // {type:'ing'|'product', id:null}
     beans:[],
@@ -3338,6 +3346,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         '<div class="side-title">经营</div>' +
         '<button data-tab="products" class="'+(state.tab==="products"?"active":"")+'">'+IC_CUP+'<span>'+esc(W().item+'管理')+'</span></button>' +
         '<button data-tab="orders" class="'+(state.tab==="orders"?"active":"")+'">'+IC_BILL+'<span>订单看板</span></button>' +
+        '<button data-tab="history" class="'+(state.tab==="history"?"active":"")+'">'+ICON_LOG+'<span>历史订单</span></button>' +
         '<button data-tab="customers" class="'+(state.tab==="customers"?"active":"")+'">'+IC_USER+'<span>顾客</span></button>' +
       '</div>' +
       '<div class="side-group">' +
@@ -3417,6 +3426,10 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     else if(state.tab==="customers"){
       renderCustomers();
       if(!ordLoaded){ loadAdminOrders().then(function(){ if(state.tab==="customers") renderCustomers(); }); }
+    }
+    else if(state.tab==="history"){
+      renderHistory();
+      if(!ordLoaded){ loadAdminOrders().then(function(){ if(state.tab==="history") renderHistory(); }); }
     }
     else renderOrders();
   }
@@ -4120,6 +4133,128 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     });
 
     startOrderWatch();   /* 新单提醒：全局 8 秒轮询，取代原先只在本页生效的 10 秒定时器 */
+  }
+
+  function renderHistory(){
+    var body=document.getElementById("adminBody");
+    if(!body) return;
+    if(!ordLoaded){ body.innerHTML='<div class="empty">正在读取订单…</div>'; loadAdminOrders().then(renderHistory); return; }
+
+    var LIVE={"待制作":1,"制作中":1};
+    var all=adminOrders||[];
+    var range=state.histRange||"all";
+    var stFilter=state.histStatus||"全部";
+    var q=(state.histQuery||"").trim().toLowerCase();
+    var now=Date.now();
+
+    function inRange(o){
+      if(range==="all") return true;
+      var ct=o.created_at?new Date(o.created_at):null;
+      if(!ct||isNaN(ct.getTime())) return true;
+      var days=range==="7"?7:30;
+      return (now-ct.getTime())<=days*86400000;
+    }
+    function matchQ(o){
+      if(!q) return true;
+      return [o.order_no,o.buyer_nick,o.buyer_phone].some(function(v){ return String(v==null?"":v).toLowerCase().indexOf(q)>=0; });
+    }
+
+    /* 历史 = 非进行中（已取餐 / 作废 / 已取消），跨今天和过去 */
+    var hist=all.filter(function(o){ return !LIVE[o.status] && inRange(o) && matchQ(o); });
+    if(stFilter!=="全部") hist=hist.filter(function(o){ return (o.status||"")===stFilter; });
+    hist.sort(function(a,b){ return new Date(b.created_at)-new Date(a.created_at); });
+
+    var n=hist.length;
+    var valid=hist.filter(function(o){ return o.status!=="作废" && o.status!=="已取消"; });
+    var revenue=valid.reduce(function(s,o){ return s+(+o.total||0); },0);
+    var voids=hist.filter(function(o){ return o.status==="作废"||o.status==="已取消"; }).length;
+    var avg=valid.length?revenue/valid.length:0;
+    var voidRate=n?Math.round(voids/n*100):0;
+
+    /* 热销 TOP：按杯数；订单行无单品单价，不估单品营收 */
+    var top={};
+    valid.forEach(function(o){ (o.items||[]).forEach(function(it){ var nm=(it&&it.name)||""; if(!nm) return; top[nm]=(top[nm]||0)+(+it.qty||1); }); });
+    var topList=Object.keys(top).map(function(k){ return {name:k,qty:top[k]}; }).sort(function(a,b){ return b.qty-a.qty; }).slice(0,5);
+    var maxQty=topList.length?topList[0].qty:1;
+
+    var kpis='<div class="cm-kpis">'+
+      '<div class="cmk"><div class="k">历史订单</div><div class="v">'+n+'<small>单</small></div><div class="m">当前筛选范围 · 不含进行中</div></div>'+
+      '<div class="cmk"><div class="k">累计营收</div><div class="v">¥'+r2(revenue)+'</div><div class="m">不含作废单</div></div>'+
+      '<div class="cmk"><div class="k">客单价</div><div class="v">¥'+r2(avg)+'</div><div class="m">营收 / 有效订单</div></div>'+
+      '<div class="cmk"><div class="k">作废 / 作废率</div><div class="v">'+voids+'<small>单</small></div><div class="m">'+voidRate+'% 订单作废</div></div>'+
+      '</div>';
+
+    var topHtml="";
+    if(topList.length){
+      topHtml='<div class="hist-top"><div class="hist-top-title">热销 TOP '+topList.length+'（按杯数）</div>'+
+        topList.map(function(t,i){
+          var pct=Math.round(t.qty/maxQty*100);
+          return '<div class="hist-row"><span class="hist-rank">'+(i+1)+'</span>'+
+            '<span class="hist-name">'+esc(t.name)+'</span>'+
+            '<span class="hist-bar"><i style="width:'+pct+'%"></i></span>'+
+            '<span class="hist-qty">'+t.qty+' 杯</span></div>';
+        }).join("")+'</div>';
+    }
+
+    var rangeOpts=[["all","全部时间"],["7","近 7 天"],["30","近 30 天"]];
+    var stOpts=["全部","已取餐","作废"];
+
+    var rows=hist.map(function(o){
+      var items=(o.items||[]).map(function(x){
+        var bits=itemBits(x);
+        return '<div><b>'+esc(x.name)+' × '+x.qty+'</b>　'+esc(bits)+'</div>';
+      }).join("");
+      var st=o.status||"已取餐";
+      var oc=costOfOrder(o);
+      var costBit=oc.any
+        ? ('　·　原料 ¥'+r2(oc.total)+(oc.complete?"":"（部分未定价）")+(oc.any&&o.total!=null?('　毛利 ¥'+r2((+o.total||0)-oc.total)):""))
+        : "";
+      var ops="";
+      if(st==="已取餐"||st==="作废"||st==="已取消") ops='<button class="btn sm ghost" data-no="'+esc(o.order_no)+'" data-st="制作中">退回制作中</button>';
+      if(st!=="作废"&&st!=="已取消") ops+='<button class="btn sm danger" data-no="'+esc(o.order_no)+'" data-st="作废">作废</button>';
+      if(st==="作废"||st==="已取消") ops+='<button class="btn sm danger" data-del-ord="'+esc(o.order_no)+'">删除</button>';
+      return '<div class="ord">'+
+        '<div class="ord-top"><div><span class="ordno">'+esc(o.order_no)+'</span> <span class="st '+stCls(st)+'">'+esc(st)+'</span></div>'+
+        '<div class="ord-time">'+hm(o.created_at)+' · 到店自取</div></div>'+
+        '<div class="ord-items">'+items+'</div>'+
+        (o.note?'<div class="ord-note">备注：'+esc(o.note)+'</div>':"")+
+        ((o.buyer_phone||o.buyer_nick)?'<div class="ord-note">顾客：'+esc((o.buyer_nick||"")+(o.buyer_nick&&o.buyer_phone?" · ":"")+(o.buyer_phone?String(o.buyer_phone).replace(/(\d{3})\d{4}(\d{4})/,"$1****$2"):""))+'</div>':"")+
+        '<div class="ord-foot"><div class="ord-sum">'+(o.total!=null?('¥<b>'+r2(o.total)+'</b>'):"—")+'　·　≈'+(o.total_kcal||0)+' 大卡'+costBit+'</div>'+
+        '<div class="ord-ops">'+ops+'</div></div></div>';
+    }).join("");
+
+    var empty=n?"":'<div class="empty">当前筛选范围内还没有历史订单。</div>';
+
+    body.innerHTML =
+      '<div class="toolbar">'+
+        '<input type="search" id="histSearch" class="search" placeholder="单号 / 昵称 / 手机号" value="'+esc(state.histQuery)+'">'+
+        '<select id="histRange" class="search" style="max-width:150px">'+rangeOpts.map(function(r){return '<option value="'+r[0]+'"'+(state.histRange===r[0]?"selected":"")+'>'+r[1]+'</option>';}).join("")+'</select>'+
+        '<select id="histStatus" class="search" style="max-width:140px">'+stOpts.map(function(s){return '<option value="'+esc(s)+'"'+(state.histStatus===s?" selected":"")+'>'+s+'</option>';}).join("")+'</select>'+
+      '</div>'+
+      kpis+topHtml+
+      (hist.length?'<div class="ordlist">'+rows+'</div>':empty)+
+      '<div class="note"><b>说明</b>　历史订单只显示已完成 / 作废的单，进行中的单在「订单看板」处理；指标与排行随上方筛选联动。</div>';
+
+    var hs=document.getElementById("histSearch");
+    if(hs) hs.addEventListener("input",function(e){ state.histQuery=e.target.value; renderHistory(); });
+    var hr=document.getElementById("histRange");
+    if(hr) hr.addEventListener("change",function(e){ state.histRange=e.target.value; renderHistory(); });
+    var hst=document.getElementById("histStatus");
+    if(hst) hst.addEventListener("change",function(e){ state.histStatus=e.target.value; renderHistory(); });
+
+    Array.prototype.forEach.call(body.querySelectorAll("[data-st]"),function(b){
+      b.addEventListener("click",function(){
+        if(ordMock){ alert("示例数据，接入云端后即可改状态。"); return; }
+        setOrderStatus(b.dataset.no,b.dataset.st).then(function(){ if(state.tab==="history") renderHistory(); });
+      });
+    });
+    Array.prototype.forEach.call(body.querySelectorAll("[data-del-ord]"),function(b){
+      b.addEventListener("click",function(){
+        if(ordMock){ alert("示例数据，接入云端后即可删除。"); return; }
+        if(!confirm("删除订单 "+b.dataset.delOrd+"？删了不可恢复（只有「作废」的单能删）。")) return;
+        deleteOrder(b.dataset.delOrd).then(function(){ if(state.tab==="history") renderHistory(); });
+      });
+    });
   }
 
   async function setOrderStatus(no,st){
