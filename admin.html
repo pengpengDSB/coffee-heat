@@ -170,8 +170,9 @@
   .ghost-btn{border:none;background:none;color:var(--ink-soft);font:inherit;font-size:11px;cursor:pointer;padding:8px 10px;border-radius:2px;white-space:nowrap;letter-spacing:.08em}
   .ghost-btn:hover{background:var(--paper-2);color:var(--ink)}
   .check-list{display:flex;flex-direction:column;gap:9px}
-  .check-row{display:flex;align-items:center;gap:9px;font-size:13px;color:var(--ink);cursor:pointer;cursor:pointer}
-  .check-row input{width:15px;height:15px;accent-color:var(--ink)}
+  .check-row{display:flex;align-items:center;gap:9px;font-size:13px;color:var(--ink);cursor:pointer}
+  .check-row input{width:15px;height:15px;accent-color:var(--ink);flex:none;margin:0;position:relative;top:3.5px}
+  .check-row span{line-height:1}
   .qty-chips{display:flex;flex-wrap:wrap;gap:6px;margin:9px 0 2px}
   .qty-chip{border:1px solid var(--line);background:none;color:var(--ink-soft);font:inherit;font-size:11px;padding:5px 10px;border-radius:2px;cursor:pointer;letter-spacing:.04em}
   .qty-chip:active{background:var(--paper-2)}
@@ -233,7 +234,8 @@
   .bh-all{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid var(--line);
     border-radius:6px;background:var(--card-2);padding:11px 12px;margin:2px 0 14px}
   .bh-sw{display:flex;align-items:center;gap:9px;font-size:12.5px;color:var(--ink);cursor:pointer;letter-spacing:.06em}
-  .bh-sw input{width:15px;height:15px;accent-color:var(--ink)}
+  .bh-sw input{width:15px;height:15px;accent-color:var(--ink);flex:none;margin:0}
+  .bh-sw span{line-height:1}
   .bh-allhint{font-size:10.5px;color:var(--ink-faint);letter-spacing:.02em;text-align:right;line-height:1.6}
   .bh-list{border-top:1px solid var(--line)}
   .bh-tip{font-size:10.5px;color:var(--ink-soft);letter-spacing:.02em;line-height:1.8;border-top:1px solid var(--line);
@@ -275,7 +277,8 @@
   .rp-static{font-size:13px;color:var(--ink);padding:6px 0;line-height:1.6}
   .rp-list{margin:8px 0 0;padding-left:18px;font-size:12px;color:var(--ink-soft);max-height:170px;overflow:auto;line-height:1.7}
   .rp-list li{margin:2px 0}
-  .chk-line{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;font-size:12.5px;color:var(--ink-soft);margin:14px 0 4px}
+  .chk-line{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;font-size:12.5px;color:var(--ink-soft);margin:14px 0 4px;line-height:1}
+  .chk-line input{width:15px;height:15px;accent-color:var(--ink);flex:none;margin:0}
   .ing-meta{margin-top:7px;font-size:11.5px;color:var(--ink-soft);display:flex;flex-wrap:wrap;gap:4px 16px;letter-spacing:.02em}
   /* 豆价计算 · 询比价 */
   .bean-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
@@ -1073,7 +1076,8 @@
   .spec-opts{margin-top:6px;font-size:11.5px;color:var(--ink-soft);line-height:1.9}
   .spec-ctrl{display:flex;flex-wrap:wrap;gap:20px;align-items:center;margin-top:13px}
   .spec-sw{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;color:var(--ink);cursor:pointer;user-select:none}
-  .spec-sw input{width:15px;height:15px;accent-color:var(--ink);cursor:pointer;margin:0}
+  .spec-sw input{width:15px;height:15px;accent-color:var(--ink);cursor:pointer;margin:0;flex:none}
+  .spec-sw span{line-height:1}
   .ad-price{font-size:10.5px;font-weight:500;color:var(--ink);background:var(--card-2,#F7F3EC);
     border:1px solid var(--line);border-radius:999px;padding:1px 8px;letter-spacing:.02em}
   .spec-def{display:inline-flex;align-items:center;gap:8px;font-size:11.5px;color:var(--ink-faint);letter-spacing:.06em}
