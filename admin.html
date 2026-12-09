@@ -2072,10 +2072,13 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         if(!BOARD_MODE) await syncRemote();
       }
       if(!BOARD_MODE){
-        await loadIngCosts();   /* 已登录（口令还在 sessionStorage）就把采购价补回来 */
-        await loadAddonRows();  /* 加料表：订单成本要把加料那几克算进去 */
-        await loadBeansCloud(); /* 豆价表也从云端拉一次（表没建就静默跳过） */
         save();
+        /* 成本类后台静默补，不挡首帧：采购价 → 加料 → 豆价；补完在后台视图刷新一次 */
+        loadIngCosts()
+          .then(function(){ return loadAddonRows(); })
+          .then(function(){ return loadBeansCloud(); })
+          .then(function(){ save(); if(state.view==="admin") render(); })
+          .catch(function(){});
       }
       preloadBoardImgs();
     }catch(e){
