@@ -109,17 +109,19 @@
   /* ===== 通用卡片/控件 ===== */
   .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px}
   .ic{width:1em;height:1em;flex:none}
-  .thumb-ic{display:flex;align-items:center;justify-content:center;background:var(--gold-soft)!important;color:var(--gold);flex:none}
+  .thumb-ic{display:flex;align-items:center;justify-content:center;background:var(--card-2)!important;color:var(--gold);flex:none;border-radius:8px!important}
   .thumb-ic.mono{font-family:"Noto Sans SC",sans-serif;font-size:15px;color:#7A4E33;letter-spacing:0;line-height:1}
-  .thumb-ic .ic{width:46%;height:46%}
+  .thumb-ic .ic{width:56%;height:56%;stroke-width:1.8}
   .card h2{font-weight:500;font-size:14px;color:var(--ink);margin-bottom:5px;letter-spacing:.1em}
   .sub{font-size:11.5px;color:var(--ink-soft);margin-bottom:16px;letter-spacing:.02em}
 
   .chips{display:flex;flex-wrap:wrap;gap:7px;margin:14px 0}
   .chip{
-    border:1px solid var(--line);background:none;color:var(--ink-soft);
-    font:inherit;font-size:11.5px;padding:8px 13px;border-radius:0;cursor:pointer;letter-spacing:.06em;
+    border:1px solid var(--line);background:#fff;color:var(--ink-soft);
+    font:inherit;font-size:12px;padding:7px 14px;border-radius:999px;cursor:pointer;letter-spacing:.04em;line-height:1.4;
+    transition:background .15s,color .15s,border-color .15s;
   }
+  .chip:hover{border-color:var(--line-strong);color:var(--ink)}
   .chip.active{background:var(--ink);color:#fff;border-color:var(--ink)}
 
   .field{margin-bottom:14px}
@@ -4751,6 +4753,10 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     }
     var ingList=document.getElementById("ingRows");
     if(ingList) ingList.innerHTML = rows||'<div class="empty">没有匹配的配料</div>';
+
+    body.querySelectorAll(".chip").forEach(function(c){
+      c.classList.toggle("active", c.dataset.cat===state.catFilter);
+    });
 
     body.querySelectorAll("[data-edit-ing]").forEach(function(b){ b.addEventListener("click",function(){ openIngModal(b.dataset.editIng); }); });
     body.querySelectorAll("[data-replace-ing]").forEach(function(b){ b.addEventListener("click",function(){ openReplaceModal(b.dataset.replaceIng); }); });
