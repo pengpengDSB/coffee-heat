@@ -114,10 +114,9 @@
   .tag-clay{background:#F3E7E0;color:#A86350}
 
   .searchbar{display:flex;align-items:center;gap:9px;padding:16px 0 10px}
-  .search-toggle{flex:none;border:none;background:none;padding:4px;cursor:pointer;color:var(--gray-2);display:flex;align-items:center}
-  .search-toggle svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
-  .searchbox{flex:1;min-width:0;display:none;align-items:center;border-bottom:1px solid var(--line);padding-bottom:6px}
-  .searchbox.open{display:flex}
+  .searchbox{flex:1;min-width:0;display:flex;align-items:center;gap:9px;border-bottom:1px solid var(--line);padding-bottom:6px}
+  .search-ic{flex:none;display:flex;color:var(--gray-2)}
+  .search-ic svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
   .searchbox input{flex:1;min-width:0;border:none;background:none;font:inherit;font-size:12.5px;color:var(--ink);outline:none;letter-spacing:.05em}
   .searchbox input::placeholder{color:var(--gray-2);letter-spacing:.12em;font-size:11px}
 
@@ -729,7 +728,7 @@
   }
   var state = { tab:"home", selProduct:null, milkSel:{}, cat:"全部", heat:"全部", tag:"全部", q:"", mePage:null, selId:null,
     specs:{}, addons:{}, qty:{}, cart:[], sheet:false, viewOrder:null, orders:[], closed:false, descOpen:false,
-    activeFilter:"cat", searchOpen:false };
+    activeFilter:"cat" };
 
   /* ---------- 本机存储：购物车 / 匿名访客 / 订单 / 顾客身份，全部按商户分键 ---------- */
   var CART_KEY="cafe_cart_v1_"+TENANT, VIS_KEY="cafe_visitor_v1_"+TENANT, ORD_KEY="cafe_orders_v1_"+TENANT;
@@ -1402,8 +1401,7 @@
             '</aside>' +
             '<div class="menu-main">' +
               '<div class="searchbar">' +
-                '<button class="search-toggle" id="searchToggle" aria-label="搜索">'+IC.search+'</button>' +
-                '<div class="searchbox'+(state.searchOpen?' open':'')+'"><input id="q" type="text" placeholder="'+W().search+'" value="'+esc(state.q)+'"></div>' +
+                '<div class="searchbox"><span class="search-ic">'+IC.search+'</span><input id="q" type="text" placeholder="'+W().search+'" value="'+esc(state.q)+'"></div>' +
               '</div>' +
               '<div class="mrows" id="menuRows"></div>' +
               '<div class="foot" id="menuFoot"></div>' +
@@ -1428,13 +1426,6 @@
         var card=document.querySelector(".store-desc");
         if(card) card.classList.toggle("open", state.descOpen);
         this.textContent = state.descOpen?"收起 ∧":"更多 ∨";
-      });
-      var searchToggle=document.getElementById("searchToggle");
-      if(searchToggle) searchToggle.addEventListener("click",function(){
-        state.searchOpen=!state.searchOpen;
-        var box=document.querySelector(".searchbox");
-        if(box) box.classList.toggle("open", state.searchOpen);
-        if(state.searchOpen){ var inp=document.getElementById("q"); if(inp) inp.focus(); }
       });
       document.getElementById("q").addEventListener("input",function(e){ state.q=e.target.value; renderMenu(); });
       setupStoreDist();
