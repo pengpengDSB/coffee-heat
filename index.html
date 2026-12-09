@@ -307,13 +307,15 @@
   .hval em{font-style:normal;font-size:10px;letter-spacing:.1em;color:#FFF;border:1px solid rgba(255,255,255,.45);padding:3px 7px;margin-left:4px}
   .hgo{position:absolute;right:22px;bottom:30px;background:none;border:none;border-bottom:1px solid rgba(255,255,255,.7);
     color:#FFF;font:inherit;font-size:10.5px;letter-spacing:.12em;padding:0 0 3px;cursor:pointer}
-  .hero-tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
-  .hero-tag{display:inline-flex;align-items:center;font-size:9.5px;letter-spacing:.12em;color:#FFF;
-    background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.34);padding:3px 10px;border-radius:999px;
-    backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);text-shadow:0 1px 6px rgba(0,0,0,.3)}
-  .hero-tag.gold{background:rgba(196,150,92,.24);border-color:rgba(214,178,128,.55);color:#F3E2C6}
-  .hero-line{font-size:11px;letter-spacing:.14em;color:rgba(255,255,255,.9);margin-bottom:8px;
-    font-family:"Noto Serif SC",serif;font-weight:400;text-shadow:0 1px 8px rgba(0,0,0,.35)}
+  .htop{position:absolute;left:22px;right:22px;top:64px}
+  .hero-tags{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+  .hero-tag{position:relative;display:inline-flex;align-items:center;font-weight:700;font-size:15px;letter-spacing:.04em;
+    padding:10px 18px;border-radius:6px 16px 8px 14px;transform:rotate(-3deg);
+    background:#D9783A;color:#FFF4E6;box-shadow:0 8px 20px rgba(180,88,32,.45)}
+  .hero-tag.alt{background:#F2C14E;color:#2A180C;box-shadow:0 8px 20px rgba(180,140,30,.4)}
+  .hero-tag::before{content:"";position:absolute;left:18px;top:-7px;width:48px;height:14px;background:rgba(242,193,78,.6);border-radius:2px;transform:rotate(-2deg)}
+  .hero-tag.alt::before{background:rgba(255,244,230,.55)}
+  .hero-line{font-family:"Noto Serif SC",serif;font-weight:600;color:#FFE9D2;font-size:16px;letter-spacing:.05em}
 
   .stripwrap{margin-top:22px}
   .striphead{display:flex;justify-content:space-between;margin:0 22px;font-size:10px;color:var(--gray);letter-spacing:.1em}
@@ -325,9 +327,9 @@
   .pcard{flex:1;min-width:0;background:none;border:none;padding:0;text-align:left;font:inherit;cursor:pointer}
   .pth{position:relative;width:100%;aspect-ratio:1/1.16;overflow:hidden;background:#EFEDE6;border-radius:6px}
   .pth img{width:100%;height:100%;object-fit:cover;display:block}
-  .ptflag{position:absolute;left:7px;top:7px;font-size:8.5px;letter-spacing:.08em;color:#FFF;
-    background:rgba(20,17,14,.5);border:1px solid rgba(255,255,255,.28);padding:2px 7px;border-radius:999px;
-    backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);white-space:nowrap}
+  .ptflag{position:absolute;left:8px;top:9px;font-size:10px;font-weight:700;letter-spacing:.03em;color:#FFF4E6;
+    background:#D9783A;padding:4px 9px;border-radius:5px 11px 5px 9px;transform:rotate(-3deg);
+    box-shadow:0 4px 10px rgba(180,88,32,.32);white-space:nowrap}
   .ptag{font-size:10px;color:var(--brown);letter-spacing:.08em;margin-top:8px}
   .pn{font-size:12px;font-weight:500;letter-spacing:.03em;margin-top:3px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .pk{font-size:10px;color:var(--gray);margin-top:3px;letter-spacing:.02em}
@@ -953,14 +955,14 @@
     return "店里常被点到的一杯";
   }
   function firstTagOf(p){ return (p.tags&&p.tags[0])?tagById(p.tags[0]):null; }
-  /* hero 深色大图款徽章：半透明磨砂 + 白描边，暖金类标签给暖金强调 */
+  /* hero 贴签徽章：不规则圆角 + 胶带感，焦糖橙 / 奶黄撞色，微倾斜 */
   function heroTagsHtml(p){
     var ids=(p&&p.tags)||[];
     if(!ids.length) return "";
-    return ids.map(function(id){
+    return ids.map(function(id,i){
       var t=tagById(id); if(!t) return "";
-      var warm=/gold|clay/.test(t.color||"gold");
-      return '<span class="hero-tag'+(warm?" gold":"")+'">'+esc(t.label)+'</span>';
+      var alt=i>0;
+      return '<span class="hero-tag'+(alt?" alt":"")+'">'+esc(t.label)+'</span>';
     }).join("");
   }
   function kcalPerUnit(i){ if(!i) return 0; return (+i.kJ||0)/KJ/(+i.base||100); }
@@ -1212,7 +1214,8 @@
     var mood=ft?'<div class="hero-line" id="hmood">'+esc(tagMood(ft.label))+'</div>':'<div class="hero-line" id="hmood" style="display:none"></div>';
     return '<div class="hero"><div class="hmedia">'+img+'<div class="hscrim"></div></div>'+
       '<div class="hbrand"><span>'+esc(siteName())+'</span><span>NANJING · 2026</span></div>'+
-      '<div class="hmeta"><div class="hero-tags" id="htags">'+heroTagsHtml(p)+'</div>'+mood+
+      '<div class="htop"><div class="hero-tags" id="htags">'+heroTagsHtml(p)+'</div>'+mood+'</div>'+
+      '<div class="hmeta">'+
         '<div class="hname" id="hname">'+esc(p.name)+'</div>'+
         '<div class="hsub" id="hsub">'+esc(subline(p))+'</div></div>'+
       '<div class="hval"><b id="hnum">≈'+nz(c.total)+'</b><span>大卡</span><em id="htier">'+esc(tier(c.total,p.big))+'</em></div>'+
