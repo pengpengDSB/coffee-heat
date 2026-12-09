@@ -338,6 +338,7 @@
   .hint-fold>summary::before{content:"▸";font-size:9px;color:var(--ink-faint)}
   .hint-fold[open]>summary::before{content:"▾"}
   .hint-fold .bean-hint{margin-top:8px}
+  .hint-fold p + p{margin-top:8px}
   .bean-empty{border:1px dashed var(--line);border-radius:10px;padding:26px 20px;text-align:center;font-size:12px;color:var(--ink-faint)}
   /* 窄窗口：一袋豆一张卡 */
   .bean-cards{display:flex;flex-direction:column;gap:12px}
@@ -4021,10 +4022,14 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     }
 
     var html = '<div class="set-head"><h2>加料 · 顾客点单时可以额外加的</h2>' +
+      '<details class="hint-fold"><summary>加料是什么 · 和规格的区别（说明）</summary>' +
       '<p>加料和规格是两件事：规格（糖度、冰量）免费、单选、只记做法；' +
       '加料<b>要加钱、可以选多份、要算进热量和订单明细</b>，所以单独管。</p>' +
       '<p>一条加料只要四样：叫什么、每份加多少钱、用哪个配料多少量、能加在哪些产品上。' +
       '热量不写死，按配料的单位热量现算 —— 配料以后补了千焦值，这里自动跟着对。</p>' +
+      '<div class="spec-note">为什么加料不塞进规格：规格是「一个维度选一个值」，' +
+      '加料是「每一项各自选 0、1、2 份，各自计钱」。数据结构不一样，硬塞会算错钱和热量。</div>' +
+      '</details>' +
       '<div class="set-sync">' + esc(addonMsg || ("线上共 " + addonRows.length + " 条加料 · 改完保存，顾客端刷新即生效")) + '</div>' +
       '</div>';
 
@@ -4063,9 +4068,6 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         (adminPass() ? '新增加料' : '新增加料（需先登录）') + '</button>' +
       '<span class="hint">加料的成本、热量都进订单，对账 CSV 里一起算；上面那行毛利就是顾客加一份你赚多少。</span>' +
       '</div>';
-
-    html += '<details class="hint-fold"><summary>加料与规格的区别（说明）</summary><div class="spec-note">为什么加料不塞进规格：规格是「一个维度选一个值」，' +
-      '加料是「每一项各自选 0、1、2 份，各自计钱」。数据结构不一样，硬塞会算错钱和热量。</div></details>';
 
     document.getElementById("adminBody").innerHTML = html;
 
@@ -4267,7 +4269,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
           '<button class="btn sm ghost" id="copySql">复制建表 SQL</button>' +
           '<button class="btn sm ghost" id="mockOrd">用示例数据预览版式</button></div>' :
         (list.length? '<div class="ordlist">'+rows+'</div>' : '<div class="empty">今天还没有订单。顾客端下单后会实时出现在这里。</div>')) +
-      '<div class="note"><b>说明</b>　状态由商家手动推进：待制作 → 制作中 → 已取餐。顾客端每 6 秒自动刷新状态。<br>本 Demo 不接在线支付，到店付款；「作废」用于处理下了不来的单。</div>';
+      '<div class="note"><b>说明</b>　状态由商家手动推进：待制作 → 制作中 → 已取餐。顾客端每 6 秒自动刷新状态。<br>暂不支持在线支付，到店付款；「作废」用于处理下了不来的单。</div>';
 
     var ar=body.querySelector("#armRemind");
     if(ar) ar.addEventListener("click",function(){ armReminder(); });

@@ -1941,7 +1941,7 @@
           (isMeal()?'':'<button class="merow" data-me="milk"><div class="t"><b>本店牛奶</b><span>固定配方，不同饮品搭配不同牛奶</span></div><div class="go">'+IC.go+'</div></button>') +
           ordBlock +
         '</div>' +
-        '<div class="foot" style="margin:30px 0 0">数据来自本店'+W().ing+'库与'+W().item+'配方，由商家后台统一维护。<br>下单到店自取，本 Demo 不含在线支付。</div>' +
+        '<div class="foot" style="margin:30px 0 0">数据来自本店'+W().ing+'库与'+W().item+'配方，由商家后台统一维护。<br>下单到店自取，暂不支持在线支付。</div>' +
       '</div>';
     Array.prototype.forEach.call(app.querySelectorAll(".merow"),function(b){
       b.addEventListener("click",function(){
@@ -2032,7 +2032,7 @@
       '<div class="cktot"><div class="l">共 '+cartCount()+' '+W().qtyUnit+' · 到店自取<br>整单热量 ≈'+r1(cartKcal())+' 大卡</div>'+
         '<div class="r"><b>'+(cartTotal()?money(cartTotal()):"—")+'</b><em>元</em></div></div>'+
       '<button class="cksub" id="cksub">提交订单</button>'+
-      '<div class="specnote" style="margin-top:12px">提交后生成取餐号，制作状态在「订单」页随时可查。本 Demo 不含在线支付，到店付款。</div>';
+      '<div class="specnote" style="margin-top:12px">提交后生成取餐号，制作状态在「订单」页随时可查。暂不支持在线支付，到店付款。</div>';
     Array.prototype.forEach.call(s.querySelectorAll("[data-edit]"),function(b){
       b.addEventListener("click",function(){
         var key=b.dataset.edit;
