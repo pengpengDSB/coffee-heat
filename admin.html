@@ -2295,7 +2295,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       '<div class="dd-menu">'+optsHtml+'</div>' +
     '</div>';
   }
-  function closeAllDD(scope){ (scope||document).querySelectorAll(".dd.open").forEach(function(d){ d.classList.remove("open"); }); }
+  function closeAllDD(scope){ (scope||document).querySelectorAll(".dd.open").forEach(function(d){ d.classList.remove("open"); }); var mm=document.getElementById("moreMenu"); if(mm) mm.classList.remove("open"); }
   function initDropdowns(scope){
     scope.querySelectorAll(".dd").forEach(function(dd){
       var trigger = dd.querySelector("[data-dd-trigger]");
@@ -3534,7 +3534,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     });
     var mb=document.getElementById("moreBtn"), mm=document.getElementById("moreMenu");
     if(mb&&mm){
-      mb.addEventListener("click",function(e){ e.stopPropagation(); mm.classList.toggle("open"); });
+      mb.addEventListener("click",function(e){ e.stopPropagation(); closeAllDD(document); mm.classList.toggle("open"); });
       mm.addEventListener("click",function(e){ e.stopPropagation(); });
       document.addEventListener("click",function(){ mm.classList.remove("open"); });
       Array.prototype.forEach.call(mm.querySelectorAll("button"),function(b){
