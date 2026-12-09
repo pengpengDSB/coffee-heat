@@ -2496,7 +2496,14 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     shield:'<path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/>',
     list:'<path d="M8 6h11M8 12h11M8 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01"/>',
     drop:'<path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/><path d="M9.5 14a2.5 2.5 0 0 0 2.5 2.5"/>',
-    leaf:'<path d="M5 19C5 10 11 5 19 5c0 8-5 14-14 14z"/><path d="M5 19c3-4 6-7 9-9"/>'
+    leaf:'<path d="M5 19C5 10 11 5 19 5c0 8-5 14-14 14z"/><path d="M5 19c3-4 6-7 9-9"/>',
+    cream:'<path d="M12 18c-2.2 0-3.6-1.1-3.6-2.6 0-.9.5-1.5 1.1-2.1.5-.5.7-1.6 1.6-2.3.6-.5.8-1.3.5-2.1"/><path d="M8 16.5c0-1.6 1.4-2.4 2.2-3.4"/><path d="M7.5 18h9"/>',
+    butter:'<rect x="5.5" y="9.5" width="13" height="7" rx="1.5"/><path d="M5.5 12h13"/><path d="M9 9.5V7h6v2.5"/>',
+    jam:'<path d="M7.5 9.5h9L15.7 18a2 2 0 0 1-2 1.7h-3.4a2 2 0 0 1-2-1.7L7.5 9.5z"/><path d="M8.8 6.5h6.4"/><path d="M9.8 9.5v1.8M14.2 9.5v1.8"/><circle cx="12" cy="14" r="1"/>',
+    flower:'<circle cx="12" cy="12" r="1.5"/><path d="M12 6.8c1.7 0 2.9 1.1 2.9 2.6M12 17.2c-1.7 0-2.9-1.1-2.9-2.6M6.8 12c0-1.7 1.1-2.9 2.6-2.9M17.2 12c0 1.7-1.1 2.9-2.6 2.9"/>',
+    herb:'<path d="M12 20V8"/><path d="M12 8c0-2.8 2.3-4.5 5-4.5 0 2.8-2.3 4.5-5 4.5z"/><path d="M12 12.5c0-2-1.6-3.4-3.8-3.4 0 2 1.6 3.4 3.8 3.4z"/>',
+    topping:'<circle cx="8" cy="9" r="1"/><circle cx="12" cy="7" r="1"/><circle cx="16" cy="9" r="1"/><circle cx="9.5" cy="13" r="1"/><circle cx="14.5" cy="13" r="1"/><path d="M6 17.5h12"/>',
+    misc:'<path d="M4 10h16a8 8 0 0 1-16 0z"/><path d="M12 10V6.5"/><circle cx="12" cy="5" r="1"/>'
   };
   function ic(name, cls){
     var body = IC[name]||IC.bean;
@@ -2507,10 +2514,16 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   function ingIcon(i){
     if(!i) return "bean";
     var c=(i.category||"");
+    if(c==="奶油") return "cream";
+    if(c==="黄油") return "butter";
+    if(c==="果酱") return "jam";
+    if(c==="花料") return "flower";
+    if(c==="香草") return "herb";
+    if(c==="顶料") return "topping";
+    if(c==="小料") return "misc";
     if(/奶/.test(c)) return "milk";
-    if(/糖浆|糖/.test(c)) return "syrup";
-    if(/酱|淋/.test(c)) return "syrup";
-    if(/浓缩|豆|咖/.test(c)) return "bean";
+    if(/糖浆|糖|酱|淋/.test(c)) return "syrup";
+    if(/浓缩|豆|咖|基底/.test(c)) return "bean";
     return "bean";
   }
   function tier(k, big){
@@ -4705,7 +4718,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       var refsN = refsOfIng(i.id).length;
       return '<div class="ing-row'+(i.active===false?' off':'')+'">' +
         '<div class="idx">'+String(idx+1).padStart(2,"0")+'</div>' +
-        (i.image?'<img class="ing-thumb" src="'+esc(i.image)+'" alt="">':'<div class="ing-thumb thumb-ic mono">'+esc(String(i.name||"").slice(0,1))+'</div>') +
+        (i.image?'<img class="ing-thumb" src="'+esc(i.image)+'" alt="">':'<div class="ing-thumb thumb-ic">'+ic(ingIcon(i))+'</div>') +
         '<div class="ing-body">' +
         '<div class="ing-top"><span class="ing-name">'+esc(i.name)+(i.brand?'<span class="ing-brand">'+esc(i.brand)+'</span>':"")+(i.active===false?'<span class="ing-off">已停用</span>':"")+'<span class="ing-cat">'+esc(i.category)+(i.milk_sub?' / '+esc(i.milk_sub):"")+' · '+esc(i.unit)+'</span></span></div>' +
         '<div class="ing-meta"><span>基准 每 '+esc(i.base)+esc(i.unit)+' · '+esc(i.kJ)+' 千焦</span>'+(i.note?'<span>'+esc(i.note)+'</span>':"")+'</div>' +
