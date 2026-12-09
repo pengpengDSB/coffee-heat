@@ -758,6 +758,16 @@
   .ordbar .cnt{font-size:11px;color:var(--ink-soft);letter-spacing:.08em}
   .ordbar .cnt b{font-family:"Archivo",sans-serif;font-size:20px;font-weight:400;color:var(--ink);margin-right:5px}
   .ordlist{display:flex;flex-direction:column;border-top:1px solid var(--line)}
+  .ord-board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;align-items:start}
+  .ord-col{background:var(--card);border:1px solid var(--line);border-radius:var(--radius)}
+  .ord-col-head{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line);font-size:12px;color:var(--ink);letter-spacing:.04em}
+  .ord-col-head .cnt{margin-left:auto;font-family:Archivo,sans-serif;font-size:13px;color:var(--ink-soft)}
+  .ord-col .ord{border-bottom:1px solid var(--line);padding:14px}
+  .ord-col .ord:last-child{border-bottom:none}
+  .ord-col-empty{padding:26px 14px;text-align:center;color:var(--ink-faint);font-size:11.5px}
+  .ord-col.void .ord-col-head{color:#9C4A38}
+  @media(max-width:1000px){.ord-board{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media(max-width:640px){.ord-board{grid-template-columns:1fr}}
   .ord{border-bottom:1px solid var(--line);padding:18px 0}
   .ord.wait{background:linear-gradient(90deg,rgba(122,78,51,.05),rgba(122,78,51,0) 60%)}
   .ord-top{display:flex;justify-content:space-between;align-items:baseline;gap:14px}
@@ -4246,7 +4256,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       '<div class="cnt">今日 '+list.length+' 单 · 合计 ¥'+r2(revenue)+'　自动刷新</div>'+
       '<div class="cnt" style="margin-left:auto"><button class="btn sm ghost" id="armRemind">'+(remindArmed?'提醒已开启':'开启新单提醒')+'</button> <button class="btn sm ghost" id="exportCsv">导出对账 CSV</button></div></div>';
 
-    var rows=list.map(function(o){
+    function orderCard(o){
       var items=(o.items||[]).map(function(x){
         var bits=itemBits(x);
         return '<div><b>'+esc(x.name)+' × '+x.qty+'</b>　'+esc(bits)+'</div>';
@@ -4272,13 +4282,25 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         '<div class="ord-foot"><div class="ord-sum">'+(o.total!=null?('¥<b>'+r2(o.total)+'</b>'):"—")+'　·　≈'+(o.total_kcal||0)+' 大卡'+costBit+'</div>'+
           '<div class="ord-ops">'+ops+'</div></div>'+
         '</div>';
+    }
+    var cols=[
+      {key:"待制作",cls:"wait"},
+      {key:"制作中",cls:"make"},
+      {key:"已取餐",cls:"done"},
+      {key:"作废",cls:"void"}
+    ];
+    var board=cols.map(function(c){
+      var cs=list.filter(function(o){return (o.status||"待制作")===c.key;});
+      var cards=cs.map(orderCard).join("");
+      return '<div class="ord-col'+(c.key==="作废"?" void":"")+'"><div class="ord-col-head">'+esc(c.key)+'<span class="cnt">'+cs.length+'</span></div>'+
+        (cards||'<div class="ord-col-empty">暂无</div>')+'</div>';
     }).join("");
 
     body.innerHTML = head +
       (ordErr ? '<div class="empty">'+esc(ordErr)+'<div style="margin:12px 0 16px;font-size:11px;line-height:2">订单看板读云端 orders 表：用线上域名打开本页、并在 Supabase 后台 SQL Editor 跑过建表 SQL，才会显示真实订单。</div>'+
           '<button class="btn sm ghost" id="copySql">复制建表 SQL</button>' +
           '<button class="btn sm ghost" id="mockOrd">用示例数据预览版式</button></div>' :
-        (list.length? '<div class="ordlist">'+rows+'</div>' : '<div class="empty">今天还没有订单。顾客端下单后会实时出现在这里。</div>')) +
+        (list.length? '<div class="ord-board">'+board+'</div>' : '<div class="empty">今天还没有订单。顾客端下单后会实时出现在这里。</div>')) +
       '<div class="note"><b>说明</b>　状态由商家手动推进：待制作 → 制作中 → 已取餐。顾客端每 6 秒自动刷新状态。<br>暂不支持在线支付，到店付款；「作废」用于处理下了不来的单。</div>';
 
     var ar=body.querySelector("#armRemind");
