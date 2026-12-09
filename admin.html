@@ -1175,6 +1175,8 @@
   .prod .ing-ops{margin-top:12px}
   /* 自定义排序：拖拽手柄 / 拖拽态 / 落点态 / 上下移按钮 */
   .idx{display:flex;flex-direction:column;align-items:flex-start;gap:5px}
+  .prod-check{display:flex;align-items:center;cursor:pointer}
+  .prod-check input{width:15px;height:15px;accent-color:var(--ink);cursor:pointer;margin:0}
   .drag-grip{width:16px;height:10px;opacity:.4;cursor:grab;color:var(--ink-soft);
     background-image:radial-gradient(currentColor 1px, transparent 1.5px);background-size:5px 5px;background-position:left top}
   .drag-grip:hover{opacity:.9;color:var(--ink)}
@@ -2249,6 +2251,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     prodSort:"custom", // custom | kcal-asc | kcal-desc（热量排序为临时视图，不写回自定义顺序）
     prodTagFilter:"", // 按卖点标签筛选（标签字典 id，空=全部）
     prodCatFilter:"全部", // 按大分类筛选（BIG_CATS，默认全部）
+    prodSel:[], // 批量操作勾选的产品 id 集合（跨筛选保留）
     modal:null, // {type:'ing'|'product', id:null}
     beans:[],
     loginMode:"lazy",
@@ -6071,6 +6074,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       return qOk && tagOk && catOk;
     });
     var filtTag = tagFilter ? tagById(tagFilter) : null;
+    var selSet = new Set(state.prodSel);
     /* 热量取值：餐食取热饮；饮品取热 / 冰（正常冰）较高值 */
     function kcalVal(p){
       var h = productKcal(p, defaultMilk(p), "热").total;
@@ -6144,7 +6148,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       }
       var sortable = state.prodSort==="custom";
       return '<div class="prod'+(p.active===false?' off':'')+'"'+(sortable?' draggable="true" data-pid="'+p.id+'"':'')+'>' +
-        '<div class="idx">'+(sortable?'<span class="drag-grip" aria-hidden="true"></span>':'')+String(idx+1).padStart(2,"0")+'</div>' +
+        '<div class="idx"><label class="prod-check"><input type="checkbox" data-check-p="'+p.id+'"'+(selSet.has(p.id)?" checked":"")+'></label>'+(sortable?'<span class="drag-grip" aria-hidden="true"></span>':'')+String(idx+1).padStart(2,"0")+'</div>' +
         (p.image?'<img class="prod-thumb" src="'+esc(p.image)+'" alt="">':'<div class="prod-thumb thumb-ic">'+ic(catIcon(p.big))+'</div>') +
         '<div class="prod-body">' +
         '<div class="prod-top"><span class="prod-name">'+esc(p.name)+tagBadgesHtml(p)+(p.active===false?'<span class="prod-off">已停用</span>':"")+'<span class="prod-cat">'+esc(p.big)+(milkLabel?' · '+milkLabel:'')+(p.size?' · '+esc(p.size):"")+'</span></span></div>' +
@@ -6181,6 +6185,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
           ddHtml("prodSort", sortOpts, state.prodSort, "排序") +
           '<button class="btn" id="addProdBtn">'+esc(W().add)+'</button>' +
         '</div>' +
+        '<div id="prodBatchBar"></div>' +
         '<div id="prodFilterBar"></div>' +
         '<div class="legend">右侧刻度 = '+esc(W().kcalTitle)+'（0–'+W().rulerMax+' 大卡）</div>' +
         '<div class="prod-list" id="prodList"></div>';
@@ -6195,6 +6200,22 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     if(filterBar){
       var activeName = tagFilter ? (filtTag?filtTag.label:"") : (state.prodCatFilter!=="全部" ? state.prodCatFilter : "");
       filterBar.innerHTML = activeName ? '<div class="toolbar" style="border:none;padding:0 0 12px"><span class="legend" style="margin:0">「'+esc(activeName)+'」共 '+list.length+' 款产品</span></div>' : '';
+    }
+    var batchBar=document.getElementById("prodBatchBar");
+    if(batchBar){
+      var n=selSet.size;
+      if(n>0){
+        var allOn = list.length>0 && list.every(function(p){return selSet.has(p.id);});
+        batchBar.innerHTML = '<div class="toolbar" style="border:none;padding:0 0 12px">' +
+          '<label class="prod-check"><input type="checkbox" id="prodCheckAll"'+(allOn?" checked":"")+'></label>' +
+          '<span class="legend" style="margin:0 0 0 8px">已选 <b>'+n+'</b> 款</span>' +
+          '<span style="flex:1"></span>' +
+          '<button class="btn sm ghost" id="batchOn">批量上架</button>' +
+          '<button class="btn sm ghost" id="batchOff">批量下架</button>' +
+          '<button class="btn sm danger" id="batchDel">批量删除</button>' +
+          '<button class="btn sm ghost" id="batchClear">清空选择</button>' +
+        '</div>';
+      } else { batchBar.innerHTML=''; }
     }
     body.querySelectorAll(".chip").forEach(function(c){
       c.classList.toggle("active", c.dataset.pcat===state.prodCatFilter);
@@ -6219,6 +6240,52 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       if(synced) toast("已删除「"+target.name+"」并同步云端");
       if(target.image) deleteProductImage(target.image);
     }); });
+
+    /* ---- 批量操作：勾选 / 全选 / 批量上下架 / 批量删除 ---- */
+    function currentTargets(){ var s=new Set(state.prodSel); return db.products.filter(function(p){ return s.has(p.id); }); }
+    async function setBatchActive(on){
+      var targets=currentTargets();
+      if(!targets.length) return;
+      targets.forEach(function(p){ p.active=on; });
+      save(); state.prodSel=[]; render();
+      await syncRemote();
+      toast((on?"已上架 ":"已下架 ")+targets.length+" 款并同步云端");
+    }
+    async function batchDelete(){
+      var targets=currentTargets();
+      if(!targets.length) return;
+      var ok=await askConfirm({
+        title:"批量删除",
+        body:"确认删除选中的 <b>"+targets.length+"</b> 款"+W().item+"？<br>删除后会同时从菜单与顾客端点单页消失，云端数据一并删除，无法恢复。",
+        ok:"删除", danger:true
+      });
+      if(!ok) return;
+      var imgs=targets.map(function(p){return p.image;}).filter(Boolean);
+      var ids=new Set(targets.map(function(p){return p.id;}));
+      db.products=db.products.filter(function(p){return !ids.has(p.id);});
+      save(); state.prodSel=[]; render();
+      var synced=await syncRemote();
+      if(synced) toast("已删除 "+targets.length+" 款并同步云端");
+      imgs.forEach(function(im){ deleteProductImage(im); });
+    }
+    body.querySelectorAll("[data-check-p]").forEach(function(cb){
+      cb.addEventListener("change",function(){
+        var id=cb.dataset.checkP, s=new Set(state.prodSel);
+        if(cb.checked) s.add(id); else s.delete(id);
+        state.prodSel=Array.from(s); renderProducts();
+      });
+    });
+    var checkAll=document.getElementById("prodCheckAll");
+    if(checkAll) checkAll.addEventListener("change",function(){
+      var s=new Set(state.prodSel);
+      if(checkAll.checked){ list.forEach(function(p){ s.add(p.id); }); }
+      else { list.forEach(function(p){ s.delete(p.id); }); }
+      state.prodSel=Array.from(s); renderProducts();
+    });
+    var bOn=document.getElementById("batchOn"); if(bOn) bOn.addEventListener("click",function(){ setBatchActive(true); });
+    var bOff=document.getElementById("batchOff"); if(bOff) bOff.addEventListener("click",function(){ setBatchActive(false); });
+    var bDel=document.getElementById("batchDel"); if(bDel) bDel.addEventListener("click",batchDelete);
+    var bClear=document.getElementById("batchClear"); if(bClear) bClear.addEventListener("click",function(){ state.prodSel=[]; renderProducts(); });
 
     /* ---- 自定义排序：↑↓ 按钮 + 拖拽（仅自定义顺序模式） ---- */
     function persistOrder(){
