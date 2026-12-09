@@ -144,6 +144,22 @@
   .search{flex:1;min-width:160px;padding:11px 13px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--card-2);font:inherit;color:var(--ink);font-size:13px}
   .search:focus{outline:1px solid var(--ink);outline-offset:1px;border-color:var(--ink)}
   #addProdBtn{background:var(--gold);border-color:var(--gold)}
+  /* ===== 自定义下拉（替换原生 select，贴合暖咖风） ===== */
+  .dd{position:relative;flex:none}
+  .dd-trigger{display:flex;align-items:center;gap:8px;justify-content:space-between;width:100%;min-width:150px;max-width:184px;padding:11px 13px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--card-2);font:inherit;color:var(--ink);font-size:13px;cursor:pointer}
+  .dd-trigger:hover{border-color:var(--line-strong)}
+  .dd-trigger:focus-visible{outline:1px solid var(--ink);outline-offset:1px}
+  .dd-label{flex:1;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dd-label.placeholder{color:var(--ink-faint)}
+  .dd-caret{flex:none;color:var(--ink-soft);transition:transform .18s ease}
+  .dd.open .dd-caret{transform:rotate(180deg)}
+  .dd-menu{position:absolute;top:calc(100% + 6px);left:0;min-width:100%;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:0 10px 28px rgba(20,20,16,.13);padding:5px;z-index:60;display:none}
+  .dd.open .dd-menu{display:block}
+  .dd-opt{display:flex;align-items:center;gap:8px;width:100%;padding:9px 11px;border:none;background:none;font:inherit;font-size:13px;color:var(--ink);cursor:pointer;border-radius:var(--radius-sm);white-space:nowrap;text-align:left}
+  .dd-opt:hover{background:var(--gold-soft)}
+  .dd-opt.sel{color:var(--gold);font-weight:500}
+  .dd-dot{width:8px;height:8px;border-radius:50%;flex:none}
+  .dd-check{flex:none;color:var(--gold);width:14px;text-align:right}
   .ghost-btn{border:none;background:none;color:var(--ink-soft);font:inherit;font-size:11px;cursor:pointer;padding:8px 10px;border-radius:2px;white-space:nowrap;letter-spacing:.08em}
   .ghost-btn:hover{background:var(--paper-2);color:var(--ink)}
   .check-list{display:flex;flex-direction:column;gap:9px}
@@ -2211,6 +2227,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     ingQuery:"", prodQuery:"", heatFilter:"全部", shopQuery:"", cmQuery:"",
     histRange:"all", histStatus:"全部", histQuery:"",
     prodSort:"custom", // custom | kcal-asc | kcal-desc（热量排序为临时视图，不写回自定义顺序）
+    prodTagFilter:"", // 按卖点标签筛选（标签字典 id，空=全部）
     modal:null, // {type:'ing'|'product', id:null}
     beans:[],
     loginMode:"lazy",
@@ -2247,6 +2264,52 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   function tagBadgesHtml(p){
     return (p.tags||[]).map(tagBadgeHtml).join("");
   }
+  /* ===== 通用自定义下拉（替代原生 select） ===== */
+  function tagColorHex(c){
+    return {gold:"#7A4E33",high:"#9C4A38",mid:"#8A6A2F",low:"#3F6B52",clay:"#A86350"}[c]||"#8C8A80";
+  }
+  function ddSelectedLabel(opts, value, placeholder){
+    var o = opts.find(function(x){return x.value===value;});
+    return o ? o.label : placeholder;
+  }
+  function ddHtml(id, opts, value, placeholder){
+    var label = ddSelectedLabel(opts, value, placeholder);
+    var ph = opts.some(function(x){return x.value===value;}) ? "" : " placeholder";
+    var optsHtml = opts.map(function(o){
+      var sel = o.value===value;
+      var dot = o.dot ? '<span class="dd-dot" style="background:'+o.dot+'"></span>' : "";
+      var check = sel ? '<span class="dd-check">✓</span>' : "";
+      return '<button type="button" class="dd-opt'+(sel?" sel":"")+'" data-value="'+esc(o.value)+'">'+dot+
+        '<span class="dd-label">'+esc(o.label)+'</span>'+check+'</button>';
+    }).join("");
+    return '<div class="dd" id="dd-'+id+'">' +
+      '<button type="button" class="dd-trigger" data-dd-trigger>' +
+        '<span class="dd-label'+ph+'">'+esc(label)+'</span>' +
+        '<svg class="dd-caret" width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M3 4.5L6 7.5L9 4.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+      '</button>' +
+      '<div class="dd-menu">'+optsHtml+'</div>' +
+    '</div>';
+  }
+  function closeAllDD(scope){ (scope||document).querySelectorAll(".dd.open").forEach(function(d){ d.classList.remove("open"); }); }
+  function initDropdowns(scope){
+    scope.querySelectorAll(".dd").forEach(function(dd){
+      var trigger = dd.querySelector("[data-dd-trigger]");
+      trigger.addEventListener("click", function(e){
+        e.stopPropagation();
+        var wasOpen = dd.classList.contains("open");
+        closeAllDD(scope);
+        if(!wasOpen) dd.classList.add("open");
+      });
+      dd.querySelectorAll(".dd-opt").forEach(function(opt){
+        opt.addEventListener("click", function(){
+          dd.dispatchEvent(new CustomEvent("dd-select", {detail: opt.dataset.value}));
+          closeAllDD(scope);
+        });
+      });
+    });
+  }
+  document.addEventListener("mousedown", function(e){ if(!e.target.closest(".dd")) closeAllDD(document); });
+  document.addEventListener("keydown", function(e){ if(e.key==="Escape") closeAllDD(document); });
   function milkAvail(p){ return false; } /* 固定配方：顾客不可换奶 */
   function kcalPerUnit(i){ if(!i) return 0; return (+i.kJ||0)/KJ/(+i.base||100); }
 
@@ -5894,14 +5957,13 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   function renderProducts(){
     var body = document.getElementById("adminBody");
     var q = state.prodQuery.trim();
-    var ingFilter = state.prodIngFilter || "";
+    var tagFilter = state.prodTagFilter || "";
     var list = db.products.filter(function(p){
       var qOk = !q || p.name.toLowerCase().indexOf(q.toLowerCase())>=0;
-      var ingOk = !ingFilter || allRecipeItems(p).some(function(it){return it.ingId===ingFilter;});
-      return qOk && ingOk;
+      var tagOk = !tagFilter || (p.tags||[]).indexOf(tagFilter)>=0;
+      return qOk && tagOk;
     });
-    var filtIng = ingFilter ? ing(ingFilter) : null;
-    var anyOn = list.some(function(p){ return p.active!==false; });
+    var filtTag = tagFilter ? tagById(tagFilter) : null;
     /* 热量取值：餐食取热饮；饮品取热 / 冰（正常冰）较高值 */
     function kcalVal(p){
       var h = productKcal(p, defaultMilk(p), "热").total;
@@ -5988,48 +6050,37 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         kblockHtml + '</div>';
     }).join("");
 
-    var ingFilterOpts = db.ings.filter(function(i){ return refsOfIng(i.id).length; }).map(function(i){
-      return '<option value="'+esc(i.id)+'"'+(ingFilter===i.id?"selected":"")+'>'+esc(i.name)+'</option>';
-    }).join("");
+    var tagOpts = [{value:"",label:"全部标签",dot:""}].concat(
+      (db.tags||[]).slice().sort(function(a,b){return (+a.sort||0)-(+b.sort||0);}).map(function(t){
+        return {value:t.id, label:t.label, dot:tagColorHex(t.color)};
+      })
+    );
+    var sortOpts = [
+      {value:"custom",label:"自定义顺序"},
+      {value:"kcal-asc",label:"热量从低到高"},
+      {value:"kcal-desc",label:"热量从高到低"}
+    ];
     var first = !document.getElementById("prodSearch");
     if(first){
       body.innerHTML =
         '<div class="toolbar">' +
           '<input type="search" id="prodSearch" class="search" placeholder="'+esc(W().search)+'" value="'+esc(state.prodQuery)+'">' +
-          '<select id="prodIngFilter" class="search" style="max-width:180px"><option value="">按'+esc(W().ing)+'筛选…</option>'+ingFilterOpts+'</select>' +
-          '<select id="prodSort" class="search" style="max-width:170px">' +
-            '<option value="custom"'+(state.prodSort==="custom"?"selected":"")+'>自定义顺序</option>' +
-            '<option value="kcal-asc"'+(state.prodSort==="kcal-asc"?"selected":"")+'>热量从低到高</option>' +
-            '<option value="kcal-desc"'+(state.prodSort==="kcal-desc"?"selected":"")+'>热量从高到低</option>' +
-          '</select>' +
+          ddHtml("prodTag", tagOpts, state.prodTagFilter, "全部标签") +
+          ddHtml("prodSort", sortOpts, state.prodSort, "排序") +
           '<button class="btn" id="addProdBtn">'+esc(W().add)+'</button>' +
         '</div>' +
         '<div id="prodFilterBar"></div>' +
         '<div class="legend">右侧刻度 = '+esc(W().kcalTitle)+'（0–'+W().rulerMax+' 大卡）</div>' +
         '<div class="prod-list" id="prodList"></div>';
       document.getElementById("prodSearch").addEventListener("input",function(e){ state.prodQuery=e.target.value; renderProducts(); });
-      document.getElementById("prodIngFilter").addEventListener("change",function(e){ state.prodIngFilter=e.target.value; renderProducts(); });
-      document.getElementById("prodSort").addEventListener("change",function(e){ state.prodSort=e.target.value; renderProducts(); });
+      initDropdowns(body);
+      document.getElementById("dd-prodTag").addEventListener("dd-select",function(e){ state.prodTagFilter=e.detail; renderProducts(); });
+      document.getElementById("dd-prodSort").addEventListener("dd-select",function(e){ state.prodSort=e.detail; renderProducts(); });
       document.getElementById("addProdBtn").addEventListener("click",function(){ openProductModal(null); });
     }
     var filterBar=document.getElementById("prodFilterBar");
     if(filterBar){
-      filterBar.innerHTML = ingFilter ? '<div class="toolbar" style="border:none;padding:0 0 12px"><span class="legend" style="margin:0">「'+esc(filtIng?filtIng.name:"")+'」共 '+list.length+' 款产品　</span><button class="btn sm" id="prodIngToggle">'+(anyOn?'停用':'启用')+'这 '+list.length+' 款</button></div>' : '';
-      var tg=document.getElementById("prodIngToggle");
-      if(tg) tg.addEventListener("click",async function(){
-        var to = anyOn ? false : true;
-        var ok = await askConfirm({
-          title: (to?"启用":"停用")+"产品",
-          body: "确认"+(to?"启用":"停用")+"「<b>"+esc(filtIng?filtIng.name:"")+"</b>」相关的 <b>"+list.length+"</b> 款产品？<br>停用后顾客端不再展示这些产品。",
-          ok: to?"启用":"停用", danger: !to
-        });
-        if(!ok) return;
-        var n = await doSetProductsByIngredient(ingFilter, to);
-        if(n===null) return;
-        db.products.forEach(function(p){ if(allRecipeItems(p).some(function(it){return it.ingId===ingFilter;})) p.active=to; });
-        save(); await syncRemote(); render();
-        toast("已"+(to?"启用":"停用")+" "+n+" 款产品");
-      });
+      filterBar.innerHTML = tagFilter ? '<div class="toolbar" style="border:none;padding:0 0 12px"><span class="legend" style="margin:0">「'+esc(filtTag?filtTag.label:"")+'」共 '+list.length+' 款产品</span></div>' : '';
     }
     var listEl=document.getElementById("prodList");
     if(listEl) listEl.innerHTML = rows||'<div class="empty">'+esc(W().empty)+'</div>';
