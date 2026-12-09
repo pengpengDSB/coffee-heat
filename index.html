@@ -4,7 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>杯记</title>
-<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@300;400;500;700&family=Archivo:wght@300;400;500&family=Noto+Serif+SC:wght@900&display=swap">
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@300;400;500;700&family=Archivo:wght@300;400;500&family=Noto+Serif+SC:wght@900&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@300;400;500;700&family=Archivo:wght@300;400;500&family=Noto+Serif+SC:wght@900&display=swap"></noscript>
 <style>
   /* ===== 开屏：品牌片头 ===== */
   #csplash{position:fixed;inset:0;z-index:60;background:var(--paper);display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;transition:opacity .45s ease}
@@ -594,9 +595,9 @@
   <nav class="tabbar" id="tabbar"></nav>
 </div>
 
-<script src="https://fastly.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="./bom-core.js?v=1"></script>
-<script src="./spec-core.js?v=1"></script>
+<script src="https://fastly.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" defer></script>
+<script src="./bom-core.js?v=1" defer></script>
+<script src="./spec-core.js?v=1" defer></script>
 <script>
 (function(){
   "use strict";
