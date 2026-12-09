@@ -2248,6 +2248,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     histRange:"all", histStatus:"全部", histQuery:"",
     prodSort:"custom", // custom | kcal-asc | kcal-desc（热量排序为临时视图，不写回自定义顺序）
     prodTagFilter:"", // 按卖点标签筛选（标签字典 id，空=全部）
+    prodCatFilter:"全部", // 按大分类筛选（BIG_CATS，默认全部）
     modal:null, // {type:'ing'|'product', id:null}
     beans:[],
     loginMode:"lazy",
@@ -6066,7 +6067,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     var list = db.products.filter(function(p){
       var qOk = !q || p.name.toLowerCase().indexOf(q.toLowerCase())>=0;
       var tagOk = !tagFilter || (p.tags||[]).indexOf(tagFilter)>=0;
-      return qOk && tagOk;
+      var catOk = state.prodCatFilter==="全部" || p.big===state.prodCatFilter;
+      return qOk && tagOk && catOk;
     });
     var filtTag = tagFilter ? tagById(tagFilter) : null;
     /* 热量取值：餐食取热饮；饮品取热 / 冰（正常冰）较高值 */
@@ -6155,6 +6157,10 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         kblockHtml + '</div>';
     }).join("");
 
+    var prodCats = ["全部"].concat(BIG_CATS);
+    var catChips = prodCats.map(function(c){
+      return '<button class="chip '+(state.prodCatFilter===c?"active":"")+'" data-pcat="'+esc(c)+'">'+esc(c)+'</button>';
+    }).join("");
     var tagOpts = [{value:"",label:"全部标签",dot:""}].concat(
       (db.tags||[]).slice().sort(function(a,b){return (+a.sort||0)-(+b.sort||0);}).map(function(t){
         return {value:t.id, label:t.label, dot:tagColorHex(t.color)};
@@ -6168,6 +6174,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     var first = !document.getElementById("prodSearch");
     if(first){
       body.innerHTML =
+        '<div class="chips">'+catChips+'</div>' +
         '<div class="toolbar">' +
           '<input type="search" id="prodSearch" class="search" placeholder="'+esc(W().search)+'" value="'+esc(state.prodQuery)+'">' +
           ddHtml("prodTag", tagOpts, state.prodTagFilter, "全部标签") +
@@ -6177,6 +6184,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         '<div id="prodFilterBar"></div>' +
         '<div class="legend">右侧刻度 = '+esc(W().kcalTitle)+'（0–'+W().rulerMax+' 大卡）</div>' +
         '<div class="prod-list" id="prodList"></div>';
+      body.querySelectorAll(".chip").forEach(function(c){ c.addEventListener("click",function(){ state.prodCatFilter=c.dataset.pcat; renderProducts(); }); });
       document.getElementById("prodSearch").addEventListener("input",function(e){ state.prodQuery=e.target.value; renderProducts(); });
       initDropdowns(body);
       document.getElementById("dd-prodTag").addEventListener("dd-select",function(e){ state.prodTagFilter=e.detail; renderProducts(); });
@@ -6185,8 +6193,12 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     }
     var filterBar=document.getElementById("prodFilterBar");
     if(filterBar){
-      filterBar.innerHTML = tagFilter ? '<div class="toolbar" style="border:none;padding:0 0 12px"><span class="legend" style="margin:0">「'+esc(filtTag?filtTag.label:"")+'」共 '+list.length+' 款产品</span></div>' : '';
+      var activeName = tagFilter ? (filtTag?filtTag.label:"") : (state.prodCatFilter!=="全部" ? state.prodCatFilter : "");
+      filterBar.innerHTML = activeName ? '<div class="toolbar" style="border:none;padding:0 0 12px"><span class="legend" style="margin:0">「'+esc(activeName)+'」共 '+list.length+' 款产品</span></div>' : '';
     }
+    body.querySelectorAll(".chip").forEach(function(c){
+      c.classList.toggle("active", c.dataset.pcat===state.prodCatFilter);
+    });
     var listEl=document.getElementById("prodList");
     if(listEl) listEl.innerHTML = rows||'<div class="empty">'+esc(W().empty)+'</div>';
 
