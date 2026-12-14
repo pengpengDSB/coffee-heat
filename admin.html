@@ -2407,6 +2407,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     menu.addEventListener("click",function(e){
       var opt=e.target.closest(".dd-opt"); if(!opt) return;
       sel.value=opt.dataset.value;
+      /* 原生 select 选了之后 input 与 change 都会冒泡；这里必须两个都补上，
+         否则只监听 input 的行内字段（豆价/辅料的渠道列）永远拿不到新值 */
+      sel.dispatchEvent(new Event("input",{bubbles:true}));
       sel.dispatchEvent(new Event("change",{bubbles:true}));
       renderOpts(); syncLabel(); closeAllDD(document);
     });
@@ -5511,10 +5514,19 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         saveBeans(); refreshNumbers();
         refreshCur(b.id);          /* 改克数/总价后，「写入 / 在用」状态跟着变 */
       });
-      /* 改完一格才重排：焦点还在表里就等它离开，避免抢焦点；焦点已到外面则稍等，让这次点击先落地 */
+      /* 改完一格才重排：焦点还在表里就等它离开，避免抢焦点；焦点已到外面则稍等，让这次点击先落地。
+         下拉（渠道）例外——它一选完就该立刻重排，让顶部渠道计数/筛选同步，且保留当前滚动位置。 */
       inp.addEventListener("change",function(){
+        var isSel = inp.tagName==="SELECT";
         var ae=document.activeElement;
-        if(ae && ae.closest && ae.closest(".bean-tbl")) return;
+        if(!isSel && ae && ae.closest && ae.closest(".bean-tbl")) return;
+        if(isSel){
+          setTimeout(function(){
+            if(!(state.view==="admin" && state.tab==="beans")) return;
+            var keep=body.scrollTop; renderBeans(); body.scrollTop=keep;
+          },60);
+          return;
+        }
         setTimeout(function(){
           if(state.view==="admin" && state.tab==="beans") renderBeans();
         },180);
@@ -6029,8 +6041,17 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         }
       });
       inp.addEventListener("change",function(){
+        var isSel = inp.tagName==="SELECT";
         var ae=document.activeElement;
-        if(ae && ae.closest && ae.closest(".qg")) return;
+        if(!isSel && ae && ae.closest && ae.closest(".qg")) return;
+        /* 下拉（渠道）一选完就重排，顶部渠道分组与计数立刻同步，滚动位置保留 */
+        if(isSel){
+          setTimeout(function(){
+            if(!(state.view==="admin" && state.tab==="quotes")) return;
+            var keep=body.scrollTop; renderQuotes(); body.scrollTop=keep;
+          },60);
+          return;
+        }
         setTimeout(function(){ if(state.view==="admin" && state.tab==="quotes") renderQuotes(); },180);
       });
     });
