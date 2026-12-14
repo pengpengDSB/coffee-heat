@@ -1889,8 +1889,29 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       brand:r.brand||"", milk_sub:r.milk_sub||"", active:r.active!==false };
   }
   /* ---------- 热/冰配方切换（数据结构与 spec-core.js 对齐） ---------- */
-  function recipeOf(p){ return (typeof SpecCore!=="undefined") ? SpecCore.recipeOf(p) : { hot:Array.isArray(p.items)?p.items:[], cold:{base:Array.isArray(p.items)?p.items:[], ice:null}, opts:[] }; }
-  function recipeItemsOf(p, ice){ return (typeof SpecCore!=="undefined") ? SpecCore.recipeItems(p, ice) : (Array.isArray(p.items)?p.items:[]).slice(); }
+  /* spec-core.js 没加载上时的本地兜底：云端产品的 items 是
+     {hot:[…], cold:{base:[…], ice:{少冰:{…}}}} 对象，老本地数据才是数组。
+     只认数组会让整店热量/成本算成 0 —— 与顾客端同一份兜底逻辑。 */
+  function localRecipeItems(p, ice){
+    var r = (p && p.items) || {};
+    if(Array.isArray(r)) return r.slice();
+    var arr = (ice==="热" ? r.hot : (r.cold && r.cold.base)) || [];
+    var rows = arr.slice();
+    if(ice!=="热"){
+      var e = (r.cold && r.cold.ice) ? r.cold.ice[ice] : null;
+      if(e && e.ingId && (+e.qty||0)>0) rows.push({ingId:e.ingId, qty:+e.qty, role:"ice"});
+    }
+    return rows;
+  }
+  function recipeOf(p){
+    if(typeof SpecCore!=="undefined") return SpecCore.recipeOf(p);
+    var r = (p && p.items) || {};
+    if(Array.isArray(r)) return { hot:r.slice(), cold:{base:r.slice(), ice:null}, opts:[] };
+    return { hot:(r.hot||[]).slice(), cold:{ base:((r.cold&&r.cold.base)||[]).slice(), ice:(r.cold&&r.cold.ice)||null }, opts:[] };
+  }
+  function recipeItemsOf(p, ice){
+    return (typeof SpecCore!=="undefined") ? SpecCore.recipeItems(p, ice) : localRecipeItems(p, ice);
+  }
   function specTplNow(){ return (typeof specCurrent==="function") ? specCurrent() : (typeof SpecCore!=="undefined"?SpecCore.DEFAULT:{id:"drink",dims:[]}); }
   function iceOptsOf(p){ return (typeof SpecCore!=="undefined") ? SpecCore.iceOptionsOf(specTplNow(), p) : ["热","正常冰","少冰"]; }
   function defaultIceFor(p){ return (typeof SpecCore!=="undefined") ? SpecCore.defaultIce(specTplNow(), p, {}) : "热"; }
@@ -2112,7 +2133,22 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     applyIndustry();
   }
 
+  /* defer 的 supabase / bom-core / spec-core 是解析完才执行的，而这段内联脚本
+     解析期就开跑；不等一下直接判 supaReady()，线上会误判「没连上云端」，
+     于是整店落到本机缓存甚至示例数据（店主以为在改云端，其实全在本机）。 */
+  function waitLibs(ms){
+    var t0 = Date.now();
+    return new Promise(function(res){
+      (function tick(){
+        var ok = (typeof supabase!=="undefined") && (typeof BomCore!=="undefined") && (typeof SpecCore!=="undefined");
+        if(ok || Date.now()-t0 >= ms) return res(ok);
+        setTimeout(tick, 50);
+      })();
+    });
+  }
+
   async function boot(){
+    await waitLibs(2500);
     var siteSet = await loadSiteSetting();
     if(siteSet && siteSet.heroStyle){
       state.heroStyle = siteSet.heroStyle;
@@ -2131,7 +2167,15 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       if(siteSet.storeLat!=null) state.storeLat=String(siteSet.storeLat);
       if(siteSet.storeLng!=null) state.storeLng=String(siteSet.storeLng);
     }
-    if(!supaReady()){ db = load(); return; }
+    if(!supaReady()){
+      /* 本机预览（file:// / localhost / 显式强制本机）才用本机数据；
+         线上却连不上云端属于故障 —— 拿本机缓存顶上会让店主对着旧数据改，
+         改了还以为写进云端了，所以走错误页。 */
+      if(isLocalEnv() || FORCE_CLOUD===false){ db = load(); return; }
+      db = { ings:[], products:[], tags:[] };
+      state.loadError = true;
+      return;
+    }
     try{
       sb = supabase.createClient(SUPA_CONFIG.url, SUPA_CONFIG.anonKey);
       await loadIndustry();   /* 先定业态，分类与表单才知道该长什么样 */
@@ -2160,8 +2204,15 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       }
       preloadBoardImgs();
     }catch(e){
-      console.error('remote load failed, fallback to localStorage:', e);
-      db = load();
+      console.error('remote load failed:', e);
+      /* 云端能连却取不到数据：不要静默退回本机缓存（会掩盖故障、也会让后续保存
+         写到本机）。本机模式下维持原来的回退。 */
+      if(supaReady()){
+        db = { ings:[], products:[], tags:[] };
+        state.loadError = true;
+      }else{
+        db = load();
+      }
     }
   }
 
@@ -2269,6 +2320,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
   var state = {
     view:(BOARD_MODE?"board":"landing"), tab:"ings",
+    loadError:false, // 云端取不到数据：不拿本机缓存/示例数据顶着显示
     catFilter:"全部", shopCat:"全部",
     selProduct:null, milkSel:{},
     ingQuery:"", prodQuery:"", heatFilter:"全部", shopQuery:"", cmQuery:"",
@@ -3438,6 +3490,18 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   var app = document.getElementById("app");
   function render(){
     if(!db) return;
+    if(state.loadError){
+      document.querySelectorAll("#viewSwitch button").forEach(function(b){ b.classList.remove("active"); });
+      app.innerHTML='<div class="wrap" style="padding:80px 0;text-align:center">'+
+        '<div class="lg-kicker">OFFLINE</div>'+
+        '<h1 class="page-title" style="margin-top:10px">门店数据没加载上</h1>'+
+        '<p class="page-sub">云端没把'+W().ing+'库和'+W().item+'取回来。为避免你在旧数据上改动，这里先不给编辑入口；点下面重试，或稍后刷新本页。</p>'+
+        '<button class="ghost-btn" id="loadRetry" style="margin-top:16px">重试</button></div>';
+      var rb=document.getElementById("loadRetry");
+      if(rb) rb.addEventListener("click",function(){ location.reload(); });
+      applyHeroSwitch();
+      return;
+    }
     if(state.suspended){
       document.querySelectorAll("#viewSwitch button").forEach(function(b){ b.classList.remove("active"); });
       app.innerHTML='<div class="wrap" style="padding:80px 0;text-align:center">'+
