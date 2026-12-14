@@ -6649,6 +6649,10 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         sugarOpts: sugarOptsState.slice()
       };
       var priceVal=document.getElementById("p_price").value.trim();
+      /* 售价留空是允许的，但顾客端那杯会变成「未定价 · 暂不可下单」，先提醒一句 */
+      if(priceVal===""){
+        if(!confirm("售价还没填：顾客端这杯会显示「未定价」且不能下单。仍然保存吗？")) return;
+      }
       var prodId = id || ("p"+Date.now());
 
       var oldImage = imgState.current;
