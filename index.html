@@ -996,7 +996,21 @@
     return BC_CACHE.cat;
   }
   /* ---------- 热/冰配方切换（与 spec-core.js 对齐） ---------- */
-  function recipeItemsOf(p, ice){ return (typeof SpecCore!=="undefined") ? SpecCore.recipeItems(p, ice) : (Array.isArray(p.items)?p.items:[]).slice(); }
+  /* 配方解析：spec-core.js 在就用它，不在就本地按同一结构兜底。
+     云端产品的 items 是 {hot:[...], cold:{base:[...], ice:{少冰:{...}}}}}，
+     老本地数据才是数组 —— 只认数组会让整店热量算成 0。 */
+  function recipeItemsOf(p, ice){
+    if(typeof SpecCore!=="undefined") return SpecCore.recipeItems(p, ice);
+    var r=(p&&p.items)||{};
+    if(Array.isArray(r)) return r.slice();
+    var arr=(ice==="热" ? r.hot : (r.cold && r.cold.base)) || [];
+    var rows=arr.slice();
+    if(ice!=="热"){
+      var e=(r.cold && r.cold.ice) ? r.cold.ice[ice] : null;
+      if(e && e.ingId && (+e.qty||0)>0) rows.push({ingId:e.ingId, qty:+e.qty, role:"ice"});
+    }
+    return rows;
+  }
   function defaultIceFor(p){ return (typeof SpecCore!=="undefined") ? SpecCore.defaultIce(specTpl(), p, specOf(p)) : "热"; }
   function iceOptsOf(p){ return (typeof SpecCore!=="undefined") ? SpecCore.iceOptionsOf(specTpl(), p) : ["热","正常冰","少冰"]; }
   function sugarOptsOf(p){ return (typeof SpecCore!=="undefined") ? SpecCore.sugarOptionsOf(specTpl(), p) : ["标准糖","少糖","不另外加糖"]; }
@@ -2289,8 +2303,23 @@
     var b=document.getElementById("closedReload");
     if(b) b.addEventListener("click",function(){ location.reload(); });
   }
+  /* 门店数据没取回来时：不拿示例菜单顶替（会露出演示价格），只给一条重试 */
+  function renderLoadError(){
+    var cb=document.getElementById("cartbar"); if(cb) cb.innerHTML="";
+    var tb=document.getElementById("tabbar"); if(tb) tb.innerHTML="";
+    app.innerHTML='<div class="page" style="padding-top:96px;text-align:center">'+
+      '<div style="font-size:10px;letter-spacing:.24em;color:var(--gray-2,#8a7a68)">OFFLINE</div>'+
+      '<div style="margin:16px 0 12px;font-size:25px;font-weight:600;color:var(--ink,#17110c)">菜单没加载上</div>'+
+      '<div style="font-size:11.5px;line-height:2;color:var(--gray-2,#8a7a68);max-width:250px;margin:0 auto">'+
+        '网络或服务在打盹，门店数据没取回来。<br>点下面重试，或稍后刷新本页。</div>'+
+      '<div style="margin-top:26px"><button id="loadRetry" style="border:1px solid rgba(0,0,0,.18);background:none;border-radius:999px;padding:9px 20px;font-size:11.5px;color:#3a2e24;cursor:pointer">重试</button></div>'+
+      '</div>';
+    var b=document.getElementById("loadRetry");
+    if(b) b.addEventListener("click",function(){ location.reload(); });
+  }
   function render(){
     if(state.closed){ renderClosed(); return; }
+    if(state.loadError){ renderLoadError(); return; }
     renderTab();
     if(state.viewOrder){ renderOrder(); return; }
     if(state.selProduct){ renderDetail(); return; }
@@ -2346,10 +2375,29 @@
     NO_MILK_CATS = (IND_NOMLK[INDUSTRY] || IND_NOMLK.drink).slice();
   }
 
+  /* defer 的 supabase / bom-core 是解析完才执行的，而 boot() 这时已经开跑；
+     不等一下就直接判 supaReady()，会出现「线上却渲染成示例菜单」「热量全 0」这类随机态。 */
+  function waitLibs(ms){
+    var t0=Date.now();
+    return new Promise(function(res){
+      (function tick(){
+        var ok = (typeof supabase!=="undefined") && (typeof BomCore!=="undefined");
+        if(ok || Date.now()-t0>=ms) return res(ok);
+        setTimeout(tick,50);
+      })();
+    });
+  }
+
   async function boot(){
     app.innerHTML='<div class="cs-loader"><div class="cl-line"><span></span></div><div class="cl-sub">正在准备今天的菜单</div></div>';
     await loadLoginMode();
-    if(!supaReady()){ db=defaultData(); ADDONS=defaultAddons(); render(); return; }
+    await waitLibs(2500);
+    if(!supaReady()){
+      /* 本地预览（file:// / localhost）给示例菜单；线上缺 SDK 属于故障，走错误页，
+         绝不能让顾客看到演示商品和演示价格还能下单 */
+      if(isLocalEnv()){ db=defaultData(); ADDONS=defaultAddons(); render(); return; }
+      state.loadError=true; render(); return;
+    }
     try{
       sb = supabase.createClient(SUPA_CONFIG.url, SUPA_CONFIG.anonKey);
       await loadIndustry();
@@ -2363,10 +2411,12 @@
       await loadSpecTemplate();
       await loadAddons();
     }catch(e){
-      /* 云端整个挂了才回落到本地示例菜品；加料不跟着回落，
-         免得线上店在故障时凭空冒出演示加料 */
-      db=defaultData();
+      /* 线上取不到数据不能拿示例菜单顶（会露出演示商品和价格，顾客还能下单），
+         直接进错误页让顾客重试；只有本地预览/没配云端时才用示例数据 */
+      if(supaReady()){ db={ings:[],products:[]}; state.loadError=true; }
+      else{ db=defaultData(); }
     }
+    if(state.loadError){ render(); return; }
     if(db.products.length && !byId(db.products,state.selId)) state.selId=(byId(db.products,homeHero)||db.products[0]).id;
     render();
     loadOrders().then(function(){ if(((state.tab==="me"&&!state.mePage)||state.tab==="orders") && !state.viewOrder) render(); });
