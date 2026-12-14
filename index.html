@@ -436,7 +436,8 @@
   .cksub{margin-top:16px;width:100%;border:none;background:var(--dark);color:#F4F1E9;font:inherit;font-size:12px;
     letter-spacing:.18em;padding:15px;cursor:pointer}
 
-  .ordhead{margin-top:24px}
+  .ordback{margin-top:4px}
+  .ordhead{margin-top:14px}
   .ordhead .l{font-size:9px;color:var(--gray);letter-spacing:.22em}
   .ordno{font-family:Archivo,sans-serif;font-size:42px;font-weight:400;letter-spacing:.05em;margin-top:7px;line-height:1}
   .ordno small{font-family:"Noto Sans SC";font-size:10px;color:var(--gray);letter-spacing:.16em;margin-left:9px}
@@ -2190,6 +2191,7 @@
 
     app.innerHTML =
       '<div class="page" style="padding-bottom:60px">'+
+        '<button class="dback ordback" id="ordtop">'+IC.back+'返回订单</button>'+
         '<div class="ordhead"><div class="l">取餐号 · ORDER</div>'+
           '<div class="ordno">'+esc(o.order_no||"—")+'<small>'+(o.total?"¥"+money(o.total):"")+'</small></div></div>'+
         '<div class="steps">'+stepHtml+'</div>'+
@@ -2203,8 +2205,14 @@
         '</div>'+
       '</div>';
 
+    /* 顶部「返回订单」与底部「查看订单」同一个落点：都回订单列表 */
+    function backToOrders(){
+      state.viewOrder=null; state.tab="orders"; render();
+      loadOrders().then(function(){ if(state.tab==="orders"&&!state.viewOrder) render(); });
+    }
+    document.getElementById("ordtop").addEventListener("click",backToOrders);
     document.getElementById("ordback").addEventListener("click",function(){ state.viewOrder=null; state.tab="menu"; render(); });
-    document.getElementById("ordme").addEventListener("click",function(){ state.viewOrder=null; state.tab="orders"; render(); loadOrders().then(function(){ if(state.tab==="orders"&&!state.viewOrder) render(); }); });
+    document.getElementById("ordme").addEventListener("click",backToOrders);
 
     refreshQueue(o.order_no);
     if(supaReady() && o.status!=="已取餐") pollOrder(o.order_no);
