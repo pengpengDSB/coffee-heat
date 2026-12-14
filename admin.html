@@ -313,22 +313,23 @@
   .bub-open{border:none;background:none;font:inherit;font-size:11px;color:var(--ink-faint);cursor:pointer;padding:0 0 2px;border-bottom:1px dashed var(--line-strong);letter-spacing:.02em}
   .bub-open:hover{color:var(--ink)}
   .bean-table-wrap{width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
-  .bean-tbl{width:100%;min-width:1150px;table-layout:fixed;border-collapse:collapse;font-size:12px;letter-spacing:.01em}
-  .bean-tbl th{font-size:10.5px;font-weight:500;color:var(--ink-faint);letter-spacing:.08em;text-align:center;vertical-align:bottom;padding:0 6px 9px;border-bottom:1px solid var(--line-strong);white-space:nowrap}
+  .bean-tbl{width:100%;min-width:952px;table-layout:fixed;border-collapse:collapse;font-size:12px;letter-spacing:.01em}
+  .bean-tbl th{font-size:10.5px;font-weight:500;color:var(--ink-faint);letter-spacing:.06em;text-align:center;vertical-align:bottom;padding:0 4px 9px;border-bottom:1px solid var(--line-strong);white-space:nowrap}
   .bean-tbl th .th-unit{font-style:normal;font-weight:400;font-size:9.5px;letter-spacing:.02em;color:var(--ink-faint);margin-left:3px}
-  .bean-tbl td{overflow:hidden;padding:6px 6px;border-bottom:1px solid var(--line);text-align:center;vertical-align:middle}
-  .bean-tbl input,.bean-tbl select{width:100%;box-sizing:border-box;padding:6px 7px;border:1px solid var(--line);border-radius:6px;background:var(--card-2);font:inherit;font-size:12px;text-align:center;color:var(--ink)}
+  .bean-tbl td{overflow:hidden;padding:6px 4px;border-bottom:1px solid var(--line);text-align:center;vertical-align:middle}
+  .bean-tbl input,.bean-tbl select{width:100%;box-sizing:border-box;padding:5px 3px;border:1px solid var(--line);border-radius:6px;background:var(--card-2);font:inherit;font-size:11.5px;text-align:center;color:var(--ink)}
   .bean-tbl input[type="text"]{text-align:left}
   .bean-tbl input:focus,.bean-tbl select:focus{outline:none;border-color:var(--line-strong);background:var(--card)}
-  .bean-tbl td.rk{width:34px;font-variant-numeric:tabular-nums;font-size:11px;color:var(--ink-faint)}
-  .bean-tbl td.kg{white-space:nowrap;font-variant-numeric:tabular-nums}
-  .bean-tbl td.kg b{font-size:14.5px;color:var(--gold);font-weight:500}
+  .bean-tbl td.rk{width:30px;font-variant-numeric:tabular-nums;font-size:11px;color:var(--ink-faint)}
+  .bean-tbl td.kg{font-variant-numeric:tabular-nums}
+  .bean-tbl td.kg b,.bean-tbl td.kg i{white-space:nowrap}
+  .bean-tbl td.kg b{font-size:14px;color:var(--gold);font-weight:500}
   .bean-tbl td.kg i{font-size:9.5px;color:var(--ink-faint);font-style:normal;margin-left:1px}
   .bean-tbl td.cup{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--ink-soft)}
   .bean-tbl td.cup b{color:var(--ink);font-weight:500}
   .bean-wr{display:grid;width:100%;min-width:0;box-sizing:border-box;grid-template-columns:minmax(0,1fr) auto;gap:5px 6px;align-items:center}
   .bean-wr select{font:inherit;font-size:11px;padding:5px 6px;border:1px solid var(--line);border-radius:6px;background:var(--card-2);text-align:left;width:100%;min-width:0;box-sizing:border-box}
-  .bean-wr .btn{padding:5px 9px;font-size:11px;white-space:nowrap}
+  .bean-wr .btn{padding:5px 7px;font-size:11px;white-space:nowrap}
   .bean-wr .btn.on-use{color:var(--low,#3F6B52);border-color:rgba(63,107,82,.42)}
   .beam-cur{grid-column:1/-1;min-width:0;font-size:10px;color:var(--ink-faint);text-align:left;line-height:1.45;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .bean-tbl td.cups{font-variant-numeric:tabular-nums;color:var(--ink-soft);white-space:nowrap}
@@ -634,7 +635,7 @@
   .qg-stat{display:flex;gap:16px;flex-wrap:wrap;font-size:11px;color:var(--ink-soft);margin-left:auto;font-variant-numeric:tabular-nums}
   .qg-stat b{color:var(--ink);font-weight:500}
   .qg-last{color:var(--ink-faint)}
-  .qg-tbl{min-width:1000px}  .qp-shops{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:14px 16px;margin-top:6px}
+  .qg-tbl{min-width:900px}  .qp-shops{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:14px 16px;margin-top:6px}
   .qp-sub{font-size:11px;color:var(--ink);letter-spacing:.06em;margin-bottom:10px}
   .qp-sub span{color:var(--ink-faint);font-size:10px;letter-spacing:0;margin-left:6px}
   .qshop{display:flex;align-items:center;gap:12px;margin-bottom:8px}
@@ -5186,14 +5187,22 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   }
   function beanTypeOf(b){ return (b.ctype==="电商"||b.ctype==="线下") ? b.ctype : ""; }
 
-  /* 窄窗口（手机 / 平板竖屏 / 电脑半屏）走卡片版，宽窗口走表格版 */
-  var BEAN_NARROW_W = 1210; /* 豆价表 min-width 1150 + 左右留白 48 + 竖向滚动条余量：低于 1210 走卡片，避免容器内横滚 */
-  var QUOTE_NARROW_W = 1050; /* 辅料表 min-width 1000 + 48 */
+  /* 窄容器（手机 / 平板竖屏 / 电脑半屏）走卡片版，宽容器走表格版 */
+  /* 关键：必须按「内容区实测宽度」判定，不能按窗口宽度。后台框架固定吃掉约 310px
+     （左栏 216 + 布局左右留白 64 + 主区左内距 30），按窗口宽度算会让 1210–1460px 的窗口
+     误判成「够宽」，结果表格比容器宽出几十像素、底部长出横向滚动条。 */
+  var BEAN_TBL_MIN = 952;   /* 与 .bean-tbl 的 min-width 保持一致 */
+  var QUOTE_TBL_MIN = 900;  /* 与 .qg-tbl 的 min-width 保持一致 */
   var beanNarrowState=null, beanResizeT=null;
-  /* 用 clientWidth（不含滚动条）判定，避免出现竖向滚动条时又刚好被挤成横滚 */
   function viewW(){ return document.documentElement.clientWidth||window.innerWidth||0; }
-  function beanIsNarrow(){ return viewW() < BEAN_NARROW_W; }
-  function qIsNarrow(){ return viewW() < QUOTE_NARROW_W; }
+  /* 内容区可用宽度：优先实测 #adminBody，拿不到时按框架固定开销 310px 估算 */
+  function contentW(){
+    var el=document.getElementById("adminBody");
+    if(el && el.clientWidth) return el.clientWidth;
+    return Math.max(0, viewW()-310);
+  }
+  function beanIsNarrow(){ return contentW() < BEAN_TBL_MIN+8; }
+  function qIsNarrow(){ return contentW() < QUOTE_TBL_MIN+8; }
   window.addEventListener("resize",function(){
     var tab=state.tab;
     if(!(state.view==="admin" && (tab==="beans"||tab==="quotes"))) return;
@@ -5394,7 +5403,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       '<th>袋装 g</th><th>单杯 g</th><th>总价 ¥</th>'+
       '<th>每公斤价<i class="th-unit">¥/kg</i></th><th>单杯豆价</th><th>可做</th><th>写入配料</th><th></th>'+
       '</tr>';
-    var cols='<colgroup>'+[3,13,7,13,7,7,8,11,8,4,14,5].map(function(w){ return '<col style="width:'+w+'%">'; }).join("")+'</colgroup>';
+    var cols='<colgroup>'+[3,13,7.5,11.5,7,6.5,7.5,11.5,7.5,4.5,15,5].map(function(w){ return '<col style="width:'+w+'%">'; }).join("")+'</colgroup>';
 
     var chipsHtml='<button class="bean-chip'+ (filter==="all"?' on':'') +'" data-bchip="all">全部<span class="n">'+cnt.all+'</span></button>'+
       '<button class="bean-chip'+ (filter==="电商"?' on':'') +'" data-bchip="电商">电商<span class="n">'+cnt.ds+'</span></button>'+
