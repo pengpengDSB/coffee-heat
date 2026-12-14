@@ -672,6 +672,7 @@
   .prod-kcal small{font-size:10.5px;color:var(--ink-soft);font-weight:400;letter-spacing:.1em}
   .prod-meta{margin-top:7px;font-size:11.5px;color:var(--ink-soft);letter-spacing:.02em}
   .prod-off{font-size:9px;color:#A8635A;margin-left:7px;letter-spacing:.1em}
+  .prod-noprice{font-size:9px;color:#8A5A2B;background:#F6ECE0;margin-left:7px;padding:2px 6px;border-radius:4px;letter-spacing:.06em}
   .prod.off{opacity:.5}
   .tag{display:inline-block;font-size:10px;padding:3px 8px;border-radius:0;font-weight:400;letter-spacing:.08em}
   .tag.low{background:var(--low-bg);color:var(--low)}
@@ -6231,7 +6232,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         '<div class="idx"><label class="prod-check"><input type="checkbox" data-check-p="'+p.id+'"'+(selSet.has(p.id)?" checked":"")+'></label>'+(sortable?'<span class="drag-grip" aria-hidden="true"></span>':'')+String(idx+1).padStart(2,"0")+'</div>' +
         (p.image?'<img class="prod-thumb" src="'+esc(p.image)+'" alt="">':'<div class="prod-thumb thumb-ic">'+ic(catIcon(p.big))+'</div>') +
         '<div class="prod-body">' +
-        '<div class="prod-top"><span class="prod-name">'+esc(p.name)+tagBadgesHtml(p)+(p.active===false?'<span class="prod-off">已停用</span>':"")+'<span class="prod-cat">'+esc(p.big)+(milkLabel?' · '+milkLabel:'')+(p.size?' · '+esc(p.size):"")+'</span></span></div>' +
+        '<div class="prod-top"><span class="prod-name">'+esc(p.name)+tagBadgesHtml(p)+(p.active===false?'<span class="prod-off">已停用</span>':"")+((p.price==null||p.price==="")?'<span class="prod-noprice">未定价</span>':"")+'<span class="prod-cat">'+esc(p.big)+(milkLabel?' · '+milkLabel:'')+(p.size?' · '+esc(p.size):"")+'</span></span></div>' +
         '<div class="prod-meta">'+allRecipeItems(p).length+' 项'+W().ing+(INDUSTRY!=="meal" && p.milkOptions.length?' · 牛奶候选 '+p.milkOptions.length+' 款':"")+'</div>' +
         '<div class="prod-meta" style="font-size:11px;letter-spacing:.02em">'+costHtml+'</div>' +
         '<div class="ing-ops"><button class="prod-sw '+(p.active===false?"":"on")+'" data-sw-p="'+p.id+'" role="switch" aria-checked="'+(p.active!==false)+'" title="'+(p.active===false?"上架":"停用")+'"><i></i></button>' +
@@ -6649,9 +6650,11 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         sugarOpts: sugarOptsState.slice()
       };
       var priceVal=document.getElementById("p_price").value.trim();
-      /* 售价留空是允许的，但顾客端那杯会变成「未定价 · 暂不可下单」，先提醒一句 */
+      /* 售价必填：价格没定下来的饮品不许上架，否则顾客端那杯无法下单，还容易出 0 元单 */
       if(priceVal===""){
-        if(!confirm("售价还没填：顾客端这杯会显示「未定价」且不能下单。仍然保存吗？")) return;
+        alert("售价必填：先把价格填上再保存。没有价格的饮品在顾客端会是「未定价 · 暂不可下单」。");
+        var pe=document.getElementById("p_price"); if(pe) pe.focus();
+        return;
       }
       var prodId = id || ("p"+Date.now());
 
