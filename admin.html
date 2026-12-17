@@ -123,6 +123,9 @@
   }
   .chip:hover{border-color:var(--line-strong);color:var(--ink)}
   .chip.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .chip[draggable="true"]{cursor:grab}
+  .chip.dragging{opacity:.5}
+  .chip.drop-target{outline:1px dashed var(--gold);outline-offset:-2px;border-radius:999px}
 
   .field{margin-bottom:14px}
   .field label{display:block;font-size:11px;color:var(--ink-soft);margin-bottom:7px;font-weight:400;letter-spacing:.1em}
@@ -1625,6 +1628,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
                     storeLat:(val.storeLat==null?"":String(val.storeLat)),
                     storeLng:(val.storeLng==null?"":String(val.storeLng)),
                     ingOrder:Array.isArray(val.ingOrder)?val.ingOrder.filter(function(x){return typeof x==="string";}):[],
+                    catOrder:Array.isArray(val.catOrder)?val.catOrder.filter(function(x){return typeof x==="string";}):[],
                     updated:row.updated_at, source:"table"};
           try{ localStorage.setItem(SITE_KEY, JSON.stringify(jt)); }catch(e){}
           return jt;
@@ -1702,7 +1706,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
              storeDesc:typeof snap.storeDesc==="string"?snap.storeDesc:(state.storeDesc||""),
              storeLat:snap.storeLat!=null?String(snap.storeLat):(state.storeLat||""),
              storeLng:snap.storeLng!=null?String(snap.storeLng):(state.storeLng||""),
-             ingOrder:Array.isArray(snap.ingOrder)?snap.ingOrder.slice():state.ingOrder.slice()};
+             ingOrder:Array.isArray(snap.ingOrder)?snap.ingOrder.slice():state.ingOrder.slice(),
+             catOrder:Array.isArray(snap.catOrder)?snap.catOrder.slice():state.catOrder.slice()};
     Object.keys(patch||{}).forEach(function(k){ val[k]=patch[k]; });
     var body = JSON.stringify(Object.assign({},val,{updated:new Date().toISOString()}));
     try{ localStorage.setItem(SITE_KEY, body); }catch(e){}
@@ -2168,6 +2173,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       if(typeof siteSet.heroProduct==="string") state.homeHero=siteSet.heroProduct;
       if(Array.isArray(siteSet.pickProducts)) state.homePicks=siteSet.pickProducts.slice(0,3);
       if(Array.isArray(siteSet.ingOrder)) state.ingOrder=siteSet.ingOrder.filter(function(x){return typeof x==="string";});
+      if(Array.isArray(siteSet.catOrder)) state.catOrder=siteSet.catOrder.filter(function(x){return typeof x==="string";});
       if(typeof siteSet.storeDesc==="string") state.storeDesc=siteSet.storeDesc;
       if(siteSet.storeLat!=null) state.storeLat=String(siteSet.storeLat);
       if(siteSet.storeLng!=null) state.storeLng=String(siteSet.storeLng);
@@ -2333,6 +2339,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     prodSort:"custom", // custom | kcal-asc | kcal-desc（热量排序为临时视图，不写回自定义顺序）
     ingSort:"custom", // custom | name | refs | kcal-asc | kcal-desc | price-asc | price-desc
     ingOrder:[], // 自定义顺序：配料 id 有序数组，随门店设置写云端（不建独立列）
+    catOrder:[], // 类别 tab 手动顺序：类别名有序数组；空数组时默认「有配料在前、空类别在后」
     prodTagFilter:"", // 按卖点标签筛选（标签字典 id，空=全部）
     prodCatFilter:"全部", // 按大分类筛选（BIG_CATS，默认全部）
     prodSel:[], // 批量操作勾选的产品 id 集合（跨筛选保留）
@@ -4642,6 +4649,12 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     if(!isLocalEnv()){ publishSitePatch({ingOrder:state.ingOrder}).then(function(){ renderIngs(); }); }
   }
 
+  /* 类别 tab 手动顺序：写云端门店设置；空数组时回退默认「有配料在前、空类别在后」 */
+  function persistCatOrder(){
+    save();
+    if(!isLocalEnv()){ publishSitePatch({catOrder:state.catOrder}).then(function(){ renderIngs(); }); }
+  }
+
   /* ================= 顾客：从订单聚合的回头客 =================
      不额外建表：订单里已经带 visitor_id / 手机号 / 昵称 / 金额，
      「谁来过几次、花了多少」直接按订单聚合就够；多一张表只多一处要同步的不一致。 */
@@ -4851,9 +4864,21 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   function renderIngs(){
     var body = document.getElementById("adminBody");
     var tb = document.getElementById("adminToolbar");
-    var cats = ["全部"].concat(CATEGORIES);
+    var usedCats={}; db.ings.forEach(function(i){ usedCats[i.category]=true; });
+    var catOrder;
+    if(state.catOrder.length){
+      var listed=state.catOrder.filter(function(x){return CATEGORIES.indexOf(x)>=0;});
+      var rest=CATEGORIES.filter(function(x){return listed.indexOf(x)<0;});
+      catOrder=listed.concat(rest);
+    }else{
+      var used=CATEGORIES.filter(function(x){return usedCats[x];});
+      var empty=CATEGORIES.filter(function(x){return !usedCats[x];});
+      catOrder=used.concat(empty);
+    }
+    var cats=["全部"].concat(catOrder);
     var chips = cats.map(function(c){
-      return '<button class="chip '+(state.catFilter===c?"active":"")+'" data-cat="'+esc(c)+'">'+esc(c)+'</button>';
+      var draggable = c!=="全部" ? ' draggable="true"' : '';
+      return '<button class="chip '+(state.catFilter===c?"active":"")+'" data-cat="'+esc(c)+'"'+draggable+' title="拖拽可调整类别顺序">'+esc(c)+'</button>';
     }).join("");
 
     var q = state.ingQuery.trim();
@@ -4922,7 +4947,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     var first = !document.getElementById("ingSearch");
     if(first){
       tb.innerHTML =
-        '<div class="chips">'+chips+'</div>' +
+        '<div class="chips" id="ingChips"></div>' +
         '<div class="toolbar">' +
           '<input type="search" id="ingSearch" class="search" placeholder="搜索配料名称…" value="'+esc(state.ingQuery)+'">' +
           ddHtml("ingSort", ingSortOpts, state.ingSort, "排序") +
@@ -4931,12 +4956,48 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         '<div class="legend">右侧刻度 = 每单位热量（0–5 大卡）</div>';
       body.innerHTML =
         '<div class="ing-table" id="ingRows"></div>';
-      tb.querySelectorAll(".chip").forEach(function(c){ c.addEventListener("click",function(){ state.catFilter=c.dataset.cat; renderIngs(); }); });
+      var chipBox=tb.querySelector("#ingChips");
+      chipBox.addEventListener("click",function(e){
+        var c=e.target.closest(".chip"); if(!c) return;
+        state.catFilter=c.dataset.cat; renderIngs();
+      });
+      var catDrag=null;
+      chipBox.addEventListener("dragstart",function(e){
+        var chip=e.target.closest(".chip");
+        if(!chip||chip.dataset.cat==="全部"){ e.preventDefault(); return; }
+        catDrag=chip.dataset.cat; chip.classList.add("dragging");
+        e.dataTransfer.effectAllowed="move";
+      });
+      chipBox.addEventListener("dragover",function(e){
+        e.preventDefault();
+        var chip=e.target.closest(".chip");
+        if(chip&&chip.dataset.cat!=="全部") chip.classList.add("drop-target");
+      });
+      chipBox.addEventListener("dragleave",function(e){
+        var chip=e.target.closest(".chip"); if(chip) chip.classList.remove("drop-target");
+      });
+      chipBox.addEventListener("drop",function(e){
+        e.preventDefault();
+        var chip=e.target.closest(".chip");
+        if(!chip||!catDrag||catDrag===chip.dataset.cat||chip.dataset.cat==="全部") return;
+        var names=Array.prototype.map.call(chipBox.querySelectorAll(".chip"),function(x){return x.dataset.cat;}).filter(function(x){return x!=="全部";});
+        var from=names.indexOf(catDrag); if(from<0) return;
+        names.splice(from,1);
+        var at=names.indexOf(chip.dataset.cat); if(at<0) at=names.length;
+        names.splice(at,0,catDrag);
+        state.catOrder=names.slice(); persistCatOrder(); renderIngs();
+      });
+      chipBox.addEventListener("dragend",function(){
+        catDrag=null;
+        chipBox.querySelectorAll(".chip").forEach(function(c){c.classList.remove("dragging","drop-target");});
+      });
       document.getElementById("addIngBtn").addEventListener("click",function(){ openIngModal(null); });
       document.getElementById("ingSearch").addEventListener("input",function(e){ state.ingQuery=e.target.value; renderIngs(); });
       initDropdowns(tb);
       document.getElementById("dd-ingSort").addEventListener("dd-select",function(e){ state.ingSort=e.detail; renderIngs(); });
     }
+    var chipBox0=document.getElementById("ingChips");
+    if(chipBox0) chipBox0.innerHTML=chips;
     var ingList=document.getElementById("ingRows");
     if(ingList) ingList.innerHTML = rows||'<div class="empty">没有匹配的配料</div>';
 
