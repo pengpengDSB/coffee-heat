@@ -351,6 +351,50 @@ body{background:linear-gradient(170deg,#F5E9D5 0%,#FBF3E5 45%,#FDF8EF 100%);back
 .mbtn{font-family:var(--font-disp);font-weight:700}
 .lead{color:var(--ink-2)}
 
+
+/* ===== ⑤ 还原度修正批：拼贴感/超大标题/轻品牌头/留白 ===== */
+/* 标题再放大，顶满屏宽 */
+.greet{margin-top:18px}
+.greet h1{font-size:clamp(32px,9.4vw,41px);line-height:1.12;letter-spacing:-0.01em}
+.greet .quote{margin-top:10px;font-size:12.5px}
+/* 品牌头弱化：小 logo + 小字天气（去卡去猫的黏土感） */
+.hero{margin-bottom:2px}
+.hero .logo{font-size:30px}
+.hero .t b{font-size:19px}
+.hero .t span{font-size:9.5px}
+.weather{background:none;box-shadow:none;padding:0;gap:5px}
+.weather .w-ic{font-size:15px}
+.weather>span:last-of-type{font-size:12px}
+.weather .cat{display:none}
+/* 成员胶囊：细描边小药丸 */
+.who-row{margin-top:14px;gap:9px}
+.who-row .chip{background:var(--card);box-shadow:none;border:1.5px solid #EFE3CF;padding:9px 15px;font-size:14px}
+.who-row .chip.on{background:linear-gradient(180deg,#E2794A,#D96233);border-color:transparent;color:#fff;
+  box-shadow:0 6px 14px rgba(201,85,43,.3)}
+/* 餐次行：橙药丸缩小，"其他餐次"改轻量文字 */
+.meal-row{margin-top:14px}
+.meal-pill{padding:11px 17px;font-size:14px}
+.meal-pill.ghost{background:none;box-shadow:none;padding:11px 8px;color:var(--ink-2);font-weight:600}
+.meal-pill.ghost:active{transform:none}
+/* 菜卡：微旋转拼贴 + 首卡常驻黑硬阴影+今日推荐角标 */
+.dish-grid{margin-top:16px}
+.dish:nth-child(odd){transform:rotate(-.9deg)}
+.dish:nth-child(even){transform:rotate(.9deg)}
+.dish .ph-wrap{padding:6px 6px 0}
+.dish .ph{aspect-ratio:1/0.82}
+#app .dish-grid:last-of-type .dish:nth-child(1){box-shadow:5px 6px 0 var(--hard),var(--sh-rest)}
+#app .dish-grid:last-of-type .dish:nth-child(1) .info::before{content:"今日推荐";position:absolute;top:-9px;right:12px;z-index:2;
+  background:linear-gradient(180deg,#E2794A,#D96233);color:#fff;font-size:10.5px;font-weight:800;border-radius:99px;padding:3px 10px;
+  box-shadow:0 4px 8px rgba(201,85,43,.3);transform:rotate(2deg)}
+.dish .ftag{transform:rotate(-1.5deg);font-size:11px}
+/* 留白 */
+.cats{margin:18px 0 4px}
+.note-input{margin-top:22px}
+/* 选中卡（带旋转时）平移+硬阴影保持 */
+.dish.picked{transform:translate(-2px,-2px) rotate(0deg)}
+/* 动画与旋转共存：入场结束回到静态旋转 */
+@keyframes cardIn{from{opacity:0;transform:translateY(14px) scale(.97) rotate(var(--rot,0deg))}to{opacity:1;transform:none}}
+
 @media(max-width:360px){ .dish-grid{grid-template-columns:1fr} }
 </style>
 </head>
