@@ -536,6 +536,39 @@ body{background:linear-gradient(170deg,#F6F1E8 0%,#FAF6EF 50%,#FDFBF6 100%);back
 .tc-delta.good{color:#C4ECCB;background:rgba(96,168,112,.28)}
 .tc-delta:empty{display:none}
 
+/* ===== v7 杂志排版批：三餐大卡 + 全幅推荐 + 手写文案 ===== */
+.meal-cards{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:14px}
+.mc{background:var(--card);border-radius:18px;padding:10px;box-shadow:var(--sh-rest);cursor:pointer;text-align:left;display:flex;flex-direction:column;min-width:0}
+.mc:active{transform:scale(.97)}
+.mc .mh{font-family:var(--font-disp);font-weight:900;font-size:13px;color:var(--ink);display:flex;align-items:center;gap:5px;min-width:0}
+.mc .mh svg{width:15px;height:15px;flex-shrink:0;stroke:var(--terra);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;margin:0}
+.mc .mh .ok{color:var(--green);font-size:10px;font-weight:800;margin-left:auto;flex-shrink:0}
+.mc .ph{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:12px;margin-top:8px;display:block;box-shadow:inset 0 0 0 1px rgba(255,255,255,.5)}
+.mc .dn{margin-top:7px;font-family:var(--font-disp);font-weight:900;font-size:12.5px;color:#241A12;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mc .avs{margin-top:4px;font-size:11px;letter-spacing:1px}
+.mc.off{background:none;border:1.5px dashed #E2A675;box-shadow:none;align-items:center;justify-content:center;text-align:center;min-height:132px}
+.mc.off .go{font-family:var(--font-disp);font-weight:900;font-size:14px;color:var(--terra);margin-top:6px;line-height:1.4}
+.mc.off .sub{font-size:10.5px;color:var(--ink-2);margin-top:3px;line-height:1.4}
+/* 推荐大卡：左图右文 */
+.rec-card{display:flex;flex-direction:row;gap:14px;align-items:stretch;padding:10px;margin-top:14px}
+.rec-card .ph-wrap{flex:0 0 44%;padding:0;position:relative}
+.rec-card .ph{width:100%;height:100%;aspect-ratio:3/3.4;object-fit:cover;border-radius:14px}
+.rec-card .info{flex:1;display:flex;flex-direction:column;justify-content:space-between;padding:3px 2px 3px 0;min-width:0}
+.rec-card .rec-line{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.rec-card b{font-size:19px}
+.rec-card .dish-quote{margin-top:6px}
+.rec-card .rec-meta{margin-top:auto}
+.rec-card .rec-badge{top:10px;left:10px}
+/* 手写文案（楷体+斜体，暖棕） */
+.dish-quote{font-family:'Kaiti SC','STKaiti','KaiTi','FangSong',var(--font-disp),serif;font-size:12.5px;color:#9C6B3F;font-style:italic;line-height:1.55;margin-top:6px}
+/* 真实三栏（热量/时长/份量） */
+.nut-row{display:flex;gap:7px;margin-top:8px;flex-wrap:wrap}
+.nut{font-size:10.5px;color:var(--ink-2);font-weight:700;background:#F7EFE2;border-radius:99px;padding:3px 9px;white-space:nowrap}
+.who-main{min-width:0;flex:1}
+.who-main .dish-quote{margin-top:2px;font-size:12px}
+.sum-sub{font-size:12.5px;color:var(--ink-2);font-weight:600;margin-top:2px}
+
+
 @media(max-width:360px){ .dish-grid{grid-template-columns:1fr} }
 </style>
 </head>
@@ -566,6 +599,18 @@ var DISH_TAG={"宫保鸡丁":"经典家常","可乐鸡翅":"甜香入味","土�
 "蒜蓉大虾":"蒜香鲜美","清蒸鲈鱼":"清鲜本味","香煎带鱼":"外酥里嫩","虾仁炒西兰花":"清爽低脂",
 "番茄炒蛋":"酸甜可口","肉末豆腐":"软嫩咸香","青椒炒鸡蛋":"软嫩蛋香","香煎豆腐":"外酥里嫩",
 "手撕包菜":"脆爽镬气","酸辣土豆丝":"爽脆开胃","蒜蓉生菜":"清爽解腻","干煸菜花":"焦香脆嫩"};
+var DISH_QUOTE={"宫保鸡丁":"一口鸡肉，满足干饭快乐","可乐鸡翅":"甜丝丝裹着焦香，啃到停不下来",
+"土豆烧鸡块":"土豆吸饱汤汁，比肉还香","青椒炒鸡丁":"嫩滑鸡丁配脆青椒，下饭一绝",
+"鱼香肉丝":"酸甜咸鲜一口全占，米饭杀手","青椒肉丝":"清爽不腻，越嚼越香",
+"蒜薹炒肉":"蒜薹脆甜，肉片油亮","糖醋里脊":"外酥里嫩，酸甜拉丝",
+"葱爆牛肉":"大火快炒，镬气扑面","黑椒牛柳":"椒香浓郁，嫩到化开",
+"番茄炖牛腩":"番茄炖出沙，牛肉软烂入味","芹菜炒牛肉":"芹菜脆爽，牛肉鲜嫩",
+"蒜蓉大虾":"蒜香钻进虾肉，鲜掉眉毛","清蒸鲈鱼":"清鲜本味，嫩如豆腐",
+"香煎带鱼":"外皮焦脆，肉嫩不腥","虾仁炒西兰花":"低脂清爽，虾弹菜脆",
+"番茄炒蛋":"番茄酸甜，鸡蛋嫩滑，经典家常味","肉末豆腐":"豆腐吸饱肉香，软嫩咸鲜",
+"青椒炒鸡蛋":"蛋香裹青椒，简单又下饭","香煎豆腐":"外酥里嫩，豆香四溢",
+"手撕包菜":"脆爽镬气，一炒就香","酸辣土豆丝":"酸辣爽脆，越吃越开胃",
+"蒜蓉生菜":"清爽解腻，蒜香提鲜","干煸菜花":"焦香脆嫩，越嚼越香"};
 var LS_FAV="family_favs";
 var LS_PASS="family_pass";   /* 管理类操作口令（录菜/排菜/改配料） */
 var CATS=["中式家常","西餐","汤品","饮品","咖啡奶茶","面包甜点","酒水"];
@@ -732,18 +777,19 @@ function todayTotal(){
   return Math.round(t);
 }
 function statusCards(){
-  return ["breakfast","lunch","dinner"].map(function(mm){
+  return '<div class="meal-cards">'+["breakfast","lunch","dinner"].map(function(mm){
     var os=(state.orders||[]).filter(function(o){ return o.meal===mm; });
     var ic=mm==="breakfast"?M_SUNRISE:mm==="lunch"?M_SUN:M_MOON;
     if(!os.length){
-      return '<div class="st-card off" data-st="'+mm+'"><div class="st-h">'+ic+MEALS[mm]+'</div><div class="st-go">未报 · 去报 ›</div></div>';
+      return '<div class="mc off" data-st="'+mm+'"><div class="go">'+MEALS[mm]+'<br>想吃点啥</div><div class="sub">来报一报 ›</div></div>';
     }
     var avs=os.map(function(o){ var m=state.members.filter(function(x){ return x.id===o.member_id; })[0]; return m?esc(m.avatar):""; }).slice(0,3).join("");
     var ph=null,names=[];
     os.forEach(function(o){ (o.dish_ids||[]).forEach(function(id){ var d=dishById(id); if(d){ if(!ph) ph=dishImg(d.name); if(names.indexOf(d.name)<0) names.push(d.name); } }); });
-    return '<div class="st-card" data-st="'+mm+'"><div class="st-h">'+ic+MEALS[mm]+'<span class="st-ok">已报</span></div>'+
-      '<div class="st-b">'+(ph?'<img class="st-ph" src="'+ph+'" alt="">':'')+'<div class="st-r"><div class="st-ds">'+esc(names.slice(0,1).join("")||(os.length+" 人已报"))+'</div><div class="st-avs">'+avs+'</div></div></div></div>';
-  }).join("");
+    return '<div class="mc" data-st="'+mm+'"><div class="mh">'+ic+MEALS[mm]+'<span class="ok">已报</span></div>'+
+      (ph?'<img class="ph" src="'+ph+'" alt="">':'<div class="ph" style="background:#F3E7D2"></div>')+
+      '<div class="dn">'+esc(names.slice(0,1).join("")||(os.length+" 人已报"))+'</div><div class="avs">'+avs+'</div></div>';
+  }).join("")+'</div>';
 }
 function bindStatus(app){
   app.querySelectorAll("[data-st]").forEach(function(b){
@@ -803,7 +849,7 @@ function renderHome(app,bar){
   /* 问候 + 家常话 */
   var mealQ=state.meal==="breakfast"?"早上想吃啥？":state.meal==="lunch"?"中午想吃啥？":"今晚想吃啥？";
   var greet='<div class="greet"><h1><span class="hrt a">✦</span>'+esc(state.members.filter(function(m){return m.id===state.member;})[0].nick)+'，'+mealQ+'<span class="hrt b">✦</span></h1>'+
-    '<div class="quote">'+esc(rotQuote())+'</div></div>';
+    '<div class="quote">好好吃饭，就是幸福的日常</div></div>';
   /* 身份 chips */
   var whoRow='<div class="who-row">'+state.members.map(function(m){
       return '<button class="chip'+(state.member===m.id?" on":"")+'" data-who="'+m.id+'"><span class="av">'+esc(m.avatar)+'</span>'+esc(m.nick)+'</button>';
@@ -819,20 +865,27 @@ function renderHome(app,bar){
     var on=state.picks.indexOf(rec.id)>=0;
     var img=dishImg(rec.name);
     var fav=favs.indexOf(rec.id)>=0;
+    var q=DISH_QUOTE[rec.name]||"";
     return '<div class="dish rec-card'+(on?" picked":"")+'" data-d="'+rec.id+'">'+
-      '<div class="rec-badge">今日推荐</div>'+
-      '<div class="ph-wrap">'+(img?'<img class="ph" src="'+img+'" alt="'+esc(rec.name)+'">':'<div class="ph ph-emoji">'+ICONS.pot+'</div>')+'<button class="rec-next" data-recnext="1" title="换一道">'+M_ARROWR+'</button></div>'+
-      '<div class="info"><div class="rec-line"><b>'+esc(rec.name)+'</b>'+(DISH_TAG[rec.name]?'<span class="ftag">'+DISH_TAG[rec.name]+'</span>':'')+'</div>'+
-      '<div class="rec-meta"><span class="kcal-big">'+(rec.kcal?Math.round(rec.kcal):"-")+'</span><span class="kcal-unit">大卡</span>'+
-      '<div class="meta-row"><span>'+(rec.duration?M_CLOCK+' '+rec.duration+'分钟':'')+'</span></div></div>'+
-      '<button class="fav'+(fav?" on":"")+'" data-fav="'+rec.id+'">'+M_HEART+'</button>'+
+      '<div class="ph-wrap">'+(img?'<img class="ph" src="'+img+'" alt="'+esc(rec.name)+'">':'<div class="ph ph-emoji">'+ICONS.pot+'</div>')+
+        '<span class="rec-badge">今日推荐</span>'+
+        '<button class="rec-next" data-recnext="1" title="换一道">'+M_ARROWR+'</button></div>'+
+      '<div class="info">'+
+        '<div><div class="rec-line"><b>'+esc(rec.name)+'</b>'+(DISH_TAG[rec.name]?'<span class="ftag">'+DISH_TAG[rec.name]+'</span>':'')+'</div>'+
+        (q?'<div class="dish-quote">“'+esc(q)+'”</div>':'')+
+        '<div class="nut-row">'+
+          (rec.duration?'<span class="nut">'+rec.duration+' 分钟</span>':'')+
+          (rec.serves?'<span class="nut">'+rec.serves+' 人份</span>':'')+
+        '</div></div>'+
+        '<div class="rec-meta"><span class="kcal-big">'+(rec.kcal?Math.round(rec.kcal):"-")+'</span><span class="kcal-unit">大卡</span>'+
+          '<button class="fav'+(fav?" on":"")+'" data-fav="'+rec.id+'">'+M_HEART+'</button></div>'+
       '</div></div>';
   })();
   var dishArea=list.length?
       (favList.length?'<div class="fav-head">'+M_HEART_F+'我的收藏</div><div class="dish-grid">'+favList.map(dishCard).join("")+'</div><div class="fav-head">全部菜品</div><div class="dish-grid">'+normalList.map(dishCard).join("")+'</div>'
         :'<div class="dish-grid">'+rest.map(dishCard).join("")+'</div>')
       :'<div class="err" style="margin-top:20px"><p>这个餐次还没有可选的菜</p></div>';
-  var statusRow='<div class="sec-h">今日三餐</div><div class="status-row" id="statusRow">'+(state._ordersDate===todayStr()?statusCards():'<div class="status-load">今天的三餐状态加载中…</div>')+'</div>';
+  var statusRow='<div class="sec-h">一日三餐</div><div id="statusRow">'+(state._ordersDate===todayStr()?statusCards():'<div class="status-load">今天的三餐状态加载中…</div>')+'</div>';
   var kcalMark='<div class="kcal-mark" id="kcalMark">'+((state._ordersDate===todayStr()&&todayTotal())?todayTotal().toLocaleString("en-US")+" kcal":"")+'</div>';
   app.innerHTML=hero+greet+statusRow+whoRow+mealRow+catsRow+recCard+dishArea+kcalMark+
     '<input class="note-input" id="fNote" placeholder="给做饭的人留句话（可空）：少辣 / 多加点饭…">'+
@@ -912,6 +965,7 @@ function renderSummary(app,bar){
     (o.dish_ids||[]).forEach(function(id){ var d=dishById(id); if(d&&d.kcal) total+=d.kcal; });
   });
   var html=brandHead()+'<h1 style="margin-top:16px">今天全家吃什么</h1>'+
+    '<div class="sum-sub">好好吃饭，就是最温暖的日常。</div>'+
     '<svg class="squiggle" viewBox="0 0 220 10"><path d="M3 6c20-8 40 8 60 0s40 8 60 0 40 8 60 0"/></svg>'+
     '<div class="lead"><span style="color:var(--pop)">✦ </span>'+dateOf(0).replace(/-/g,"/")+' · 点「去报」补一餐或改报</div>'+
     '<div class="timeline">';
@@ -933,12 +987,18 @@ function renderSummary(app,bar){
         (o.dish_ids||[]).forEach(function(id,di){
           var x=dishById(id); if(!x) return;
           var img=dishImg(x.name);
+          var q=DISH_QUOTE[x.name]||"";
           var ing=(x.ing||[]).filter(function(i){ return typeof i.qty==="number"&&i.qty!=null&&i.unit&&i.unit!=="适量"; }).slice(0,3)
             .map(function(i){ return esc(i.name)+" "+(Math.round(i.qty*10)/10)+i.unit; }).join(" · ");
           html+='<div class="who">'+(di===0?'<span class="av">'+(m?esc(m.avatar):"🙂")+'</span>':'<span class="av-sp"></span>')+
             (img?'<img class="who-ph" src="'+img+'" alt="">':'')+
-            '<div><b>'+esc(di===0?nick+" · "+x.name:x.name)+(di===0&&mine?' <span style="color:var(--green);font-size:12px">（我）</span>':"")+'</b>'+
-            '<div class="ds">'+(ing||esc(x.cat||""))+'</div></div>'+
+            '<div class="who-main"><b>'+esc(di===0?nick+" · "+x.name:x.name)+(di===0&&mine?' <span style="color:var(--green);font-size:12px">（我）</span>':"")+'</b>'+
+            (q?'<div class="dish-quote">“'+esc(q)+'”</div>':'')+
+            '<div class="ds">'+(ing||esc(x.cat||""))+'</div>'+
+            '<div class="nut-row">'+
+              (x.duration?'<span class="nut">'+x.duration+' 分钟</span>':'')+
+              (x.serves?'<span class="nut">'+x.serves+' 人份</span>':'')+
+            '</div></div>'+
             (x.kcal?'<span class="o-kcal">'+Math.round(x.kcal)+' kcal</span>':'')+'</div>';
         });
         if(!(o.dish_ids||[]).length){
