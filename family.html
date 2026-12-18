@@ -781,6 +781,45 @@ body{background:linear-gradient(170deg,#F6F1E8 0%,#FAF6EF 50%,#FDFBF6 100%);back
   .stamp.play,.cf.fly,.praise.play,#echoToast.play,#echoToast .av,.pt,#app.dir-l,#app.dir-r,.cb.ink,.fam-head .avs span,#app .hero.skin-fade{animation:none!important}
   .cf.fly{opacity:0}
 }
+
+/* ===== v8.7 P1 趣味与活气 ===== */
+.mascot{width:50px;height:50px;color:#C2410C;overflow:visible}
+.mascot .stm{opacity:0;animation:steamUp 2.6s ease-in-out infinite}
+.mascot .stm.s2{animation-delay:1.3s}
+@keyframes steamUp{0%{opacity:0;transform:translateY(3px)}35%{opacity:.75}100%{opacity:0;transform:translateY(-6px)}}
+.mascot .f-happy,.mascot .f-hungry{display:none}
+.mascot.happy .f-idle{display:none}.mascot.happy .f-happy{display:inline}
+.mascot.hungry .f-idle{display:none}.mascot.hungry .f-hungry{display:inline}
+.mascot.hungry .stm{display:none}
+.mascot .f-idle circle{animation:blink 4.2s infinite;transform-box:fill-box;transform-origin:center}
+@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.12)}}
+.mascot .sweat{animation:sweatDrop 1.8s ease-in infinite}
+@keyframes sweatDrop{0%{opacity:0;transform:translateY(-2px)}30%{opacity:.8}100%{opacity:0;transform:translateY(4px)}}
+.greet{position:relative}
+.greet>.mascot{position:absolute;right:0;top:-8px;width:52px;height:52px}
+.ctx-row{display:flex;align-items:center;gap:8px}
+.dice-btn{display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border-radius:99px;background:#FFFDF8;box-shadow:var(--sh);font-size:12.5px;font-weight:800;color:#9C3208;flex-shrink:0}
+.dice-btn svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.dice-btn:active{transform:scale(.94)}
+.dice-modal{text-align:center}
+.dice-roll{font-family:'Maobi','PingFang SC',sans-serif;font-size:30px;line-height:1.2;min-height:42px;color:#9C3208;margin-top:6px}
+.dice-roll.land{animation:pop .45s cubic-bezier(.34,1.56,.64,1)}
+.dice-ph{width:116px;height:116px;object-fit:cover;border-radius:14px;margin:10px auto 6px;display:block;box-shadow:0 6px 18px rgba(90,50,20,.2);background:#fff;padding:5px}
+.dice-kcal{display:inline-block;background:var(--terra-soft);color:#9C3208;border-radius:99px;padding:3px 12px;font-size:12px;font-weight:800}
+.dice-row{display:flex;gap:8px;margin-top:14px}
+.dice-row .mbtn{flex:1}
+.pola{display:inline-block;background:#fff;padding:4px 4px 9px;box-shadow:0 3px 10px rgba(90,50,20,.18);transform:rotate(-2.5deg);position:relative;flex-shrink:0;margin-top:2px}
+.pola.r{transform:rotate(2deg)}
+.pola::before{content:"";position:absolute;top:-6px;left:50%;width:26px;height:11px;transform:translateX(-50%) rotate(-3deg);background:rgba(232,162,61,.4);border-radius:2px}
+.pola img.who-ph{margin:0;display:block}
+.day-strip{display:flex;gap:7px;margin:0 0 9px}
+.day-strip img{width:40px;height:40px;object-fit:cover;border-radius:8px;background:#fff;padding:3px;box-shadow:0 2px 6px rgba(90,50,20,.16);transform:rotate(-2deg)}
+.day-strip img:nth-child(even){transform:rotate(2deg)}
+.dw-m{margin-left:auto;display:flex}
+.dw-m .mascot{width:30px;height:30px;color:#C98A5B}
+.sum-off{position:relative}
+.sum-off>.mascot{position:absolute;right:12px;top:10px;width:30px;height:30px;color:#C98A5B;opacity:.9}
+@media (prefers-reduced-motion: reduce){.mascot .stm,.mascot .f-idle circle,.mascot .sweat{animation:none!important}.mascot .stm{opacity:.5}}
 </style>
 </head>
 <body>
@@ -804,6 +843,52 @@ var DISH_IMG={"宫保鸡丁":"gongbaojiding","可乐鸡翅":"kelejichi","土豆�
 "蒜蓉大虾":"suanrongdaxia","清蒸鲈鱼":"qingzhengluyu","香煎带鱼":"xiangjiandaiyu","虾仁炒西兰花":"xiarenchaoxilan",
 "番茄炒蛋":"fanqiechaodan","肉末豆腐":"roumodoufu","青椒炒鸡蛋":"qingjiaochaojidan","香煎豆腐":"xiangjiandoufu",
 "手撕包菜":"shousibaocai","酸辣土豆丝":"suanlatudousi","蒜蓉生菜":"suanrongshengcai","干煸菜花":"ganbiancaihua"};
+var BUY_ALIAS={"葱":"小葱"};
+var M_DICE='<svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8.5" cy="8.5" r="1.2"/><circle cx="15.5" cy="15.5" r="1.2"/><circle cx="15.5" cy="8.5" r="1.2"/><circle cx="8.5" cy="15.5" r="1.2"/></svg>';
+function mascotSVG(st){
+  return '<svg class="mascot '+st+'" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">'+
+  '<path class="stm s1" d="M25 15c-2.5-4 2.5-6 0-10"/><path class="stm s2" d="M38 15c-2.5-4 2.5-6 0-10"/>'+
+  '<path d="M19 27l-4-10 9 5"/><path d="M45 27l4-10-9 5"/>'+
+  '<path d="M14 28h36a18 18 0 0 1-36 0z"/><path d="M26 47h12"/>'+
+  '<g class="f-idle"><circle cx="26" cy="35" r="1.7" fill="currentColor" stroke="none"/><circle cx="38" cy="35" r="1.7" fill="currentColor" stroke="none"/><path d="M29 39q3 3 6 0"/></g>'+
+  '<g class="f-happy"><path d="M23 35q3-3.5 6 0"/><path d="M35 35q3-3.5 6 0"/><path d="M28 38q4 5 8 0z"/><circle cx="21" cy="39" r="2.4" fill="rgba(232,162,61,.45)" stroke="none"/><circle cx="43" cy="39" r="2.4" fill="rgba(232,162,61,.45)" stroke="none"/></g>'+
+  '<g class="f-hungry"><circle cx="26" cy="35" r="1.7" fill="currentColor" stroke="none"/><circle cx="38" cy="35" r="1.7" fill="currentColor" stroke="none"/><path d="M29 40h6"/><path class="sweat" d="M48 30q3 4 0 6q-3-2 0-6"/></g>'+
+  '</svg>';
+}
+function mascotState(){var os=state.orders||[];if(!os.length)return "hungry";var ms={};os.forEach(function(o){ms[o.meal]=1;});return Object.keys(ms).length>=3?"happy":"idle";}
+function openDice(){
+  var list=state.dishes.filter(function(d){ return (d.meals||[]).indexOf(state.meal)>=0; });
+  if(!list.length){ toast("这个餐次还没有可选的菜"); return; }
+  var m=document.getElementById("modal"), landed=null, iv=null;
+  m.innerHTML='<div class="mask"><div class="modal dice-modal"><h2>摇一道 · '+MEALS[state.meal]+'</h2>'+
+    '<div class="dice-roll" id="diceRoll">…</div><img class="dice-ph" id="dicePh" alt="">'+
+    '<div><span class="dice-kcal" id="diceKcal"></span></div>'+
+    '<div class="dice-row"><button class="mbtn ghost" id="diceAgain">再摇</button><button class="mbtn" id="diceTake">就它了</button></div>'+
+    '<div class="mrow"><button class="mbtn ghost" id="diceClose">关闭</button></div></div></div>';
+  function show(d){ document.getElementById("diceRoll").textContent=d.name;
+    var u=dishImg(d.name); var ph=document.getElementById("dicePh"); ph.src=u||""; ph.style.display=u?"block":"none";
+    document.getElementById("diceKcal").textContent=d.kcal?Math.round(d.kcal)+" kcal":""; }
+  function roll(){
+    clearInterval(iv);
+    var rollEl=document.getElementById("diceRoll"); rollEl.classList.remove("land");
+    var t0=Date.now();
+    iv=setInterval(function(){
+      var d=list[Math.floor(Math.random()*list.length)]; show(d);
+      if(Date.now()-t0>900){ clearInterval(iv); landed=d; rollEl.classList.add("land");
+        var r=rollEl.getBoundingClientRect(); burst(r.left+r.width/2,r.top+r.height/2,8); }
+    },70);
+  }
+  document.getElementById("diceAgain").addEventListener("click",roll);
+  document.getElementById("diceClose").addEventListener("click",function(){ clearInterval(iv); m.innerHTML=""; });
+  m.querySelector(".mask").addEventListener("click",function(e){ if(e.target.classList.contains("mask")){ clearInterval(iv); m.innerHTML=""; } });
+  document.getElementById("diceTake").addEventListener("click",function(){
+    clearInterval(iv);
+    if(!landed){ toast("还没摇出来，等一下下"); return; }
+    if(state.picks.indexOf(landed.id)<0) state.picks.push(landed.id);
+    m.innerHTML=""; render(); toast("已加入："+landed.name);
+  });
+  roll();
+}
 var DISH_TAG={"宫保鸡丁":"经典家常","可乐鸡翅":"甜香入味","土豆烧鸡块":"酱香浓郁","青椒炒鸡丁":"嫩滑下饭",
 "鱼香肉丝":"酸甜开胃","青椒肉丝":"清爽滑嫩","蒜薹炒肉":"脆嫩香浓","糖醋里脊":"酸甜酥脆",
 "葱爆牛肉":"镬气十足","黑椒牛柳":"椒香浓郁","番茄炖牛腩":"软烂浓郁","芹菜炒牛肉":"脆香清爽",
@@ -1067,12 +1152,12 @@ function renderHome(app,bar){
     '<div class="weather"><span class="w-ic">'+M_CLOUDSUN+'</span><span>'+(dateOf(0).slice(5).replace("-","/"))+'<small>'+wd+' · 家的味道</small></span></div></div>';
   /* 问候 + 家常话 */
   var mealQ=state.meal==="breakfast"?"早上想吃啥？":state.meal==="lunch"?"中午想吃啥？":"今晚想吃啥？";
-  var greet='<div class="greet"><h1><span class="hrt a">✦</span>'+esc(state.members.filter(function(m){return m.id===state.member;})[0].nick)+'，'+mealQ+'<span class="hrt b">✦</span></h1>'+
+  var greet='<div class="greet">'+mascotSVG(mascotState())+'<h1><span class="hrt a">✦</span>'+esc(state.members.filter(function(m){return m.id===state.member;})[0].nick)+'，'+mealQ+'<span class="hrt b">✦</span></h1>'+
     '<div class="quote">'+skinQuote()+'</div></div>';
   /* 轻量报餐语境入口：一行小字，点开抽屉里选身份+餐次 */
   var meM=state.members.filter(function(m){return m.id===state.member;})[0];
   var mealName=dayLabel(state.day)+" · "+MEALS[state.meal];
-  var ctxRow='<button class="ctx-link" id="mealNow"><span class="av">'+esc(meM?meM.avatar:"🙂")+'</span>'+esc(meM?meM.nick:"家人")+' · '+mealName+' ▾</button>';
+  var ctxRow='<div class="ctx-row"><button class="ctx-link" id="mealNow"><span class="av">'+esc(meM?meM.avatar:"🙂")+'</span>'+esc(meM?meM.nick:"家人")+' · '+mealName+' ▾</button><button class="dice-btn" id="diceBtn">'+M_DICE+' 摇一道</button></div>';
   /* 分类 */
   var catsRow='<div class="cats">'+cats.map(function(c){ return '<button class="'+(state.cat===c?"on":"")+'" data-c="'+esc(c)+'">'+esc(c)+'</button>'; }).join("")+'</div>';
   /* 菜卡流（v8.5 起无独立推荐卡，推荐位冗余已删） */
@@ -1110,6 +1195,7 @@ function renderHome(app,bar){
   });
   bindStatus(app);
   document.getElementById("mealNow").addEventListener("click",openMealSheet);
+  document.getElementById("diceBtn").addEventListener("click",openDice);
   var ni=document.getElementById("fNote"); if(ni){ ni.addEventListener("input",function(e){ state.note=e.target.value; }); ni.value=state.note; }
   /* 提交条：选了菜才出现，不透明不盖内容 */
   if(state.picks.length){
@@ -1176,7 +1262,7 @@ function renderSummary(app,bar){
     var os=state.orders.filter(function(o){ return o.meal===mm; });
     var done=os.length>0;
     var ic=mm==="breakfast"?M_SUNRISE:mm==="lunch"?M_SUN:M_MOON;
-    html+='<div class="tl-item"><div class="tl-dot'+(done?" on":"")+'"></div><div class="'+(done?"sum-card tl-body":"tl-body sum-off")+'" data-meal="'+mm+'">'+
+    html+='<div class="tl-item"><div class="tl-dot'+(done?" on":"")+'"></div><div class="'+(done?"sum-card tl-body":"tl-body sum-off")+'" data-meal="'+mm+'">'+(done?"":mascotSVG("hungry"))+
       '<div class="tl-h">'+ic+' '+MEALS[mm]+'<small>'+TIMES[mm]+'</small>'+(done?'<span class="st-ok">已报</span>':'<span class="st-no">未报</span>')+'</div>';
     if(!done){
       html+='<div class="off-line"><span class="off-cta">还没人报这一餐</span><button class="off-go" data-fill="'+mm+'">去报这餐 →</button></div></div></div>';
@@ -1193,7 +1279,7 @@ function renderSummary(app,bar){
           var ing=(x.ing||[]).filter(function(i){ return typeof i.qty==="number"&&i.qty!=null&&i.unit&&i.unit!=="适量"; }).slice(0,3)
             .map(function(i){ return esc(i.name)+" "+(Math.round(i.qty*10)/10)+i.unit; }).join(" · ");
           html+='<div class="who">'+
-            (img?'<img class="who-ph" src="'+img+'" alt="">':'')+
+            (img?'<span class="pola'+(di%2?' r':'')+'"><img class="who-ph" src="'+img+'" alt=""></span>':'')+
             '<div class="who-main">'+(di===0?'<div class="who-k"><span class="av-in">'+(m?esc(m.avatar):"🙂")+'</span>'+esc(nick)+(mine?'<span class="mine-tag">（我）</span>':'')+'</div>':'')+'<b class="who-nm">'+esc(x.name)+'</b>'+
             (q?'<div class="dish-quote">“'+esc(q)+'”</div>':'')+
             '<div class="ds">'+(ing||esc(x.cat||""))+'</div></div>'+
@@ -1256,7 +1342,9 @@ async function renderWeek(app,bar){
   for(var i=0;i<7;i++){
     var d=new Date(from); d.setDate(d.getDate()+i); var ds=iso(d);
     var isToday=ds===todayStr();
-    html+='<div class="day'+(isToday?" today":"")+'"><div class="dw">'+["周一","周二","周三","周四","周五","周六","周日"][i]+'<small>'+ds.slice(5).replace("-","/")+(isToday?' · 今天':'')+'</small></div>';
+    var dayIds=[]; ["breakfast","lunch","dinner"].forEach(function(mm){ (weekPlan[ds+"|"+mm]||[]).forEach(function(id){ if(dayIds.indexOf(id)<0) dayIds.push(id); }); });
+    html+='<div class="day'+(isToday?" today":"")+'"><div class="dw">'+["周一","周二","周三","周四","周五","周六","周日"][i]+'<small>'+ds.slice(5).replace("-","/")+(isToday?' · 今天':'')+'</small>'+(dayIds.length?'':'<span class="dw-m">'+mascotSVG("hungry")+'</span>')+'</div>';
+    if(dayIds.length) html+='<div class="day-strip">'+dayIds.slice(0,5).map(function(id){ var x=dishById(id); var u=x?dishImg(x.name):""; return u?'<img src="'+u+'" loading="lazy" alt="'+esc(x.name)+'">':''; }).join("")+'</div>';
     ["breakfast","lunch","dinner"].forEach(function(mm){
       var ids=weekPlan[ds+"|"+mm]||[];
       html+='<div class="slot"><span class="st">'+MEALS[mm]+'</span>';
@@ -1346,7 +1434,7 @@ function renderBuyMobile(app,bar){
   state.buyDishes.forEach(function(id){
     var d=dishById(id); if(!d) return;
     (d.ing||[]).forEach(function(i){
-      var k=i.name.trim();
+      var k=BUY_ALIAS[i.name.trim()]||i.name.trim();
       if((i.cat||"其他")==="无需采购") return;
       if(!agg[k]) agg[k]={cat:(i.cat||"其他"),unit:i.unit||"适量",qty:0,dishes:[],anyQty:false};
       if(typeof i.qty==="number"&&i.qty!=null&&!isNaN(i.qty)) agg[k].qty+=i.qty; else agg[k].anyQty=true;

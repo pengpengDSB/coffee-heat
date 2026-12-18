@@ -768,7 +768,7 @@ function renderBuy(main){
   state.buyDishes.forEach(function(id){
     var d=dishById(id); if(!d) return;
     (d.ing||[]).forEach(function(i){
-      var k=i.name.trim();
+      var k=({"葱":"小葱"})[i.name.trim()]||i.name.trim();
       if((i.cat||"其他")==="无需采购") return;          /* 水：不用买 */
       if(!agg[k]) agg[k]={cat:(i.cat||"其他"),unit:i.unit||"适量",qty:0,dishes:[],anyQty:false};
       if(typeof i.qty==="number"&&i.qty!=null&&!isNaN(i.qty)) agg[k].qty+=i.qty; else agg[k].anyQty=true;
