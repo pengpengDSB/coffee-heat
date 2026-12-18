@@ -168,6 +168,32 @@ h1{font-size:24px;letter-spacing:.02em;font-weight:800}
 .ing-item .grow{flex:1;min-width:0}
 .ing-item .dishes{display:block;font-size:11px;color:var(--soft)}
 
+
+/* ===== 批3：管理页 ===== */
+.adm-list .adm-row{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:16px;padding:14px 16px;margin-top:10px;box-shadow:var(--sh),var(--sh-in);font-size:15.5px;font-weight:600;width:100%;text-align:left}
+.adm-list .adm-row .ic{font-size:22px}
+.adm-list .adm-row .arrow{margin-left:auto;color:var(--soft)}
+.back-link{color:var(--terra);font-size:14px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.adm-search{width:100%;border:none;border-radius:14px;padding:12px 16px;font-size:15px;font-family:inherit;background:var(--card);outline:none;margin-top:14px;box-shadow:var(--sh),var(--sh-in)}
+.miss-card{display:flex;align-items:center;gap:12px;margin-top:14px;padding:13px 16px;background:var(--terra-soft);border-radius:var(--r-lg);box-shadow:var(--sh),var(--sh-in)}
+.miss-card .grow{flex:1;min-width:0}
+.miss-card b{font-size:13.5px;color:var(--terra)}
+.miss-card .meta{font-size:12px;color:var(--ink-soft);margin-top:2px}
+/* 管理端菜卡：横条带小图 */
+.adm-dish{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:18px;padding:11px 13px;margin-top:10px;box-shadow:var(--sh),var(--sh-in)}
+.adm-dish img,.adm-dish .em{width:62px;height:52px;object-fit:cover;border-radius:12px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:26px;background:var(--terra-soft)}
+.adm-dish .grow{flex:1;min-width:0}
+.adm-dish b{font-size:15.5px}
+.adm-dish .meta{font-size:11.5px;color:var(--soft);margin-top:2px}
+.adm-dish .ftag{display:inline-block;font-size:10.5px;color:var(--terra);background:var(--terra-soft);border-radius:99px;padding:2px 8px;margin-top:3px;font-weight:600}
+/* 成员 */
+.mem-item{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:16px;padding:13px 16px;margin-top:10px;box-shadow:var(--sh),var(--sh-in)}
+.mem-item .av{font-size:30px}
+.mem-item .grow{flex:1}
+.mem-item .meta{font-size:12px;color:var(--soft)}
+/* 历史报餐 */
+.hist-date{width:100%;border:none;border-radius:14px;padding:12px 16px;font-size:15px;font-family:inherit;background:var(--card);outline:none;margin-top:14px;box-shadow:var(--sh),var(--sh-in)}
+
 @media(max-width:360px){ .dish-grid{grid-template-columns:1fr} }
 </style>
 </head>
@@ -200,6 +226,7 @@ var DISH_TAG={"宫保鸡丁":"经典家常","可乐鸡翅":"甜香入味","土�
 "手撕包菜":"脆爽镬气","酸辣土豆丝":"爽脆开胃","蒜蓉生菜":"清爽解腻","干煸菜花":"焦香脆嫩"};
 var LS_FAV="family_favs";
 var LS_PASS="family_pass";   /* 管理类操作口令（录菜/排菜/改配料） */
+var CATS=["中式家常","西餐","汤品","饮品","咖啡奶茶","面包甜点","酒水"];
 var BUY_CATS=["蔬菜","豆制品","肉类","水产","蛋类","辅料","粮油调味","其他"];
 var BUY_CAT_EMOJI={"蔬菜":"🥬","豆制品":"🧊","肉类":"🥩","水产":"🐟","蛋类":"🥚","辅料":"🧅","粮油调味":"🧂","其他":"📦"};
 var LS_MEMBER="family_member_id";
@@ -208,7 +235,8 @@ var VIEWS=["home","summary","week","ings","admin"];
 var state={hid:"",name:"",members:[],dishes:[],ings:[],orders:[],
   view:"home", member:+(localStorage.getItem(LS_MEMBER)||0),
   day:0, meal:"dinner", cat:"全部", picks:[], picksKey:"", note:"",
-  plan:[], planFrom:"", buyMode:false, buyDishes:[], buyChecked:{}, showPantry:false
+  plan:[], planFrom:"", buyMode:false, buyDishes:[], buyChecked:{}, showPantry:false,
+  adminView:"menu", dishQuery:""
 };
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
 function rpc(fn,params){
@@ -302,7 +330,7 @@ function render(){
   if(state.view==="summary") return renderSummary(app,bar);
   if(state.view==="week"){ return state.buyMode?renderBuyMobile(app,bar):renderWeek(app,bar); }
   if(state.view==="ings") return renderIngs(app,bar);
-  if(state.view==="admin") return renderSoon(app,bar,"⚙️","管理 · 批3 上线","录菜、菜谱库、成员、历史报餐");
+  if(state.view==="admin") return renderAdmin(app,bar);
 }
 function renderSoon(app,bar,e,t,d){
   app.innerHTML=brandHead()+'<div class="soon"><div class="e">'+e+'</div><b>'+t+'</b><p>'+d+'</p></div>';
@@ -684,6 +712,241 @@ function openIngModal(it){
     m.innerHTML=""; toast("已保存");
     try{ await refreshCatalog(); render(); }catch(e){ toast("刷新失败："+e.message); }
   });
+}
+
+
+/* ---------- 管理页（批3） ---------- */
+function renderAdmin(app,bar){
+  var v=state.adminView;
+  if(v==="dishes") return renderDishesMobile(app,bar);
+  if(v==="members") return renderMembersMobile(app,bar);
+  if(v==="history") return renderHistoryMobile(app,bar);
+  if(v==="settings") return renderSettingsMobile(app,bar);
+  var html=brandHead()+'<h1 style="margin-top:16px">管理</h1>'+
+    '<div class="lead">'+esc(state.name)+' · 家庭号 '+esc(state.hid)+' · 菜谱 '+state.dishes.length+' 道</div>'+
+    '<div class="adm-list" style="margin-top:8px">'+
+      '<button class="adm-row" data-av="dishes"><span class="ic">🍲</span>菜谱库<span class="arrow">›</span></button>'+
+      '<button class="adm-row" data-av="members"><span class="ic">👪</span>成员<span class="arrow">›</span></button>'+
+      '<button class="adm-row" data-av="history"><span class="ic">🕘</span>历史报餐<span class="arrow">›</span></button>'+
+      '<button class="adm-row" data-av="settings"><span class="ic">⚙️</span>设置<span class="arrow">›</span></button>'+
+    '</div>';
+  app.innerHTML=html;
+  app.querySelectorAll("[data-av]").forEach(function(b){ b.addEventListener("click",function(){ state.adminView=b.dataset.av; render(); }); });
+  bar.innerHTML="";
+}
+function backToAdmin(){ state.adminView="menu"; render(); }
+function backLink(){ return '<div style="margin-top:14px"><button class="back-link" id="admBack">← 返回管理</button></div>'; }
+function bindBack(app){ var b=document.getElementById("admBack"); if(b) b.addEventListener("click",backToAdmin); }
+
+/* 菜谱库（移动） */
+function renderDishesMobile(app,bar){
+  var q=state.dishQuery.trim().toLowerCase();
+  var list=state.dishes.filter(function(d){ return !q||d.name.toLowerCase().indexOf(q)>=0; });
+  var miss=state.dishes.filter(function(d){ return !DISH_IMG[d.name]; });
+  var html=brandHead()+backLink()+
+    '<div style="display:flex;align-items:center;gap:10px;margin-top:12px"><h1>菜谱库</h1><button class="mbtn" id="dishAdd" style="margin-left:auto;padding:10px 18px;font-size:14px">＋ 录菜</button></div>'+
+    '<input class="adm-search" id="dishQ" placeholder="搜菜名…" value="'+esc(state.dishQuery)+'">';
+  if(miss.length){
+    html+='<div class="miss-card"><div class="grow"><b>📷 有 '+miss.length+' 道菜还没配图</b>'+
+      '<div class="meta">'+miss.map(function(d){ return esc(d.name); }).join('、')+'</div></div>'+
+      '<button class="mbtn" id="copyMiss" style="padding:10px 14px;font-size:13px">复制清单</button></div>';
+  }
+  if(!state.dishes.length) html+='<div class="err" style="margin-top:16px"><p>菜谱库还是空的，点「＋ 录菜」加一道</p></div>';
+  list.forEach(function(d){
+    var n=(d.ing||[]).length;
+    var img=dishImg(d.name);
+    html+='<div class="adm-dish">'+
+      (img?'<img src="'+img+'" loading="lazy" alt="'+esc(d.name)+'">':'<div class="em">🍳</div>')+
+      '<div class="grow"><b>'+esc(d.name)+'</b>'+
+        (DISH_TAG[d.name]?'<span class="ftag">'+DISH_TAG[d.name]+'</span>':'')+
+        '<div class="meta"><span>'+esc(d.cat)+'</span>'+
+          (d.meals||[]).map(function(mm){ return MEALS[mm]||""; }).filter(Boolean).map(function(t){ return ' · '+t; }).join("")+
+          (d.duration?' · ⏱'+d.duration+'分钟':'')+(n?' · '+n+'项食材':'')+(d.kcal?' · ≈'+Math.round(d.kcal)+'大卡':'')+
+        '</div></div>'+
+      '<button class="mbtn ghost" data-edit="'+d.id+'" style="padding:8px 13px;font-size:13px">编辑</button>'+
+      '<button class="mbtn ghost" data-del="'+d.id+'" style="padding:8px 13px;font-size:13px;color:#DC2626">删</button>'+
+    '</div>';
+  });
+  if(list.length&&!state.dishes.length){}
+  app.innerHTML=html;
+  document.getElementById("dishQ").addEventListener("input",function(e){ state.dishQuery=e.target.value; render(); var qEl=document.getElementById("dishQ"); qEl.focus(); qEl.setSelectionRange(qEl.value.length,qEl.value.length); });
+  document.getElementById("dishAdd").addEventListener("click",function(){ openDishModalMobile(null); });
+  var cm=document.getElementById("copyMiss");
+  if(cm) cm.addEventListener("click",function(){
+    var txt='需要生成菜品配图：\n'+miss.map(function(d){ return '- '+d.name; }).join('\n');
+    var done=function(){ toast("缺图清单已复制，发给豆包即可"); };
+    if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done,function(){ legacyCopy(txt)&&done(); });
+    else legacyCopy(txt)&&done();
+  });
+  app.querySelectorAll("[data-edit]").forEach(function(b){ b.addEventListener("click",function(){ openDishModalMobile(b.dataset.edit); }); });
+  app.querySelectorAll("[data-del]").forEach(function(b){
+    b.addEventListener("click",async function(){
+      if(!confirm("删除这道菜？")) return;
+      var pass=await ensurePass(); if(!pass) return;
+      try{ await rpc("t_family_dish_del",{p_hid:state.hid,p_pass:pass,p_id:b.dataset.del}); }
+      catch(e){ toast((e.message||"删除失败")+"（口令不对？重试重输）"); localStorage.removeItem(LS_PASS); return; }
+      state.dishes=state.dishes.filter(function(x){ return x.id!==b.dataset.del; });
+      toast("已删除"); render();
+    });
+  });
+  bindBack(app);
+  bar.innerHTML="";
+}
+/* 录菜/编辑抽屉 */
+function openDishModalMobile(id){
+  var d=id?state.dishes.filter(function(x){ return x.id===id; })[0]:{name:"",cat:"中式家常",meals:["lunch","dinner"],kcal:"",duration:"",serves:"",ing:[],active:true};
+  var m=document.getElementById("modal");
+  m.innerHTML='<div class="mask"><div class="modal"><h2>'+(id?"编辑菜谱":"录一道菜")+'</h2>'+
+    '<div class="field"><label>菜名</label><input id="f_name" value="'+esc(d.name)+'" placeholder="例：番茄炒蛋"></div>'+
+    '<div class="mrow">'+
+      '<div class="field" style="flex:1"><label>大类</label><select id="f_cat">'+CATS.map(function(c){ return '<option '+(d.cat===c?"selected":"")+'>'+c+'</option>'; }).join("")+'</select></div>'+
+      '<div class="field" style="flex:1"><label>用时（分钟）</label><input id="f_dur" type="number" inputmode="numeric" value="'+esc(d.duration)+''+'"></div>'+
+    '</div>'+
+    '<div class="field"><label>适用餐次（可多选）</label><div style="display:flex;gap:8px">'+["breakfast","lunch","dinner"].map(function(mm){
+      return '<button type="button" class="meal-chip'+((d.meals||[]).indexOf(mm)>=0?" on":"")+'" data-mm="'+mm+'" style="flex:1;padding:9px;border-radius:12px;background:var(--card);font-size:13.5px;font-weight:600;color:var(--soft);box-shadow:var(--sh),var(--sh-in)">'+MEALS[mm]+'</button>';
+    }).join("")+'</div></div>'+
+    '<div class="mrow">'+
+      '<div class="field" style="flex:1"><label>热量参考（大卡）</label><input id="f_kcal" type="number" inputmode="numeric" value="'+esc(d.kcal)+''+'"></div>'+
+      '<div class="field" style="flex:1"><label>份量</label><input id="f_serves" value="'+esc(d.serves)+'" placeholder="2-3人"></div>'+
+    '</div>'+
+    '<div class="field"><label>食材清单（每行：名称,数量,单位）</label>'+
+      '<textarea id="f_ing" placeholder="西红柿,2,个&#10;鸡蛋,3,个&#10;葱花">'+(d.ing||[]).map(function(i){
+        return esc(i.name)+(i.qty!=null?","+i.qty:"")+(i.unit?","+i.unit:"");
+      }).join("\n")+'</textarea>'+
+      '<div class="hint">数量空或非数字按「适量」；食材自动进配料库字典</div></div>'+
+    '<div class="mrow"><button class="mbtn ghost" id="mCancel">取消</button><button class="mbtn" id="mSave">保存</button></div></div></div>';
+  var meals=(d.meals||[]).slice();
+  m.querySelectorAll(".meal-chip").forEach(function(c){
+    c.addEventListener("click",function(){
+      var i=meals.indexOf(c.dataset.mm);
+      if(i>=0) meals.splice(i,1); else meals.push(c.dataset.mm);
+      c.classList.toggle("on");
+      if(meals.indexOf(c.dataset.mm)>=0){ c.style.background="var(--terra)"; c.style.color="#fff"; c.style.boxShadow="0 5px 14px rgba(154,52,18,.3)"; }
+      else{ c.style.background="var(--card)"; c.style.color="var(--soft)"; c.style.boxShadow="var(--sh),var(--sh-in)"; }
+    });
+  });
+  m.querySelectorAll(".meal-chip.on").forEach(function(c){ c.style.background="var(--terra)"; c.style.color="#fff"; c.style.boxShadow="0 5px 14px rgba(154,52,18,.3)"; });
+  document.getElementById("mCancel").addEventListener("click",function(){ m.innerHTML=""; });
+  document.getElementById("mSave").addEventListener("click",async function(){
+    var name=document.getElementById("f_name").value.trim();
+    if(!name){ toast("菜名要填"); return; }
+    var ingLines=document.getElementById("f_ing").value.split("\n").map(function(l){ return l.trim(); }).filter(Boolean);
+    var ing=ingLines.map(function(l){
+      var parts=l.split(/[,，]/);
+      var qty=parseFloat(parts[1]); if(isNaN(qty)) qty=null;
+      var nm=parts[0].trim();
+      var hit=(state.ings||[]).filter(function(x){ return x.name===nm; })[0];
+      return {name:nm,qty:qty,unit:(qty!=null&&parts[2]?parts[2].trim():"适量"),cat:(hit?hit.cat:"其他")};
+    });
+    ing.forEach(function(i){
+      if(!(state.ings||[]).some(function(x){ return x.name===i.name; })){
+        ensurePass().then(function(pass){ if(pass) rpc("t_family_ing_save",{p_hid:state.hid,p_pass:pass,p_row:{name:i.name,cat:i.cat||"其他",active:true}}).catch(function(){}); });
+      }
+    });
+    var pass=await ensurePass(); if(!pass) return;
+    var row={id:id||"",name:name,cat:document.getElementById("f_cat").value,
+      meals:meals.length?meals:["lunch","dinner"],
+      kcal:document.getElementById("f_kcal").value||"",
+      duration:document.getElementById("f_dur").value||"",
+      serves:document.getElementById("f_serves").value||"",
+      ing:ing,active:true};
+    try{ await rpc("t_family_dish_save",{p_hid:state.hid,p_pass:pass,p_row:row}); }
+    catch(e){ toast((e.message||"保存失败")+"（口令不对？重试重输）"); localStorage.removeItem(LS_PASS); return; }
+    m.innerHTML=""; toast("已保存「"+name+"」");
+    try{ await refreshCatalog(); render(); }catch(e){ toast("刷新失败："+e.message); }
+  });
+}
+
+/* 成员（移动） */
+function renderMembersMobile(app,bar){
+  var html=brandHead()+backLink()+
+    '<div style="display:flex;align-items:center;gap:10px;margin-top:12px"><h1>成员</h1><button class="mbtn" id="memAdd" style="margin-left:auto;padding:10px 18px;font-size:14px">＋ 加成员</button></div>'+
+    '<div class="lead">家人报餐时「我是谁」用的就是这份名单</div>';
+  if(!state.members.length) html+='<div class="err" style="margin-top:16px"><p>还没有成员，先加一个</p></div>';
+  state.members.forEach(function(mm){
+    html+='<div class="mem-item"><span class="av">'+esc(mm.avatar)+'</span>'+
+      '<div class="grow"><b style="font-size:15.5px">'+esc(mm.nick)+'</b>'+(mm.taboo?'<div class="meta">忌口：'+esc(mm.taboo)+'</div>':'')+'</div>'+
+      '<button class="mbtn ghost" data-em="'+mm.id+'" style="padding:8px 13px;font-size:13px">编辑</button></div>';
+  });
+  app.innerHTML=html;
+  document.getElementById("memAdd").addEventListener("click",function(){ openMemberModalMobile(null); });
+  app.querySelectorAll("[data-em]").forEach(function(b){ b.addEventListener("click",function(){ openMemberModalMobile(+b.dataset.em); }); });
+  bindBack(app);
+  bar.innerHTML="";
+}
+function openMemberModalMobile(id){
+  var mm=id?state.members.filter(function(x){ return x.id===id; })[0]:{nick:"",avatar:"🙂",taboo:""};
+  var EMOJIS=["🙂","👨","👩","👴","👵","👦","👧","🧑‍🍳","🦸","🐱"];
+  var m=document.getElementById("modal");
+  m.innerHTML='<div class="mask"><div class="modal"><h2>'+(id?"编辑成员":"加成员")+'</h2>'+
+    '<div class="field"><label>昵称</label><input id="mNick" value="'+esc(mm.nick)+'" placeholder="例：阿岳 / 妈妈"></div>'+
+    '<div class="field"><label>头像</label><div style="display:flex;gap:8px;flex-wrap:wrap">'+EMOJIS.map(function(e){
+      return '<button type="button" class="avpick'+(mm.avatar===e?" on":"")+'" data-e="'+e+'" style="width:46px;height:46px;border-radius:14px;font-size:24px;background:var(--card);box-shadow:var(--sh),var(--sh-in)">'+e+'</button>';
+    }).join("")+'</div></div>'+
+    '<div class="field"><label>忌口 / 备注</label><input id="mTaboo" value="'+esc(mm.taboo)+'" placeholder="例：不吃香菜 / 少辣"></div>'+
+    '<div class="mrow"><button class="mbtn ghost" id="mCancel">取消</button><button class="mbtn" id="mSave">保存</button></div></div></div>';
+  var pick=mm.avatar;
+  m.querySelectorAll(".avpick").forEach(function(b){
+    b.addEventListener("click",function(){ pick=b.dataset.e; m.querySelectorAll(".avpick").forEach(function(x){ x.classList.remove("on"); x.style.background="var(--card)"; }); b.classList.add("on"); b.style.background="var(--terra-soft)"; });
+  });
+  document.getElementById("mCancel").addEventListener("click",function(){ m.innerHTML=""; });
+  document.getElementById("mSave").addEventListener("click",async function(){
+    var nick=document.getElementById("mNick").value.trim();
+    if(!nick){ toast("昵称要填"); return; }
+    var pass=await ensurePass(); if(!pass) return;
+    var row={id:id||"",nick:nick,avatar:pick,taboo:document.getElementById("mTaboo").value.trim(),active:true,sort:id?undefined:0};
+    try{ await rpc("t_family_member_save",{p_hid:state.hid,p_pass:pass,p_row:row}); }
+    catch(e){ toast((e.message||"保存失败")+"（口令不对？重试重输）"); localStorage.removeItem(LS_PASS); return; }
+    m.innerHTML=""; toast("已保存");
+    try{ await refreshCatalog(); render(); }catch(e){ toast("刷新失败："+e.message); }
+  });
+}
+
+/* 历史报餐（移动） */
+async function renderHistoryMobile(app,bar){
+  var html=brandHead()+backLink()+'<h1 style="margin-top:12px">历史报餐</h1>'+
+    '<div class="lead">翻过去哪天吃了什么（重报覆盖机制，记录是最新的）</div>'+
+    '<input class="hist-date" id="histDate" type="date" value="'+(state.histDate||todayStr())+'">'+
+    '<div id="histBody" style="margin-top:6px"><div class="lead" style="text-align:center;padding:30px 0">加载中…</div></div>';
+  app.innerHTML=html;
+  bindBack(app);
+  bar.innerHTML="";
+  var dateInput=document.getElementById("histDate");
+  dateInput.addEventListener("change",function(){ state.histDate=dateInput.value; render(); });
+  var date=state.histDate||todayStr();
+  var orders=[];
+  try{ orders=await rpc("t_family_orders",{p_hid:state.hid,p_date:date}); }catch(e){ orders=[]; }
+  var body='<div class="lead" style="margin-top:4px">'+date.replace(/-/g,"/")+'</div>';
+  ["breakfast","lunch","dinner"].forEach(function(mm){
+    var os=orders.filter(function(o){ return o.meal===mm; });
+    body+='<div class="sum-card"><h2>'+(mm==="breakfast"?"🌅":mm==="lunch"?"🌞":"🌙")+' '+MEALS[mm]+'<span class="pill-n">'+os.length+' 人已报</span></h2>';
+    if(!os.length) body+='<div class="empty">没人报这一餐</div>';
+    os.forEach(function(o){
+      var mm2=state.members.filter(function(x){ return x.id===o.member_id; })[0];
+      var names=(o.dish_ids||[]).map(function(d){ var x=dishById(d); return x?x.name:""; }).filter(Boolean);
+      body+='<div class="who"><span class="av">'+(mm2?esc(mm2.avatar):"🙂")+'</span><div><b>'+esc(mm2?mm2.nick:"家人")+'</b>'+
+        '<div class="ds">'+(names.length?names.map(esc).join("、"):"没点菜")+(o.note?" · 💬 "+esc(o.note):"")+'</div></div></div>';
+    });
+    body+='</div>';
+  });
+  var el=document.getElementById("histBody"); if(el) el.innerHTML=body;
+}
+
+/* 设置（移动） */
+function renderSettingsMobile(app,bar){
+  var html=brandHead()+backLink()+'<h1 style="margin-top:12px">设置</h1>'+
+    '<div class="sum-card" style="margin-top:14px">'+
+      '<div class="who"><span class="av">🏠</span><div><b>'+esc(state.name)+'</b><div class="ds">家庭号 '+esc(state.hid)+' · 成员 '+state.members.length+' 人 · 菜谱 '+state.dishes.length+' 道 · 食材 '+(state.ings||[]).length+' 种</div></div></div>'+
+    '</div>'+
+    '<div class="sum-card"><h2>🖥 电脑端管理</h2><div class="empty" style="text-align:left">批量编辑菜谱、配料库表格操作、打印采购清单，用电脑更顺手：<br><span style="font-size:12px;word-break:break-all;color:var(--terra)">'+location.origin+location.pathname.replace("family.html","family-admin.html")+'</span></div></div>'+
+    '<div class="sum-card"><h2>🚪 退出 / 换家庭</h2><button class="mbtn ghost" id="lgOut" style="margin-top:8px;width:100%;color:#DC2626">清掉本机登录态</button></div>';
+  app.innerHTML=html;
+  bindBack(app);
+  document.getElementById("lgOut").addEventListener("click",function(){
+    localStorage.removeItem("family_hid"); localStorage.removeItem(LS_PASS); localStorage.removeItem(LS_MEMBER);
+    location.href=location.pathname;
+  });
+  bar.innerHTML="";
 }
 
 /* ---------- 提交 ---------- */
