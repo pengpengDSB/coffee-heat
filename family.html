@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@700;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <title>家味小厨 · 报餐</title>
 <style>
 /* ===== 家庭报餐端 v3 · 小程序化壳「暖陶土·软圆角」 =====
@@ -312,6 +312,45 @@ body{background:linear-gradient(165deg,#FAE8CE 0%,#FDF3E4 45%,#FFF9EF 100%);back
 .tabbar button.on{color:var(--terra);font-weight:800}
 .tabbar button.on .ic svg{filter:drop-shadow(0 2px 3px rgba(201,85,43,.35))}
 
+
+/* ===== ⑤ 温暖杂志风 · 全页面统一层 ===== */
+:root{--ink:#3A2A1D;--ink-2:#9A8570;--hard:#2A1F16;
+  --font-disp:'Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif;
+  --sh-rest:0 4px 14px rgba(60,40,20,.08);--sh-float:0 10px 26px rgba(60,40,20,.14);--sh-in:inset 0 1px 3px rgba(60,40,20,.06)}
+body{background:linear-gradient(170deg,#F5E9D5 0%,#FBF3E5 45%,#FDF8EF 100%);background-attachment:fixed}
+/* 排版：全站标题统一杂志黑体、深咖色 */
+#app h1,#app h2,.modal h2{font-family:var(--font-disp);font-weight:900;color:var(--ink)}
+.hero .t b{color:var(--ink);text-shadow:none;font-weight:900}
+.hero .t span{color:var(--ink-2)}
+.greet h1{color:var(--ink);text-shadow:none;font-size:clamp(30px,8.6vw,38px);line-height:1.18;letter-spacing:.01em}
+.greet h1 .hrt.a{color:var(--pop);text-shadow:none}
+.greet h1 .hrt.b{color:#E2794A;text-shadow:none}
+.greet .quote{color:var(--ink-2);font-weight:500}
+/* 胶囊：保留陶土触感但减腻，选中=橙实心 */
+.weather{box-shadow:var(--sh-rest)}
+.who-row .chip{box-shadow:var(--sh-rest);font-family:var(--font-disp);font-weight:700}
+.who-row .chip.on{box-shadow:0 6px 16px rgba(201,85,43,.32),inset 0 2px 4px rgba(255,255,255,.35)}
+.meal-pill{font-family:var(--font-disp)}
+.meal-pill.ghost{background:linear-gradient(180deg,#F7EDDC,#F1E4CE)}
+/* 菜卡：白卡极简影、黑字大名、扁平照片 */
+.dish{border-radius:20px;box-shadow:var(--sh-rest)}
+.dish .ph{box-shadow:none;border-radius:14px}
+.dish .ph-emoji{background:linear-gradient(180deg,#FAF1E2,#F3E7D2)}
+.dish b{color:#241A12;font-family:var(--font-disp);font-weight:900;font-size:17px;letter-spacing:.01em}
+.dish .meta-row{color:var(--ink-2)}
+.dish .fav{background:var(--card);box-shadow:var(--sh-rest);border:1px solid #F0E4D0}
+/* 选中卡：黑硬阴影（杂志强调）+绿✓徽章（绿=功能色口径） */
+.dish.picked{box-shadow:5px 6px 0 var(--hard),var(--sh-rest);transform:translate(-2px,-2px)}
+.dish.picked .info::after{color:var(--green);background:var(--green-soft)}
+/* 大按钮：黑硬阴影强调 */
+.go-big{box-shadow:6px 7px 0 var(--hard),0 6px 14px rgba(201,85,43,.28)}
+.go-big[disabled]{box-shadow:var(--sh-rest)}
+.cnt-chip{background:var(--card);box-shadow:var(--sh-rest);border:1px solid #F0E4D0}
+/* 其他页组件统一 */
+.sum-card,.adm-row,.modal,.day-part,.err{box-shadow:var(--sh-rest)}
+.mbtn{font-family:var(--font-disp);font-weight:700}
+.lead{color:var(--ink-2)}
+
 @media(max-width:360px){ .dish-grid{grid-template-columns:1fr} }
 </style>
 </head>
@@ -535,7 +574,7 @@ function renderHome(app,bar){
     '<div class="weather"><span class="w-ic">🌤</span><span>'+(dateOf(0).slice(5).replace("-","/"))+'<small>'+wd+' · 家的味道</small></span><span class="cat">🐱</span></div></div>';
   /* 问候 + 家常话 */
   var mealQ=state.meal==="breakfast"?"早上想吃啥？":state.meal==="lunch"?"中午想吃啥？":"今晚想吃啥？";
-  var greet='<div class="greet"><h1><span class="hrt a">💗</span>'+esc(state.members.filter(function(m){return m.id===state.member;})[0].nick)+'，'+mealQ+'<span class="hrt b">🧡</span></h1>'+
+  var greet='<div class="greet"><h1><span class="hrt a">✦</span>'+esc(state.members.filter(function(m){return m.id===state.member;})[0].nick)+'，'+mealQ+'<span class="hrt b">💗</span></h1>'+
     '<div class="quote">'+esc(rotQuote())+'</div></div>';
   /* 身份 chips */
   var whoRow='<div class="who-row">'+state.members.map(function(m){
