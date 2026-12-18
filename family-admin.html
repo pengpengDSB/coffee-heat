@@ -162,7 +162,7 @@ var state={
   buyDishes:[], buyChecked:{},        // 采购清单：选中的菜 + 勾掉项（localStorage 记住）
   dishQuery:""
 };
-function todayStr(){ return new Date().toISOString().slice(0,10); }
+function todayStr(){ return iso(new Date()); }
 function mondayOf(d){ var t=new Date(d); var w=(t.getDay()+6)%7; t.setDate(t.getDate()-w); return iso(t); }
 function iso(d){ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
@@ -179,19 +179,24 @@ function rpc(fn,params){
 }
 
 /* ---------- 启动 ---------- */
+/* 带重试的 RPC：Supabase 偶发 503 时自动重试（最多 3 次），避免周菜单/汇总静默变空 */
+function rpcRetry(fn,params,tries){
+  var n=tries||3;
+  return rpc(fn,params).catch(function(e){
+    if(n>1){ return new Promise(function(res){ setTimeout(function(){ res(rpcRetry(fn,params,n-1)); },1500); }); }
+    throw e;
+  });
+}
 async function boot(){
   var app=document.getElementById("app");
   if(!isAuthed()){ renderLogin(); return; }
 
   try{
-    var cat=await fetch(SUPA.url+"/rest/v1/rpc/t_family_catalog",{
-      method:"POST",headers:{"Content-Type":"application/json",apikey:SUPA.anonKey,Authorization:"Bearer "+SUPA.anonKey},
-      body:JSON.stringify({p_hid:state.hid})
-    }).then(function(r){ return r.json(); });
+    var cat=await rpcRetry("t_family_catalog",{p_hid:state.hid});
     if(cat.error) throw new Error(cat.error);
     state.name=cat.name; state.members=cat.members||[]; state.dishes=cat.dishes||[];
   }catch(e){
-    toast("连不上家庭数据："+e.message); return;
+    toast("连不上家庭数据："+e.message+"（已自动重试 3 次）"); return;
   }
   await refreshOrders();
   state.buyChecked=JSON.parse(localStorage.getItem("family_buy_checked")||"{}");
@@ -199,10 +204,7 @@ async function boot(){
 }
 async function refreshOrders(){
   try{
-    state.orders=await fetch(SUPA.url+"/rest/v1/rpc/t_family_orders",{
-      method:"POST",headers:{"Content-Type":"application/json",apikey:SUPA.anonKey,Authorization:"Bearer "+SUPA.anonKey},
-      body:JSON.stringify({p_hid:state.hid,p_date:state.date})
-    }).then(function(r){ return r.json(); });
+    state.orders=await rpcRetry("t_family_orders",{p_hid:state.hid,p_date:state.date});
   }catch(e){ state.orders=[]; }
 }
 
@@ -482,8 +484,8 @@ function shiftWeek(n){
 }
 async function loadPlan(){
   try{
-    state.plan=await rpc("t_family_plan",{p_hid:state.hid,p_from:state.planFrom,p_days:7});
-  }catch(e){ state.plan=[]; }
+    state.plan=await rpcRetry("t_family_plan",{p_hid:state.hid,p_from:state.planFrom,p_days:7});
+  }catch(e){ state.plan=[]; toast("周菜单加载失败："+e.message); }
   render();
 }
 function openPickDish(date,meal){
@@ -491,7 +493,9 @@ function openPickDish(date,meal){
   m.innerHTML='<div class="mask"><div class="modal"><h2>选菜 · '+date+' '+MEALS[meal]+'</h2>'+
     '<div class="modal-body"><div class="field"><label>搜索</label><input id="pkQ" placeholder="菜名…"></div><div id="pkList"></div></div>'+
     '<div class="modal-foot"><button class="btn ghost" id="mCancel">完成</button></div></div></div>';
-  var sel=[];
+  /* 关键：从现有 plan 预填，避免往已有菜的槽位加菜时把原菜整组覆盖丢掉 */
+  var existing=(state.plan||[]).filter(function(p){ return p.pdate===date&&p.meal===meal; })[0];
+  var sel=((existing&&existing.dish_ids)||[]).slice();
   function paint(){
     var q=(document.getElementById("pkQ").value||"").trim().toLowerCase();
     var list=state.dishes.filter(function(d){ return (d.meals||[]).indexOf(meal)>=0||true; }).filter(function(d){ return !q||d.name.toLowerCase().indexOf(q)>=0; });
