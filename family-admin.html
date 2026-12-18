@@ -159,7 +159,7 @@ var state={
   view:"today",                       // today / dishes / week / members / buy / settings
   hid:localStorage.getItem(LS_HID)||"",
   pass:localStorage.getItem(LS_PASS)||"",
-  name:"", members:[], dishes:[],
+  name:"", members:[], dishes:[], ings:[],
   meal:"dinner", date:todayStr(),
   orders:[],                         // 当日报餐
   plan:[], planFrom:mondayOf(new Date()),
@@ -199,7 +199,7 @@ async function boot(){
   try{
     var cat=await rpcRetry("t_family_catalog",{p_hid:state.hid});
     if(cat.error) throw new Error(cat.error);
-    state.name=cat.name; state.members=cat.members||[]; state.dishes=cat.dishes||[];
+    state.name=cat.name; state.members=cat.members||[]; state.dishes=cat.dishes||[]; state.ings=cat.ings||[];
   }catch(e){
     toast("连不上家庭数据："+e.message+"（已自动重试 3 次）"); return;
   }
@@ -262,7 +262,7 @@ function renderLogin(){
 /* ---------- 主框架 ---------- */
 function render(){
   if(!isAuthed()){ renderLogin(); return; }
-  var NAVS=[["today","📋","今日汇总"],["dishes","🍲","菜谱库"],["week","🗓","周菜单"],["members","👪","成员"],["buy","🛒","采购清单"],["settings","⚙️","设置"]];
+  var NAVS=[["today","📋","今日汇总"],["dishes","🍲","菜谱库"],["ings","🧺","配料库"],["week","🗓","周菜单"],["members","👪","成员"],["buy","🛒","采购清单"],["settings","⚙️","设置"]];
   document.getElementById("app").innerHTML =
   '<div class="shell">'+
     '<div class="side">'+
@@ -277,7 +277,7 @@ function render(){
   document.querySelectorAll(".nav button").forEach(function(b){
     b.addEventListener("click",function(){ state.view=b.dataset.v; render(); });
   });
-  var R={today:renderToday,dishes:renderDishes,week:renderWeek,members:renderMembers,buy:renderBuy,settings:renderSettings}[state.view];
+  var R={today:renderToday,dishes:renderDishes,ings:renderIngs,week:renderWeek,members:renderMembers,buy:renderBuy,settings:renderSettings}[state.view];
   R(document.getElementById("main"));
 }
 
@@ -428,7 +428,16 @@ function openDishModal(id){
     var ing=ingLines.map(function(l){
       var parts=l.split(/[,，]/);
       var qty=parseFloat(parts[1]); if(isNaN(qty)) qty=null;
-      return {name:parts[0].trim(),qty:qty,unit:(qty!=null&&parts[2]?parts[2].trim():"适量")};
+      var nm=parts[0].trim();
+      /* 从配料库带出分类；库里的（如粮油调味/无需采购）自动打标 */
+      var hit=(state.ings||[]).filter(function(x){ return x.name===nm; })[0];
+      return {name:nm,qty:qty,unit:(qty!=null&&parts[2]?parts[2].trim():"适量"),cat:(hit?hit.cat:"其他")};
+    });
+    /* 食材自动入库：库里没有的按「其他」入字典，改日到配料库页再归类 */
+    (state.ings||[]); ing.forEach(function(i){
+      if(!(state.ings||[]).some(function(x){ return x.name===i.name; })){
+        rpc("t_family_ing_save",{p_hid:state.hid,p_pass:state.pass,p_row:{name:i.name,cat:i.cat||"其他",active:true}}).catch(function(){});
+      }
     });
     var row={id:id||"",name:name,cat:document.getElementById("f_cat").value,
       meals:meals.length?meals:["lunch","dinner"],
@@ -442,6 +451,56 @@ function openDishModal(id){
     toast("已保存「"+name+"」");
     /* 本地刷新：重新拉 catalog */
     boot();
+  });
+}
+
+/* ---------- 配料库（食材字典） ---------- */
+function renderIngs(main){
+  var ings=state.ings||[];
+  var html='<div class="head"><div><h1>配料库</h1><div class="sub">全家庭共用一份食材字典；改名/改分类全局生效，录菜从这里选</div></div>'+
+    '<button class="btn" id="ingAdd">＋ 加食材</button></div>';
+  var cats=BUY_CATS.concat(["无需采购"]);
+  cats.forEach(function(bc){
+    var items=ings.filter(function(i){ return i.cat===bc; });
+    if(!items.length) return;
+    html+='<div class="buy-cat"><h3>'+catEmoji(bc)+' '+bc+'<span class="n">'+items.length+' 项</span></h3>';
+    items.forEach(function(i){
+      var used=state.dishes.filter(function(d){ return (d.ing||[]).some(function(x){ return x.name===i.name; }); }).length;
+      html+='<div class="buy-item" style="cursor:default">'+
+        '<div class="grow"><span>'+esc(i.name)+'</span><span class="dishes">'+(used?used+' 道菜在用':'还没菜用')+'</span></div>'+
+        '<span style="font-size:12px;color:var(--ink-soft)">'+(bc==='粮油调味'?'家里常备':bc==='无需采购'?'水，不用买':'')+'</span>'+
+        '<button class="btn sm ghost" data-ing="'+i.id+'">编辑</button>'+
+      '</div>';
+    });
+    html+='</div>';
+  });
+  if(!ings.length) html+='<div class="card" style="text-align:center;color:var(--ink-soft);padding:40px">还没有食材条目<br><span style="font-size:12px">录菜时会自动入库；或点右上「＋ 加食材」</span></div>';
+  main.innerHTML=html;
+  document.getElementById("ingAdd").addEventListener("click",function(){ openIngModal(null); });
+  main.querySelectorAll("[data-ing]").forEach(function(b){
+    b.addEventListener("click",function(){
+      var it=ings.filter(function(x){ return x.id===b.dataset.ing; })[0];
+      openIngModal(it);
+    });
+  });
+}
+function openIngModal(it){
+  var m=document.getElementById("modal");
+  var cats=BUY_CATS.concat(["无需采购"]);
+  m.innerHTML='<div class="mask"><div class="modal"><h2>'+(it?"编辑食材":"加食材")+'</h2>'+
+    '<div class="modal-body">'+
+      '<div class="field"><label>名称</label><input id="igName" value="'+esc(it?it.name:"")+'" placeholder="如 土豆 / 小米辣"></div>'+
+      '<div class="field"><label>分类</label><select id="igCat">'+cats.map(function(c){ return '<option value="'+c+'" '+((it&&it.cat===c)?"selected":"")+'>'+c+(c==="粮油调味"?"（家里常备，清单默认不列）":"")+'</option>'; }).join("")+'</select></div>'+
+    '</div>'+
+    '<div class="modal-foot"><button class="btn ghost" id="mCancel">取消</button><button class="btn" id="mSave">保存</button></div></div></div>';
+  document.getElementById("mCancel").addEventListener("click",function(){ m.innerHTML=""; });
+  document.getElementById("mSave").addEventListener("click",async function(){
+    var name=document.getElementById("igName").value.trim();
+    if(!name){ toast("名称要填"); return; }
+    try{
+      await rpc("t_family_ing_save",{p_hid:state.hid,p_pass:state.pass,p_row:{id:(it?it.id:""),name:name,cat:document.getElementById("igCat").value,active:true}});
+    }catch(e){ toast(e.message); return; }
+    m.innerHTML=""; toast("已保存"); boot();
   });
 }
 
