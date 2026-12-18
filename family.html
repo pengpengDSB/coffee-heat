@@ -506,7 +506,9 @@ function openPickDish(date,meal){
     '<div class="field"><input id="pkQ" placeholder="搜菜名…"></div><div id="pkList"></div>'+
     '<div class="mrow"><button class="mbtn" id="mCancel">完成</button></div></div></div>';
   function paint(){
-    var q=(document.getElementById("pkQ").value||"").trim().toLowerCase();
+    var qEl=document.getElementById("pkQ");
+    if(!qEl) return;   /* 抽屉已关（RPC 等待期间被关掉）：不再重绘 */
+    var q=(qEl.value||"").trim().toLowerCase();
     var list=state.dishes.filter(function(d){ return !q||d.name.toLowerCase().indexOf(q)>=0; });
     document.getElementById("pkList").innerHTML=list.map(function(d){
       var on=sel.indexOf(d.id)>=0;
@@ -524,6 +526,7 @@ function openPickDish(date,meal){
         if(!pass){ paint(); return; }
         try{ await rpc("t_family_plan_set",{p_hid:state.hid,p_pass:pass,p_date:date,p_meal:meal,p_dishes:sel}); }
         catch(e){ toast((e.message||"保存失败")+"（口令不对？点重试重新输）"); localStorage.removeItem(LS_PASS); }
+        if(!document.getElementById("pkList")) return;   /* 抽屉已被关掉 */
         paint();
       });
     });
