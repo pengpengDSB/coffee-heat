@@ -80,7 +80,7 @@ h1{font-size:24px;letter-spacing:.02em;font-weight:800}
 .dish .pick-btn:active{transform:scale(.9)}
 .dish.picked{background:var(--green-soft);box-shadow:var(--sh),inset 0 2px 6px rgba(5,150,105,.16)}
 .dish.picked .pick-btn{background:var(--green);color:#fff;box-shadow:0 5px 12px rgba(5,150,105,.30)}
-.dish.picked b{color:var(--green)}
+.dish.picked b{color:#241A12}
 .fav{position:absolute;top:16px;right:18px;width:36px;height:36px;border-radius:99px;background:rgba(255,251,235,.92);font-size:19px;
   box-shadow:var(--sh),var(--sh-in);z-index:2;line-height:1}
 .fav.on{color:#E11D48}
@@ -436,6 +436,9 @@ body{background:linear-gradient(170deg,#F6F1E8 0%,#FAF6EF 50%,#FDFBF6 100%);back
 #bar .sprout{display:none}
 /* tabBar 中央钮维持橙色=全站唯一大橙块，与黑选中形成克制对比 */
 
+
+.brandhead .b-logo svg{width:28px;height:28px;stroke:var(--ink);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
 @media(max-width:360px){ .dish-grid{grid-template-columns:1fr} }
 </style>
 </head>
@@ -523,7 +526,7 @@ function dateOf(off){ var d=new Date(); d.setDate(d.getDate()+off); return d.get
 function dayLabel(off){ return off===0?"今天":(off===1?"明天":""); }
 function nickOf(){ var m=state.members.filter(function(x){ return x.id===state.member; })[0]; return m?(m.avatar+" "+m.nick):"家人"; }
 function brandHead(){
-  return '<div class="brandhead"><div class="b-logo">🥣</div><div><b>家味小厨</b><span>家常有味 · 心里有你</span></div></div>';
+  return '<div class="brandhead"><div class="b-logo" style="font-size:0;width:32px;height:32px;display:flex;align-items:center;justify-content:center">'+BOWL_SVG+'</div><div><b>家味小厨</b><span>家常有味 · 心里有你</span></div></div>';
 }
 
 async function boot(){
