@@ -3,6 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <title>家味小厨 · 报餐</title>
 <style>
 /* ===== 家庭报餐端 v3 · 小程序化壳「暖陶土·软圆角」 =====
@@ -276,6 +278,40 @@ body{background:linear-gradient(165deg,#FAE8CE 0%,#FDF3E4 45%,#FFF9EF 100%);back
 .meal-opt.on{box-shadow:0 0 0 2.5px var(--terra),var(--sh-rest)}
 .meal-opt.on .ck{background:var(--terra);color:#fff}
 
+
+/* ===== 潮流注入层（软陶底子不动） ===== */
+:root{--pop:#2F5FE3;--font-disp:'ZCOOL KuaiLe','Yuanti SC','YouYuan','PingFang SC','Hiragino Maru Gothic ProN',sans-serif}
+.hero .t b,.greet h1,.go-big,.modal h2{font-family:var(--font-disp);font-weight:400;letter-spacing:.04em}
+.greet h1{font-size:clamp(28px,7.6vw,33px)}
+.greet .quote::before{content:"✦ ";color:var(--pop)}
+/* 动效：页面切换上移淡入 */
+#app.page-in{animation:pageIn .32s cubic-bezier(.22,1.18,.36,1) both}
+@keyframes pageIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+/* 菜卡交错入场（仅整页切换时） */
+#app.page-in .dish:not(.picked){animation:cardIn .38s cubic-bezier(.22,1.18,.36,1) both;animation-delay:calc(var(--i,0)*45ms)}
+@keyframes cardIn{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+/* 点选 spring 弹性 */
+.dish.picked{animation:pop .38s cubic-bezier(.34,1.56,.64,1)}
+@keyframes pop{0%{transform:scale(.94)}55%{transform:scale(1.035)}100%{transform:none}}
+/* 爱心放大弹跳 */
+.fav.on{animation:heartPop .45s cubic-bezier(.34,1.56,.64,1)}
+@keyframes heartPop{0%{transform:scale(.55)}55%{transform:scale(1.3) rotate(-8deg)}100%{transform:scale(1) rotate(0)}}
+/* 提交条上滑 */
+#bar{animation:slideUp .32s cubic-bezier(.22,1.18,.36,1) both}
+@keyframes slideUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+/* 同视图内重渲染（点选/收藏）：卡不重播入场，仅选中卡弹一下 */
+#app.no-anim .dish,#app.no-anim #bar,#app.no-anim .fav{animation:none}
+#app.no-anim .dish.picked{animation:pop .38s cubic-bezier(.34,1.56,.64,1)}
+#app.no-anim .fav.on{animation:heartPop .45s cubic-bezier(.34,1.56,.64,1)}
+/* 贴纸感：风味标签微旋转 */
+.dish .ftag{transform:rotate(-2deg)}
+/* tabBar SVG 图标 */
+.tabbar button .ic{font-size:0}
+.tabbar button .ic svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tabbar button{color:#BC9F83;font-weight:700}
+.tabbar button.on{color:var(--terra);font-weight:800}
+.tabbar button.on .ic svg{filter:drop-shadow(0 2px 3px rgba(201,85,43,.35))}
+
 @media(max-width:360px){ .dish-grid{grid-template-columns:1fr} }
 </style>
 </head>
@@ -394,7 +430,14 @@ function route(){
   if(v==="summary"){ refreshSummary().then(render); } else render();
 }
 function renderTabbar(){
-  var tabs=[["home","🍽","报餐"],["summary","📋","汇总"],["week","🗓","周菜单"],["ings","🧺","配料"],["admin","⚙️","管理"]];
+  var SVGS={
+    home:'<svg viewBox="0 0 24 24"><path d="M4 11h16v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4v-6z"/><path d="M2 11h20"/><path d="M8 7c0-2 1.5-2 1.5-4M13 7c0-2 1.5-2 1.5-4"/></svg>',
+    summary:'<svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>',
+    week:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M8 14h3M8 17h6"/></svg>',
+    ings:'<svg viewBox="0 0 24 24"><path d="M4 10h16l-1.5 8a3 3 0 0 1-3 2.5h-7A3 3 0 0 1 5.5 18z"/><path d="M8 10 12 4l4 6"/><path d="M9 14v3M12 14v3M15 14v3"/></svg>',
+    admin:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/></svg>'
+  };
+  var tabs=[["home",SVGS.home,"报餐"],["summary",SVGS.summary,"汇总"],["week",SVGS.week,"周菜单"],["ings",SVGS.ings,"配料"],["admin",SVGS.admin,"管理"]];
   var tb=document.getElementById("tabbar");
   tb.innerHTML=tabs.map(function(t){
     return '<button class="'+(state.view===t[0]?"on":"")+'" data-t="'+t[0]+'"><span class="ic">'+t[1]+'</span>'+t[2]+'</button>';
@@ -408,6 +451,9 @@ function renderTabbar(){
 function render(){
   renderTabbar();
   var app=document.getElementById("app"), bar=document.getElementById("bar");
+  var switching=(state._prevView!==state.view); state._prevView=state.view;
+  app.classList.remove("page-in","no-anim");
+  if(switching) app.classList.add("page-in"); else app.classList.add("no-anim");
   if(state.view==="home") return renderHome(app,bar);
   if(state.view==="summary") return renderSummary(app,bar);
   if(state.view==="week"){ return state.buyMode?renderBuyMobile(app,bar):renderWeek(app,bar); }
@@ -471,11 +517,11 @@ function renderHome(app,bar){
   });
   var favList=list.filter(function(d){ return favs.indexOf(d.id)>=0; });
   var normalList=list.filter(function(d){ return favs.indexOf(d.id)<0; });
-  var dishCard=function(d){
+  var dishCard=function(d,i){
     var on=state.picks.indexOf(d.id)>=0;
     var img=dishImg(d.name);
     var fav=favs.indexOf(d.id)>=0;
-    return '<div class="dish'+(on?" picked":"")+'" data-d="'+d.id+'">'+
+    return '<div class="dish'+(on?" picked":"")+'" data-d="'+d.id+'" style="--i:'+(i||0)+'">'+
       '<div class="ph-wrap">'+(img?'<img class="ph" src="'+img+'" loading="lazy" alt="'+esc(d.name)+'">':'<div class="ph ph-emoji">🍳</div>')+'</div>'+
       '<div class="info"><b>'+esc(d.name)+'</b>'+
         (DISH_TAG[d.name]?'<span class="ftag">'+DISH_TAG[d.name]+'</span>':'')+
