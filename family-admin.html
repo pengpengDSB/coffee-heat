@@ -170,6 +170,8 @@ h1{font-size:21px;letter-spacing:.02em;font-weight:800}
 .ftag{display:inline-block;align-self:flex-start;font-size:10.5px;color:var(--terra);background:var(--terra-soft);border-radius:99px;padding:2px 9px;margin:7px 0;font-weight:600}
 .dcard .meta{font-size:11.5px;color:var(--ink-soft);margin-top:0;line-height:1.9}
 /* 配料库页 .buy-item 复用已有样式 */
+.buy-item .ing-ph{width:40px;height:40px;object-fit:cover;border-radius:10px;flex-shrink:0;background:#F3EDE4}
+.buy-item .ing-em{width:40px;height:40px;border-radius:10px;background:#F3EDE4;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
 
 
 /* ===== 缺图汇总卡 ===== */
@@ -212,6 +214,10 @@ var DISH_TAGS={"宫保鸡丁":"经典家常","可乐鸡翅":"甜香入味","土�
 "番茄炒蛋":"酸甜可口","肉末豆腐":"软嫩咸香","青椒炒鸡蛋":"软嫩蛋香","香煎豆腐":"外酥里嫩",
 "手撕包菜":"脆爽镬气","酸辣土豆丝":"爽脆开胃","蒜蓉生菜":"清爽解腻","干煸菜花":"焦香脆嫩"};
 function dishImgOf(name){ var k=DISH_IMG[name]; return k?("img/dishes/"+k+".jpg"):""; }
+var ING_IMG={"包菜":"baocai","土豆":"tudou","散花菜":"sanhuacai","泡发木耳":"muer","洋葱":"yangcong","生菜":"shengcai","番茄":"fanqie","胡萝卜":"huluobo","芹菜":"qincai","蒜薹":"suantai","西兰花":"xilanhua","青椒":"qingjiao","黄瓜":"huanggua","嫩豆腐":"nendoufu","老豆腐":"laodoufu","豆腐":"laodoufu","去骨鸡腿肉":"jituirou","带骨鸡腿":"jitui","鸡中翅":"jizhongchi","牛腩":"niunan","牛里脊":"niuliji","猪瘦肉":"zhushourou","猪肉":"zhushourou","猪里脊":"zhushourou","猪肉末":"zhuroumo","肉末":"zhuroumo","去壳虾仁":"xiaren","处理净带鱼":"daiyu","鲈鱼":"luyu","鲜虾":"xianxia","鸡蛋":"jidan","大葱":"dacong","姜":"jiang","小葱":"xiaocong","葱":"xiaocong","干辣椒":"ganlajiao","蒜":"suan","料酒":"liaojiu","淀粉":"dianfen","生抽":"shengchou","蒸鱼豉油":"shengchou","番茄酱":"fanqiejiang","白胡椒粉":"baihujiao","白醋":"baicu","盐":"yan","糖":"tang","老抽":"laochou","蚝油":"haoyou","豆瓣酱":"doubanjiang","面粉":"mianfen","食用油":"shiyou","油":"shiyou","香醋":"xiangcu","黑胡椒碎":"heihujiao","普通含糖可乐":"kele","熟花生":"huasheng","清水":"qingshui","热水":"qingshui"};
+function ingImg(name){ var k=ING_IMG[name]; return k?"img/ings/"+k+".jpg":""; }
+function ingThumb(name,bc){ var u=ingImg(name); return u?'<img class="ing-ph" src="'+u+'" loading="lazy" alt="">':'<span class="ing-em">'+catEmoji(bc)+'</span>'; }
+
 var BUY_CATS=["蔬菜","豆制品","肉类","水产","蛋类","辅料","粮油调味","其他"];
 var BUY_CAT_EMOJI={"蔬菜":"🥬","豆制品":"🧊","肉类":"🥩","水产":"🐟","蛋类":"🥚","辅料":"🧅","粮油调味":"🧂","其他":"📦"};
 var BUY_SKIP_CATS=["无需采购"];   /* 清水/热水：不出现在采购清单 */
@@ -557,7 +563,7 @@ function renderIngs(main){
     html+='<div class="buy-cat"><h3>'+catEmoji(bc)+' '+bc+'<span class="n">'+items.length+' 项</span></h3>';
     items.forEach(function(i){
       var used=state.dishes.filter(function(d){ return (d.ing||[]).some(function(x){ return x.name===i.name; }); }).length;
-      html+='<div class="buy-item" style="cursor:default">'+
+      html+='<div class="buy-item" style="cursor:default">'+ingThumb(i.name,bc)+
         '<div class="grow"><span>'+esc(i.name)+'</span><span class="dishes">'+(used?used+' 道菜在用':'还没菜用')+'</span></div>'+
         '<span style="font-size:12px;color:var(--ink-soft)">'+(bc==='粮油调味'?'家里常备':bc==='无需采购'?'水，不用买':'')+'</span>'+
         '<button class="btn sm ghost" data-ing="'+i.id+'">编辑</button>'+

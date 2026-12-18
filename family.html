@@ -169,6 +169,8 @@ h1{font-size:24px;letter-spacing:.02em;font-weight:800}
 .ing-item{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:14px;padding:11px 14px;margin-top:8px;box-shadow:var(--sh),var(--sh-in);font-size:15px}
 .ing-item .grow{flex:1;min-width:0}
 .ing-item .dishes{display:block;font-size:11px;color:var(--soft)}
+.ing-item .ing-ph{width:46px;height:46px;object-fit:cover;border-radius:12px;flex-shrink:0;background:var(--terra-soft)}
+.ing-item .ing-em{width:46px;height:46px;border-radius:12px;background:var(--terra-soft);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0}
 
 
 /* ===== 批3：管理页 ===== */
@@ -708,6 +710,10 @@ var BUY_CATS=["蔬菜","豆制品","肉类","水产","蛋类","辅料","粮油�
 var BUY_CAT_EMOJI={"蔬菜":"🥬","豆制品":"🧊","肉类":"🥩","水产":"🐟","蛋类":"🥚","辅料":"🧅","粮油调味":"🧂","其他":"📦"};
 var LS_MEMBER="family_member_id";
 function dishImg(name){ var k=DISH_IMG[name]; return k?IMG_BASE+k+".jpg":""; }
+var ING_IMG={"包菜":"baocai","土豆":"tudou","散花菜":"sanhuacai","泡发木耳":"muer","洋葱":"yangcong","生菜":"shengcai","番茄":"fanqie","胡萝卜":"huluobo","芹菜":"qincai","蒜薹":"suantai","西兰花":"xilanhua","青椒":"qingjiao","黄瓜":"huanggua","嫩豆腐":"nendoufu","老豆腐":"laodoufu","豆腐":"laodoufu","去骨鸡腿肉":"jituirou","带骨鸡腿":"jitui","鸡中翅":"jizhongchi","牛腩":"niunan","牛里脊":"niuliji","猪瘦肉":"zhushourou","猪肉":"zhushourou","猪里脊":"zhushourou","猪肉末":"zhuroumo","肉末":"zhuroumo","去壳虾仁":"xiaren","处理净带鱼":"daiyu","鲈鱼":"luyu","鲜虾":"xianxia","鸡蛋":"jidan","大葱":"dacong","姜":"jiang","小葱":"xiaocong","葱":"xiaocong","干辣椒":"ganlajiao","蒜":"suan","料酒":"liaojiu","淀粉":"dianfen","生抽":"shengchou","蒸鱼豉油":"shengchou","番茄酱":"fanqiejiang","白胡椒粉":"baihujiao","白醋":"baicu","盐":"yan","糖":"tang","老抽":"laochou","蚝油":"haoyou","豆瓣酱":"doubanjiang","面粉":"mianfen","食用油":"shiyou","油":"shiyou","香醋":"xiangcu","黑胡椒碎":"heihujiao","普通含糖可乐":"kele","熟花生":"huasheng","清水":"qingshui","热水":"qingshui"};
+function ingImg(name){ var k=ING_IMG[name]; return k?"img/ings/"+k+".jpg":""; }
+function ingThumb(name,bc){ var u=ingImg(name); return u?'<img class="ing-ph" src="'+u+'" loading="lazy" alt="">':'<span class="ing-em">'+catEmoji(bc)+'</span>'; }
+
 var VIEWS=["home","summary","week","buy","ings","admin"];
 var state={hid:"",name:"",members:[],dishes:[],ings:[],orders:[],
   view:"home", member:+(localStorage.getItem(LS_MEMBER)||0),
@@ -1340,7 +1346,7 @@ async function renderIngs(app,bar){
     html+='<div class="buy-cat"><h3>'+catEmoji(bc)+' '+bc+'<span class="n">'+items.length+' 项</span></h3>';
     items.forEach(function(i){
       var used=state.dishes.filter(function(d){ return (d.ing||[]).some(function(x){ return x.name===i.name; }); }).length;
-      html+='<div class="ing-item"><div class="grow"><span>'+esc(i.name)+'</span><span class="dishes">'+(used?used+' 道菜在用':'还没菜用')+'</span></div>'+
+      html+='<div class="ing-item">'+ingThumb(i.name,bc)+'<div class="grow"><span>'+esc(i.name)+'</span><span class="dishes">'+(used?used+' 道菜在用':'还没菜用')+'</span></div>'+
         '<button class="mbtn ghost" data-ing="'+i.id+'" style="padding:8px 14px;font-size:13px">编辑</button></div>';
     });
     html+='</div>';
