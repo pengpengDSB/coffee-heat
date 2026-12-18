@@ -402,7 +402,8 @@ body{background:linear-gradient(170deg,#F5E9D5 0%,#FBF3E5 45%,#FDF8EF 100%);back
 #tabbar .tb-in{display:flex;align-items:flex-end;background:linear-gradient(180deg,#FFFDF8,#FAF0DE);border-radius:26px;
   box-shadow:0 12px 28px rgba(60,40,20,.18),inset 0 1px 0 rgba(255,255,255,.9);padding:8px 4px 9px}
 .tabbar button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:3px 0;font-size:10.5px;
-  color:#BC9F83;font-weight:700;background:none;border-radius:14px;line-height:1.3}
+  color:#BC9F83;font-weight:700;background:none;border-radius:14px;line-height:1.3;white-space:nowrap;min-width:0}
+html,body{overflow-x:hidden}
 .tabbar button.on{color:var(--terra);background:none;box-shadow:none}
 .tabbar button.on .ic svg{filter:drop-shadow(0 2px 3px rgba(201,85,43,.35))}
 .tb-center{position:relative;height:58px;margin-top:-30px;border-radius:999px !important;
