@@ -351,8 +351,8 @@ body{background:linear-gradient(170deg,#F5E9D5 0%,#FBF3E5 45%,#FDF8EF 100%);back
 
 /* ===== ⑤ 还原度修正批：拼贴感/超大标题/轻品牌头/留白 ===== */
 /* 标题再放大，顶满屏宽 */
-.greet{margin-top:18px}
-.greet h1{font-size:clamp(32px,9.4vw,41px);line-height:1.12;letter-spacing:-0.01em}
+.greet{margin-top:22px}
+.greet h1{font-size:clamp(36px,11.5vw,50px);line-height:1.08;letter-spacing:-0.015em}
 .greet .quote{margin-top:10px;font-size:12.5px}
 /* 品牌头弱化：小 logo + 小字天气（去卡去猫的黏土感） */
 .hero{margin-bottom:2px}
@@ -500,7 +500,7 @@ body{background:linear-gradient(170deg,#F6F1E8 0%,#FAF6EF 50%,#FDFBF6 100%);back
 /* 问候副标：蓝色手写感 */
 .greet .quote{color:var(--pop);font-weight:700}
 /* 「今日三餐」节标题+两侧细线 */
-.sec-h{display:flex;align-items:center;gap:10px;margin-top:20px;font-family:var(--font-disp);font-weight:900;font-size:15px;color:var(--ink)}
+.sec-h{display:flex;align-items:center;gap:10px;margin-top:26px;font-family:var(--font-disp);font-weight:900;font-size:16px;color:var(--ink)}
 .sec-h::before,.sec-h::after{content:"";flex:1;height:1.5px;background:#E9CDA9;border-radius:2px}
 /* 三餐卡内嵌菜照 */
 .st-b{display:flex;align-items:center;gap:7px;margin-top:8px;min-width:0}
@@ -537,13 +537,13 @@ body{background:linear-gradient(170deg,#F6F1E8 0%,#FAF6EF 50%,#FDFBF6 100%);back
 .tc-delta:empty{display:none}
 
 /* ===== v7 杂志排版批：三餐大卡 + 全幅推荐 + 手写文案 ===== */
-.meal-cards{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:14px}
+.meal-cards{display:grid;grid-template-columns:1fr 1fr 1fr;gap:11px;margin-top:16px}
 .mc{background:var(--card);border-radius:18px;padding:10px;box-shadow:var(--sh-rest);cursor:pointer;text-align:left;display:flex;flex-direction:column;min-width:0}
 .mc:active{transform:scale(.97)}
 .mc .mh{font-family:var(--font-disp);font-weight:900;font-size:13px;color:var(--ink);display:flex;align-items:center;gap:4px;min-width:0;white-space:nowrap}
 .mc .mh svg{width:15px;height:15px;flex-shrink:0;stroke:var(--terra);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;margin:0}
 .mc .mh .ok{color:var(--green);font-size:9px;font-weight:800;margin-left:auto;flex-shrink:0;padding:0 2px}
-.mc .ph{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:12px;margin-top:8px;display:block;box-shadow:inset 0 0 0 1px rgba(255,255,255,.5)}
+.mc .ph{width:100%;aspect-ratio:1/0.92;object-fit:cover;border-radius:13px;margin-top:9px;display:block;box-shadow:inset 0 0 0 1px rgba(255,255,255,.5)}
 .mc .dn{margin-top:7px;font-family:var(--font-disp);font-weight:900;font-size:12.5px;color:#241A12;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mc .avs{margin-top:4px;font-size:11px;letter-spacing:1px}
 .mc.off{background:none;border:1.5px dashed #E2A675;box-shadow:none;align-items:center;justify-content:center;text-align:center;min-height:132px}
@@ -551,8 +551,8 @@ body{background:linear-gradient(170deg,#F6F1E8 0%,#FAF6EF 50%,#FDFBF6 100%);back
 .mc.off .sub{font-size:10.5px;color:var(--ink-2);margin-top:3px;line-height:1.4}
 /* 推荐大卡：左图右文 */
 .rec-card{display:flex;flex-direction:row;gap:14px;align-items:stretch;padding:10px;margin-top:14px}
-.rec-card .ph-wrap{flex:0 0 44%;padding:0;position:relative}
-.rec-card .ph{width:100%;height:100%;aspect-ratio:3/3.4;object-fit:cover;border-radius:14px}
+.rec-card .ph-wrap{flex:0 0 52%;padding:0;position:relative}
+.rec-card .ph{width:100%;height:100%;aspect-ratio:3/3.2;object-fit:cover;border-radius:14px}
 .rec-card .info{flex:1;display:flex;flex-direction:column;justify-content:space-between;padding:3px 2px 3px 0;min-width:0}
 .rec-card .rec-line{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .rec-card b{font-size:19px}
@@ -856,7 +856,7 @@ function renderHome(app,bar){
     }).join("")+'</div>';
   /* 餐次药丸行 */
   var mealName=dayLabel(state.day)+" · "+MEALS[state.meal];
-  var mealRow='<div class="meal-row"><button class="meal-pill" id="mealNow">'+mealName+' ›</button><button class="meal-pill ghost" id="mealPick">选择其他餐次</button></div>';
+  var mealRow='<div class="meal-row"><button class="meal-pill" id="mealNow">'+mealName+' · 换 ›</button></div>';
   /* 分类 */
   var catsRow='<div class="cats">'+cats.map(function(c){ return '<button class="'+(state.cat===c?"on":"")+'" data-c="'+esc(c)+'">'+esc(c)+'</button>'; }).join("")+'</div>';
   /* 菜卡流 */
@@ -887,7 +887,7 @@ function renderHome(app,bar){
       :'<div class="err" style="margin-top:20px"><p>这个餐次还没有可选的菜</p></div>';
   var statusRow='<div class="sec-h">一日三餐</div><div id="statusRow">'+(state._ordersDate===todayStr()?statusCards():'<div class="status-load">今天的三餐状态加载中…</div>')+'</div>';
   var kcalMark='<div class="kcal-mark" id="kcalMark">'+((state._ordersDate===todayStr()&&todayTotal())?todayTotal().toLocaleString("en-US")+" kcal":"")+'</div>';
-  app.innerHTML=hero+greet+statusRow+whoRow+mealRow+catsRow+recCard+dishArea+kcalMark+
+  app.innerHTML=hero+greet+statusRow+whoRow+mealRow+recCard+catsRow+dishArea+kcalMark+
     '<input class="note-input" id="fNote" placeholder="给做饭的人留句话（可空）：少辣 / 多加点饭…">'+
     '<div class="foot-slogan">好好吃饭 · 好好生活</div>';
   /* 事件 */
@@ -923,7 +923,6 @@ function renderHome(app,bar){
   var rn=app.querySelector("[data-recnext]");
   if(rn) rn.addEventListener("click",function(){ state._recOffset=(state._recOffset||0)+1; render(); });
   document.getElementById("mealNow").addEventListener("click",openMealSheet);
-  document.getElementById("mealPick").addEventListener("click",openMealSheet);
   var ni=document.getElementById("fNote"); if(ni){ ni.addEventListener("input",function(e){ state.note=e.target.value; }); ni.value=state.note; }
   /* 大黏土提交条 */
   bar.innerHTML='<div class="in">'+
