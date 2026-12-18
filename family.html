@@ -621,6 +621,44 @@ body{background:linear-gradient(170deg,#F6F1E8 0%,#FAF6EF 50%,#FDFBF6 100%);back
 .sheet-mem button.on{background:linear-gradient(180deg,#4A382A,#33261B);color:#fff}
 .sheet-lbl{font-size:12px;font-weight:700;color:var(--ink-2);margin:10px 0 6px}
 
+
+/* ===== v8.1 紧凑批：标题缩小+卡片压低+菜卡只留右上角热量 ===== */
+.greet{margin-top:12px}
+.greet h1,#app .greet h1{font-size:clamp(27px,7.6vw,34px);line-height:1.2}
+.greet .quote{font-size:13.5px;margin-top:6px}
+.sec-h{margin-top:16px;font-size:16px}
+.meal-cards{margin-top:10px;gap:9px}
+.mc{padding:8px}
+.mc .ph{aspect-ratio:1/0.7;margin-top:6px;border-radius:11px}
+.mc .dn{margin-top:5px;font-size:11.5px}
+.mc .q{font-size:10px}
+.mc .avs{margin-top:2px;font-size:10px}
+.mc.off{min-height:0;padding:10px 8px 36px}
+.mc-cta{font-size:14.5px}
+.mc-sub{font-size:11px;margin-top:4px}
+.mc-plus{width:26px;height:26px;font-size:16px;right:7px;bottom:7px}
+.rec-card{margin-top:12px;padding:7px 7px 10px}
+.rec-card .ph{aspect-ratio:16/7}
+.rec-card .info{padding:9px 6px 0}
+.rec-card b{font-size:21px}
+.rec-card .kcal-big{font-size:30px}
+.rec-card .dish-quote{font-size:12px;margin-top:5px}
+.rec-card .nut-row{margin-top:6px}
+.rec-card .rec-next{width:32px;height:32px}
+.rec-card .fav{width:30px;height:30px}
+.rec-card .rec-badge{font-size:12.5px;top:10px;left:10px}
+/* 菜卡：图+名+右上角热量，标签/时长删除（限定非推荐卡） */
+.dish:not(.rec-card) .ph{aspect-ratio:1/0.72}
+.dish .ph-wrap{position:relative}
+.dish .kcal-badge{position:absolute;top:11px;right:11px;z-index:2;background:rgba(255,253,248,.93);
+  border-radius:99px;padding:3px 10px;font-size:11px;font-weight:800;color:#9C3208;box-shadow:0 2px 8px rgba(90,50,20,.18);
+  font-variant-numeric:tabular-nums}
+.dish:not(.rec-card) .info{display:flex;align-items:center;gap:6px;padding:8px 10px 2px}
+.dish:not(.rec-card) .info b{flex:1;min-width:0;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dish:not(.rec-card) .info .fav{width:30px;height:30px;flex-shrink:0}
+.dish:not(.rec-card) .info .fav svg{width:15px;height:15px}
+.dish:not(.rec-card).picked .info::after{top:50%;transform:translateY(-50%);right:42px}
+
 @media(max-width:360px){ .dish-grid{grid-template-columns:1fr} }
 </style>
 </head>
@@ -885,10 +923,9 @@ function renderHome(app,bar){
     var img=dishImg(d.name);
     var fav=favs.indexOf(d.id)>=0;
     return '<div class="dish'+(on?" picked":"")+'" data-d="'+d.id+'" style="--i:'+(i||0)+'">'+
-      '<div class="ph-wrap">'+(img?'<img class="ph" src="'+img+'" loading="lazy" alt="'+esc(d.name)+'">':'<div class="ph ph-emoji">'+ICONS.pot+'</div>')+'</div>'+
+      '<div class="ph-wrap">'+(img?'<img class="ph" src="'+img+'" loading="lazy" alt="'+esc(d.name)+'">':'<div class="ph ph-emoji">'+ICONS.pot+'</div>')+
+        (d.kcal?'<span class="kcal-badge">'+Math.round(d.kcal)+' 大卡</span>':'')+'</div>'+
       '<div class="info"><b>'+esc(d.name)+'</b>'+
-        (DISH_TAG[d.name]?'<span class="ftag">'+DISH_TAG[d.name]+'</span>':'')+
-        '<div class="meta-row"><span>'+(d.kcal?M_FLAME+' ≈'+Math.round(d.kcal)+'大卡':'')+'</span><span>'+(d.duration?M_CLOCK+' '+d.duration+'分钟':'')+'</span></div>'+
         '<button class="fav'+(fav?" on":"")+'" data-fav="'+d.id+'">'+M_HEART+'</button>'+
       '</div></div>';
   };
