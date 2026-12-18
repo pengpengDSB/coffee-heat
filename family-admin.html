@@ -325,7 +325,7 @@ function renderLogin(){
 /* ---------- 主框架 ---------- */
 function render(){
   if(!isAuthed()){ renderLogin(); return; }
-  var NAVS=[["today","📋","今日汇总"],["dishes","🍲","菜谱库"],["ings","🧺","配料库"],["week","🗓","周菜单"],["members","👪","成员"],["buy","🛒","采购清单"],["settings","⚙️","设置"]];
+  var NAVS=[["today","📋","今日汇总"],["dishes","🍲","菜谱库"],["ings","🧺","配料库"],["week","🗓","周菜单"],["history","🕘","历史报餐"],["members","👪","成员"],["buy","🛒","采购清单"],["settings","⚙️","设置"]];
   document.getElementById("app").innerHTML =
   '<div class="shell">'+
     '<div class="side">'+
@@ -340,7 +340,7 @@ function render(){
   document.querySelectorAll(".nav button").forEach(function(b){
     b.addEventListener("click",function(){ state.view=b.dataset.v; render(); });
   });
-  var R={today:renderToday,dishes:renderDishes,ings:renderIngs,week:renderWeek,members:renderMembers,buy:renderBuy,settings:renderSettings}[state.view];
+  var R={today:renderToday,dishes:renderDishes,ings:renderIngs,week:renderWeek,history:renderHistory,members:renderMembers,buy:renderBuy,settings:renderSettings}[state.view];
   R(document.getElementById("main"));
 }
 
@@ -836,6 +836,36 @@ function bindBuy(main){
       render();
     });
   });
+}
+
+
+/* ---------- 历史报餐（与移动端口径一致） ---------- */
+async function renderHistory(main){
+  if(!state.histDate) state.histDate=todayStr();
+  var html='<div class="head"><div><h1>历史报餐</h1><div class="sub">翻过去哪天全家吃了什么；重报覆盖机制，记录是最新的</div></div>'+
+    '<input type="date" id="histDate" value="'+esc(state.histDate)+'" style="border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:14px;font-family:inherit;background:#fff"></div>'+
+    '<div id="histBody" style="margin-top:6px"><div style="text-align:center;color:var(--ink-soft);padding:30px">加载中…</div></div>';
+  main.innerHTML=html;
+  document.getElementById("histDate").addEventListener("change",function(){ state.histDate=document.getElementById("histDate").value; render(); });
+  var date=state.histDate;
+  var orders=[];
+  try{ orders=await rpcRetry("t_family_orders",{p_hid:state.hid,p_date:date}); }catch(e){ orders=[]; }
+  var body='<div class="hint" style="margin:4px 0 8px">'+date+'</div>';
+  ["breakfast","lunch","dinner"].forEach(function(mm){
+    var os=orders.filter(function(o){ return o.meal===mm; });
+    body+='<div class="card" style="margin-bottom:12px"><b style="font-size:15px">'+(mm==="breakfast"?"🌅":mm==="lunch"?"🌞":"🌙")+' '+MEALS[mm]+'</b><span style="font-size:12px;color:var(--ink-soft);margin-left:8px">'+os.length+' 人已报</span>';
+    if(!os.length) body+='<div style="color:var(--ink-soft);font-size:13px;padding:8px 0">没人报这一餐</div>';
+    os.forEach(function(o){
+      var m=state.members.filter(function(x){ return x.id===o.member_id; })[0];
+      var names=(o.dish_ids||[]).map(function(d){ var x=dishById(d); return x?x.name:""; }).filter(Boolean);
+      body+='<div class="row" style="border-top:1px dashed var(--line);margin-top:8px;padding-top:8px">'+
+        '<span style="font-size:20px">'+(m?esc(m.avatar):"🙂")+'</span>'+
+        '<div class="grow"><b style="font-size:14.5px">'+esc(m?m.nick:"家人")+'</b>'+
+        '<div class="meta">'+(names.length?names.map(esc).join("、"):"没点菜")+(o.note?" · 💬 "+esc(o.note):"")+'</div></div></div>';
+    });
+    body+='</div>';
+  });
+  var el=document.getElementById("histBody"); if(el) el.innerHTML=body;
 }
 
 /* ---------- 设置 ---------- */
