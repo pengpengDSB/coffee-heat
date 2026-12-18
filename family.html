@@ -451,7 +451,7 @@ var BUY_CATS=["蔬菜","豆制品","肉类","水产","蛋类","辅料","粮油�
 var BUY_CAT_EMOJI={"蔬菜":"🥬","豆制品":"🧊","肉类":"🥩","水产":"🐟","蛋类":"🥚","辅料":"🧅","粮油调味":"🧂","其他":"📦"};
 var LS_MEMBER="family_member_id";
 function dishImg(name){ var k=DISH_IMG[name]; return k?IMG_BASE+k+".jpg":""; }
-var VIEWS=["home","summary","week","ings","admin"];
+var VIEWS=["home","summary","week","buy","ings","admin"];
 var state={hid:"",name:"",members:[],dishes:[],ings:[],orders:[],
   view:"home", member:+(localStorage.getItem(LS_MEMBER)||0),
   day:0, meal:"dinner", cat:"全部", picks:[], picksKey:"", note:"",
@@ -534,21 +534,22 @@ function route(){
 function renderTabbar(){
   var SVGS={
     home:'<svg viewBox="0 0 24 24"><path d="M4 11h16v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4v-6z"/><path d="M2 11h20"/><path d="M8 7c0-2 1.5-2 1.5-4M13 7c0-2 1.5-2 1.5-4"/></svg>',
-    summary:'<svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>',
+    summary:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5 5l2.1 2.1M16.9 16.9 19 19M19 5l-2.1 2.1M7.1 16.9 5 19"/></svg>',
     week:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M8 14h3M8 17h6"/></svg>',
-    ings:'<svg viewBox="0 0 24 24"><path d="M4 10h16l-1.5 8a3 3 0 0 1-3 2.5h-7A3 3 0 0 1 5.5 18z"/><path d="M8 10 12 4l4 6"/><path d="M9 14v3M12 14v3M15 14v3"/></svg>',
-    admin:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/></svg>'
+    buy:'<svg viewBox="0 0 24 24"><path d="M4 10h16l-1.5 8a3 3 0 0 1-3 2.5h-7A3 3 0 0 1 5.5 18z"/><path d="M8 10 12 4l4 6"/><path d="M9 14v3M12 14v3M15 14v3"/></svg>',
+    admin:'<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20.5c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg>'
   };
   var tb=document.getElementById("tabbar");
   var side=function(name,svg,label){
-    return '<button class="'+(state.view===name?"on":"")+'" data-t="'+name+'"><span class="ic">'+svg+'</span>'+label+'</button>';
+    var on=state.view===name||(name==="admin"&&state.view==="ings");
+    return '<button class="'+(on?"on":"")+'" data-t="'+name+'"><span class="ic">'+svg+'</span>'+label+'</button>';
   };
   tb.innerHTML='<div class="tb-in">'+
-    side("summary",SVGS.summary,"汇总")+
+    side("summary",SVGS.summary,"今日")+
     side("week",SVGS.week,"周菜单")+
-    '<button class="tb-center'+(state.view==="home"?" on":"")+'" data-t="home"><span class="ic">'+SVGS.home+'</span>报餐</button>'+
-    side("ings",SVGS.ings,"配料")+
-    side("admin",SVGS.admin,"管理")+
+    '<button class="tb-center'+(state.view==="home"?" on":"")+'" data-t="home"><span class="ic">'+SVGS.home+'</span>菜谱</button>'+
+    side("buy",SVGS.buy,"买菜")+
+    side("admin",SVGS.admin,"我的")+
   '</div>';
   /* 实测 tabBar 高度注入 CSS 变量（含悬浮留白），提交条贴在它上方不遮挡 */
   document.documentElement.style.setProperty("--tabh",(tb.offsetHeight+22)+"px");
@@ -556,6 +557,7 @@ function renderTabbar(){
     b.addEventListener("click",function(){ go(b.dataset.t); });
   });
 }
+
 function render(){
   renderTabbar();
   var app=document.getElementById("app"), bar=document.getElementById("bar");
@@ -565,6 +567,7 @@ function render(){
   if(state.view==="home") return renderHome(app,bar);
   if(state.view==="summary") return renderSummary(app,bar);
   if(state.view==="week"){ return state.buyMode?renderBuyMobile(app,bar):renderWeek(app,bar); }
+  if(state.view==="buy") return renderBuyTab(app,bar);
   if(state.view==="ings") return renderIngs(app,bar);
   if(state.view==="admin") return renderAdmin(app,bar);
 }
@@ -839,6 +842,16 @@ function openPickDish(date,meal){
   document.getElementById("mCancel").addEventListener("click",function(){ m.innerHTML=""; loadPlan().then(render); });
 }
 
+function buyBackGo(){ if(state.view==="buy"){ go("week"); } else { state.buyMode=false; render(); } }
+/* ---------- 采购清单：tab 独立入口（本周计划并集） ---------- */
+async function renderBuyTab(app,bar){
+  state.planFrom=state.planFrom||mondayOf(new Date());
+  await loadPlan();
+  var all=[];
+  (state.plan||[]).forEach(function(p){ (p.dish_ids||[]).forEach(function(x){ if(all.indexOf(x)<0) all.push(x); }); });
+  state.buyDishes=all; state.buyMode=true;
+  renderBuyMobile(app,bar);
+}
 /* ---------- 采购清单（批2，周菜单子视图） ---------- */
 function renderBuyMobile(app,bar){
   var html=brandHead()+'<div style="margin-top:14px"><button id="buyBack" style="color:var(--terra);font-size:14px;font-weight:700;text-decoration:underline;text-underline-offset:3px">← 返回周菜单</button></div>'+
@@ -884,7 +897,7 @@ function renderBuyMobile(app,bar){
       '<button class="mbtn '+(showPantry?"":"ghost")+'" id="pantryToggle" style="padding:8px 14px;font-size:13px;margin-left:8px">'+(showPantry?"收起 ✓":"家里缺，也要买")+'</button></div>';
   }
   app.innerHTML=html;
-  document.getElementById("buyBack").addEventListener("click",function(){ state.buyMode=false; render(); });
+  document.getElementById("buyBack").addEventListener("click",buyBackGo);
   var pt=document.getElementById("pantryToggle");
   if(pt) pt.addEventListener("click",function(){ state.showPantry=!showPantry; render(); });
   app.querySelectorAll(".buy-item").forEach(function(row){
@@ -942,7 +955,7 @@ function renderBuyMobile(app,bar){
 /* ---------- 配料库（批2） ---------- */
 async function renderIngs(app,bar){
   var ings=state.ings||[];
-  var html=brandHead()+'<h1 style="margin-top:16px">配料库</h1>'+
+  var html=brandHead()+backLink()+'<h1 style="margin-top:12px">配料库</h1>'+
     '<div class="lead">全家庭共用食材字典；改名/改分类全局生效，录菜自动带出</div>'+
     '<div style="margin-top:14px"><button class="mbtn" id="ingAdd" style="width:100%">＋ 加食材</button></div>';
   var cats=BUY_CATS.concat(["无需采购"]);
@@ -959,6 +972,7 @@ async function renderIngs(app,bar){
   });
   if(!ings.length) html+='<div class="err" style="margin-top:20px"><p>还没有食材条目，录菜时会自动入库</p></div>';
   app.innerHTML=html;
+  bindBack(app);
   document.getElementById("ingAdd").addEventListener("click",function(){ openIngModal(null); });
   app.querySelectorAll("[data-ing]").forEach(function(b){
     b.addEventListener("click",function(){
@@ -997,10 +1011,12 @@ function renderAdmin(app,bar){
   if(v==="members") return renderMembersMobile(app,bar);
   if(v==="history") return renderHistoryMobile(app,bar);
   if(v==="settings") return renderSettingsMobile(app,bar);
-  var html=brandHead()+'<h1 style="margin-top:16px">管理</h1>'+
+  if(v==="ings") return renderIngs(app,bar);
+  var html=brandHead()+'<h1 style="margin-top:16px">我的</h1>'+
     '<div class="lead">'+esc(state.name)+' · 家庭号 '+esc(state.hid)+' · 菜谱 '+state.dishes.length+' 道</div>'+
     '<div class="adm-list" style="margin-top:8px">'+
       '<button class="adm-row" data-av="dishes"><span class="ic">🍲</span>菜谱库<span class="arrow">›</span></button>'+
+      '<button class="adm-row" data-av="ings"><span class="ic">🧺</span>配料库<span class="arrow">›</span></button>'+
       '<button class="adm-row" data-av="members"><span class="ic">👪</span>成员<span class="arrow">›</span></button>'+
       '<button class="adm-row" data-av="history"><span class="ic">🕘</span>历史报餐<span class="arrow">›</span></button>'+
       '<button class="adm-row" data-av="settings"><span class="ic">⚙️</span>设置<span class="arrow">›</span></button>'+
@@ -1010,7 +1026,7 @@ function renderAdmin(app,bar){
   bar.innerHTML="";
 }
 function backToAdmin(){ state.adminView="menu"; render(); }
-function backLink(){ return '<div style="margin-top:14px"><button class="back-link" id="admBack">← 返回管理</button></div>'; }
+function backLink(){ return '<div style="margin-top:14px"><button class="back-link" id="admBack">← 返回我的</button></div>'; }
 function bindBack(app){ var b=document.getElementById("admBack"); if(b) b.addEventListener("click",backToAdmin); }
 
 /* 菜谱库（移动） */
