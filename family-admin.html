@@ -149,7 +149,11 @@ var SUPA={url:"https://pnucsuxkduvwpgklizmw.supabase.co",anonKey:"eyJhbGciOiJIUz
 var LS_HID="family_hid", LS_PASS="family_pass", LS_MEMBER="family_member_id";
 var CATS=["中式家常","西餐","汤品","饮品","咖啡奶茶","面包甜点","酒水"];
 var MEALS={breakfast:"早餐",lunch:"午餐",dinner:"晚餐"};
-var BUY_CATS=["蔬菜","肉蛋水产","豆制品","粮油主食","调味辅料","其他"];
+/* 商超动线顺序；粮油调味家里常备 → 日常清单默认隐藏，缺时点开关单独加；水永远不用买 */
+var BUY_CATS=["蔬菜","豆制品","肉类","水产","蛋类","辅料","粮油调味","其他"];
+var BUY_CAT_EMOJI={"蔬菜":"🥬","豆制品":"🧊","肉类":"🥩","水产":"🐟","蛋类":"🥚","辅料":"🧅","粮油调味":"🧂","其他":"📦"};
+var BUY_SKIP_CATS=["无需采购"];   /* 清水/热水：不出现在采购清单 */
+function catEmoji(bc){ return BUY_CAT_EMOJI[bc]||"📦"; }
 
 var state={
   view:"today",                       // today / dishes / week / members / buy / settings
@@ -160,6 +164,7 @@ var state={
   orders:[],                         // 当日报餐
   plan:[], planFrom:mondayOf(new Date()),
   buyDishes:[], buyChecked:{},        // 采购清单：选中的菜 + 勾掉项（localStorage 记住）
+  showPantry:false,                   // 粮油调味：默认隐藏，家里缺时点开关带上
   dishQuery:""
 };
 function todayStr(){ return iso(new Date()); }
@@ -579,15 +584,19 @@ function renderBuy(main){
     var d=dishById(id); if(!d) return;
     (d.ing||[]).forEach(function(i){
       var k=i.name.trim();
+      if((i.cat||"其他")==="无需采购") return;          /* 水：不用买 */
       if(!agg[k]) agg[k]={cat:(i.cat||"其他"),unit:i.unit||"适量",qty:0,dishes:[],anyQty:false};
       if(typeof i.qty==="number"&&i.qty!=null&&!isNaN(i.qty)) agg[k].qty+=i.qty; else agg[k].anyQty=true;
       if(agg[k].dishes.indexOf(d.name)<0) agg[k].dishes.push(d.name);
     });
   });
-  BUY_CATS.forEach(function(bc){
+  /* 粮油调味：默认隐藏（家里常备），开关控制；其余按商超动线直出 */
+  var showPantry=state.showPantry===true;
+  var cats=BUY_CATS.filter(function(bc){ return showPantry||bc!=="粮油调味"; });
+  cats.forEach(function(bc){
     var items=Object.keys(agg).filter(function(k){ return agg[k].cat===bc; });
     if(!items.length) return;
-    html+='<div class="buy-cat"><h3>'+(bc==="蔬菜"?"🥬":bc==="肉蛋水产"?"🥩":bc==="豆制品"?"🧊":bc==="粮油主食"?"🌾":bc==="调味辅料"?"🧂":"📦")+' '+bc+'<span class="n">'+items.length+' 项</span></h3>';
+    html+='<div class="buy-cat"><h3>'+catEmoji(bc)+' '+bc+'<span class="n">'+items.length+' 项</span></h3>';
     items.sort(function(a,b){ return agg[b].qty-agg[a].qty; }).forEach(function(k){
       var it=agg[k];
       var ck=state.buyChecked[state.hid+"|"+k];
@@ -599,8 +608,17 @@ function renderBuy(main){
     });
     html+='</div>';
   });
+  /* 粮油调味开关条 */
+  var pantryItems=Object.keys(agg).filter(function(k){ return agg[k].cat==="粮油调味"; });
+  if(pantryItems.length){
+    html+='<div class="card" style="margin-top:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">'+
+      '<span style="font-size:13px;color:var(--ink-soft)">🧂 粮油调味（'+pantryItems.length+' 项）家里常备，日常清单不列</span>'+
+      '<button class="btn sm '+(showPantry?"":"ghost")+'" id="pantryToggle">'+(showPantry?"收起 ✓":"家里缺，这次也要买")+'</button></div>';
+  }
   main.innerHTML=html;
   bindBuy(main);
+  var pt=document.getElementById("pantryToggle");
+  if(pt) pt.addEventListener("click",function(){ state.showPantry=!showPantry; render(); });
   /* 勾选事件 */
   main.querySelectorAll(".buy-item").forEach(function(row){
     row.addEventListener("click",function(){
@@ -619,7 +637,7 @@ function renderBuy(main){
     if(selNames.length) lines.push("菜："+selNames.join("、"));
     lines.push("");
     var total=0;
-    BUY_CATS.forEach(function(bc){
+    cats.forEach(function(bc){
       var items=Object.keys(agg).filter(function(k){ return agg[k].cat===bc; });
       if(!items.length) return;
       lines.push("【"+bc+"】");
@@ -632,7 +650,7 @@ function renderBuy(main){
       });
       lines.push("");
     });
-    lines.push("共 "+total+" 项；[家里有✓] 的已在家，不用买");
+    lines.push("共 "+total+" 项；[家里有✓] 的已在家"+(showPantry?"":"；粮油调味家里常备未列，缺时在页面点「也要买」"));
     return lines.join("\n");
   }
   document.getElementById("buyCopy").addEventListener("click",function(){
