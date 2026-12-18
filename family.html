@@ -958,10 +958,7 @@ function renderHome(app,bar){
   var list=state.dishes.filter(function(d){
     return (d.meals||[]).indexOf(state.meal)>=0 && (state.cat==="全部"||d.cat===state.cat);
   });
-  var _d=new Date();
-  var _doy=Math.floor((_d-new Date(_d.getFullYear(),0,0))/864e5);
-  var rec=list.length?list[(_doy+(state._recOffset||0))%list.length]:null;
-  var rest=rec?list.filter(function(d){ return d!==rec; }):list;
+  var rest=list;
   var favList=rest.filter(function(d){ return favs.indexOf(d.id)>=0; });
   var normalList=rest.filter(function(d){ return favs.indexOf(d.id)<0; });
   var dishCard=function(d,i){
@@ -994,42 +991,21 @@ function renderHome(app,bar){
   var ctxRow='<button class="ctx-link" id="mealNow"><span class="av">'+esc(meM?meM.avatar:"🙂")+'</span>'+esc(meM?meM.nick:"家人")+' · '+mealName+' ▾</button>';
   /* 分类 */
   var catsRow='<div class="cats">'+cats.map(function(c){ return '<button class="'+(state.cat===c?"on":"")+'" data-c="'+esc(c)+'">'+esc(c)+'</button>'; }).join("")+'</div>';
-  /* 菜卡流 */
-  var recCard=(function(){
-    if(!rec) return "";
-    var on=state.picks.indexOf(rec.id)>=0;
-    var img=dishImg(rec.name);
-    var fav=favs.indexOf(rec.id)>=0;
-    var q=DISH_QUOTE[rec.name]||"";
-    return '<div class="dish rec-card'+(on?" picked":"")+'" data-d="'+rec.id+'">'+
-      '<div class="ph-wrap">'+(img?'<img class="ph" src="'+img+'" alt="'+esc(rec.name)+'">':'<div class="ph ph-emoji">'+ICONS.pot+'</div>')+
-        '<span class="rec-badge">今日推荐 ✦</span></div>'+
-      '<div class="info">'+
-        '<div class="rec-l"><div class="rec-line"><b>'+esc(rec.name)+'</b>'+(DISH_TAG[rec.name]?'<span class="ftag">'+DISH_TAG[rec.name]+'</span>':'')+'</div>'+
-        '<div class="nut-row">'+
-          (rec.duration?'<span class="nut">'+rec.duration+' 分钟</span>':'')+
-          (rec.serves?'<span class="nut">'+rec.serves+'</span>':'')+
-        '</div>'+
-        (q?'<div class="dish-quote">“'+esc(q)+'” ♥</div>':'')+'</div>'+
-        '<div class="rec-r"><div class="rec-meta"><span class="kcal-big">'+(rec.kcal?Math.round(rec.kcal):"-")+'</span><span class="kcal-unit">kcal</span></div>'+
-          '<div style="display:flex;gap:8px;align-items:center"><button class="fav'+(fav?" on":"")+'" data-fav="'+rec.id+'">'+M_HEART+'</button>'+
-          '<button class="rec-next" data-recnext="1" title="换一道">'+M_ARROWR+'</button></div></div>'+
-      '</div></div>';
-  })();
+  /* 菜卡流（v8.5 起无独立推荐卡，推荐位冗余已删） */
   var dishArea=list.length?
       (favList.length?'<div class="fav-head">'+M_HEART_F+'我的收藏</div><div class="dish-grid">'+favList.map(dishCard).join("")+'</div><div class="fav-head">全部菜品</div><div class="dish-grid">'+normalList.map(dishCard).join("")+'</div>'
         :'<div class="dish-grid">'+rest.map(dishCard).join("")+'</div>')
       :'<div class="err" style="margin-top:20px"><p>这个餐次还没有可选的菜</p></div>';
   var statusRow='<div class="sec-h">今日三餐</div><div id="statusRow">'+(state._ordersDate===todayStr()?statusCards():'<div class="status-load">今天的三餐状态加载中…</div>')+'</div>';
   var kcalMark='<div class="kcal-mark" id="kcalMark">'+((state._ordersDate===todayStr()&&todayTotal())?todayTotal().toLocaleString("en-US")+" kcal":"")+'</div>';
-  app.innerHTML=hero+greet+statusRow+recCard+ctxRow+catsRow+dishArea+kcalMark+
+  app.innerHTML=hero+greet+statusRow+ctxRow+catsRow+dishArea+kcalMark+
     '<input class="note-input" id="fNote" placeholder="给做饭的人留句话（可空）：少辣 / 多加点饭…">'+
     '<div class="foot-slogan">好好吃饭 · 好好生活</div>';
   /* 事件 */
   app.querySelectorAll(".dish").forEach(function(el){
     el.addEventListener("click",function(ev){
       if(ev.target.id==="fNote") return;
-      if(ev.target.closest(".fav")||ev.target.closest(".rec-next")) return;
+      if(ev.target.closest(".fav")) return;
       var id=el.dataset.d, i=state.picks.indexOf(id);
       if(i>=0) state.picks.splice(i,1); else state.picks.push(id);
       render();
@@ -1049,8 +1025,6 @@ function renderHome(app,bar){
     b.addEventListener("click",function(){ state.cat=b.dataset.c; render(); });
   });
   bindStatus(app);
-  var rn=app.querySelector("[data-recnext]");
-  if(rn) rn.addEventListener("click",function(){ state._recOffset=(state._recOffset||0)+1; render(); });
   document.getElementById("mealNow").addEventListener("click",openMealSheet);
   var ni=document.getElementById("fNote"); if(ni){ ni.addEventListener("input",function(e){ state.note=e.target.value; }); ni.value=state.note; }
   /* 提交条：选了菜才出现，不透明不盖内容 */
