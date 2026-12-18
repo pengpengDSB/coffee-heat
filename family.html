@@ -208,9 +208,12 @@ function route(){
 }
 function renderTabbar(){
   var tabs=[["home","🍽","报餐"],["summary","📋","汇总"],["week","🗓","周菜单"],["ings","🧺","配料"],["admin","⚙️","管理"]];
-  document.getElementById("tabbar").innerHTML=tabs.map(function(t){
+  var tb=document.getElementById("tabbar");
+  tb.innerHTML=tabs.map(function(t){
     return '<button class="'+(state.view===t[0]?"on":"")+'" data-t="'+t[0]+'"><span class="ic">'+t[1]+'</span>'+t[2]+'</button>';
   }).join("");
+  /* 实测 tabBar 高度注入 CSS 变量，悬浮提交条贴在它上方，避免重叠挡点击 */
+  document.documentElement.style.setProperty("--tabh",tb.offsetHeight+"px");
   document.querySelectorAll("#tabbar [data-t]").forEach(function(b){
     b.addEventListener("click",function(){ go(b.dataset.t); });
   });
