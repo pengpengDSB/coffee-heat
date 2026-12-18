@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>家味小厨 · 报餐</title>
+<style>
+/* ===== 家庭报餐端：大字号、一屏一步、暖色家庭风 ===== */
+:root{
+  --bg:#FBF7F0; --card:#FFFFFF; --ink:#3B322A; --soft:#8A7A6A;
+  --line:#EDE3D5; --pumpkin:#D97D3E; --pumpkin-soft:#F9EADC;
+  --matcha:#7A9B5E; --matcha-soft:#EAF2E1; --tomato:#C75B4A;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.65 -apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;min-height:100vh}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit;font-size:inherit}
+.wrap{max-width:520px;margin:0 auto;padding:20px 18px 80px}
+/* 步骤条 */
+.steps{display:flex;gap:6px;margin:14px 0 20px}
+.steps i{flex:1;height:4px;border-radius:2px;background:var(--line)}
+.steps i.on{background:var(--pumpkin)}
+h1{font-size:22px;letter-spacing:.02em}
+.lead{color:var(--soft);font-size:14px;margin-top:4px}
+/* 成员大格 */
+.mem-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:18px}
+.mem{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:18px 8px;text-align:center;transition:.15s}
+.mem .av{font-size:34px}
+.mem b{display:block;font-size:16px;margin-top:6px}
+.mem small{color:var(--soft);font-size:11px;display:block;margin-top:2px}
+.mem.on{border-color:var(--pumpkin);background:#FFF7EC;transform:scale(1.03)}
+/* 餐次大按钮 */
+.meal-grid{display:grid;gap:12px;margin-top:18px}
+.meal{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:20px 16px;text-align:left;font-size:18px;display:flex;align-items:center;gap:12px}
+.meal .ic{font-size:24px}
+.meal.on{border-color:var(--pumpkin);background:#FFF7EC}
+.meal .when{margin-left:auto;font-size:12px;color:var(--soft)}
+/* 菜分类 */
+.cats{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
+.cats button{padding:8px 14px;border-radius:99px;background:#fff;border:1.5px solid var(--line);font-size:13.5px;color:var(--soft)}
+.cats button.on{background:var(--pumpkin);border-color:var(--pumpkin);color:#fff}
+/* 菜卡 */
+.dish{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:16px 16px;margin-bottom:12px;display:flex;align-items:center;gap:12px}
+.dish .grow{flex:1;min-width:0}
+.dish b{font-size:17px;display:block}
+.dish .meta{font-size:12px;color:var(--soft);margin-top:2px}
+.dish .pick-btn{width:56px;height:56px;border-radius:16px;border:2px solid var(--line);font-size:22px;background:#fff;flex-shrink:0;transition:.15s}
+.dish.picked .pick-btn{background:var(--matcha);border-color:var(--matcha);color:#fff}
+.dish.picked{border-color:var(--matcha);background:#F6FAF2}
+/* 底部提交条 */
+.bar{position:fixed;left:0;right:0;bottom:0;background:rgba(251,247,240,.96);backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:12px 18px calc(12px + env(safe-area-inset-bottom))}
+.bar .in{max-width:520px;margin:0 auto;display:flex;align-items:center;gap:12px}
+.bar .cnt{flex:1;font-size:14px;color:var(--soft)}
+.bar .cnt b{color:var(--ink)}
+.go{background:var(--pumpkin);color:#fff;border-radius:14px;padding:13px 26px;font-size:16px;font-weight:600;flex-shrink:0}
+.go[disabled]{opacity:.4;cursor:not-allowed}
+/* 汇总 */
+.sum{background:var(--card);border:2px solid var(--matcha);border-radius:18px;padding:20px 18px;margin-top:18px}
+.sum h2{font-size:17px;margin-bottom:10px}
+.sum .who{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
+.sum .who:last-child{border-bottom:none}
+.sum .who .av{font-size:24px}
+.sum .who .ds{color:var(--soft);font-size:13px}
+.err{background:var(--card);border-radius:18px;padding:40px 24px;text-align:center;margin-top:20px}
+.err .e{font-size:40px}
+.err p{color:var(--soft);font-size:14px;margin-top:8px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:100px;background:var(--ink);color:#fff;padding:12px 22px;border-radius:14px;font-size:14px;z-index:99}
+.note-input{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:10px 14px;font-size:15px;font-family:inherit;background:#fff;outline:none;margin-top:14px}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<div id="bar"></div>
+<script>
+/* ============================================================
+ * 家味小厨 · 报餐端 family.html v0.1
+ * 扫码即用：?h=家庭号 → 我是谁 → 哪一餐 → 点选 → 提交。
+ * 免登录，重报覆盖（同人同天同餐次）。
+ * ============================================================ */
+var SUPA={url:"https://pnucsuxkduvwpgklizmw.supabase.co",anonKey:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBudWNzdXhrZHV2d3Bna2xpem13Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU0ODI0MjEsImV4cCI6MjExMTA1ODQyMX0.8H2mNE3KEXZmHdXpV92pJ80OeN_gKAGvVZ69l0zwBGw"};
+var MEALS={breakfast:"早餐",lunch:"午餐",dinner:"晚餐"};
+var LS_MEMBER="family_member_id";
+var state={hid:"",name:"",members:[],dishes:[],orders:[],
+  step:1, member:+(localStorage.getItem(LS_MEMBER)||0),
+  day:0, meal:"dinner", cat:"全部", picks:[], note:""
+};
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
+function rpc(fn,params){
+  return fetch(SUPA.url+"/rest/v1/rpc/"+fn,{
+    method:"POST",headers:{"Content-Type":"application/json",apikey:SUPA.anonKey,Authorization:"Bearer "+SUPA.anonKey},
+    body:JSON.stringify(params||{})
+  }).then(function(r){ return r.json().then(function(j){ if(!r.ok) throw new Error((j&&j.message)||r.status); return j; }); });
+}
+function dateOf(off){ var d=new Date(); d.setDate(d.getDate()+off); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function dayLabel(off){ return off===0?"今天":(off===1?"明天":""); }
+
+async function boot(){
+  var h="";
+  try{ h=new URLSearchParams(location.search).get("h")||""; }catch(e){}
+  h=h||localStorage.getItem("family_hid")||"";
+  if(!h){ err("链接里没有家庭号，请从家人发来的入口进"); return; }
+  state.hid=h; localStorage.setItem("family_hid",h);
+  try{
+    var cat=await rpc("t_family_catalog",{p_hid:h});
+    if(cat.error) throw new Error(cat.error);
+    state.name=cat.name; state.members=cat.members||[]; state.dishes=cat.dishes||[];
+  }catch(e){ err("家庭数据没加载上："+((e.message)||"网络问题")); return; }
+  if(!state.members.length){ err("这个家庭还没加成员，让管理员先在管理端加上家人"); return; }
+  if(state.member&&state.members.filter(function(m){return m.id===state.member;}).length===0) state.member=0;
+  if(state.member) state.step=2;
+  render();
+}
+function err(msg){
+  document.getElementById("app").innerHTML='<div class="err"><div class="e">🍲</div><p>'+esc(msg)+'</p><p style="margin-top:14px"><a href="javascript:location.reload()" style="color:#D97D3E">重试</a></p></div>';
+}
+function render(){
+  var app=document.getElementById("app"), bar=document.getElementById("bar");
+  var steps='<div class="steps">'+[1,2,3].map(function(i){ return '<i class="'+(state.step>=i?"on":"")+'"></i>'; }).join("")+'</div>';
+  if(state.step===1){
+    app.innerHTML=steps+'<h1>我是谁？</h1><div class="lead">'+esc(state.name)+' · 选一下你的头像</div>'+
+      '<div class="mem-grid">'+state.members.map(function(m){
+        return '<button class="mem'+(state.member===m.id?" on":"")+'" data-m="'+m.id+'"><span class="av">'+esc(m.avatar)+'</span><b>'+esc(m.nick)+'</b><small>'+(m.taboo?esc(m.taboo):"")+'</small></button>';
+      }).join("")+'</div>';
+    app.querySelectorAll("[data-m]").forEach(function(b){
+      b.addEventListener("click",function(){
+        state.member=+b.dataset.m; localStorage.setItem(LS_MEMBER,state.member);
+        state.step=2; render();
+      });
+    });
+    bar.innerHTML="";
+  }
+  else if(state.step===2){
+    app.innerHTML=steps+'<h1>报哪一餐？</h1><div class="lead">'+nickOf()+' · 点选要报的餐</div>'+
+      '<div class="meal-grid">'+[0,1].map(function(off){
+        return ["breakfast","lunch","dinner"].map(function(mm){
+          return '<button class="meal'+(state.day===off&&state.meal===mm?" on":"")+'" data-d="'+off+'" data-mmeal="'+mm+'">'+
+            '<span class="ic">'+(mm==="breakfast"?"🌅":mm==="lunch"?"🌞":"🌙")+'</span><span>'+MEALS[mm]+'</span><span class="when">'+dayLabel(off)+' · '+dateOf(off).slice(5).replace("-","/")+'</span></button>';
+        }).join("");
+      }).join("")+'</div>'+
+      '<div style="margin-top:20px;text-align:center"><button style="color:#8A7A6A;font-size:14px;text-decoration:underline" id="chgMe">换个人（我是谁选错了）</button></div>';
+    app.querySelectorAll(".meal").forEach(function(b){
+      b.addEventListener("click",function(){ state.day=+b.dataset.d; state.meal=b.dataset.mmeal; state.step=3; render(); });
+    });
+    document.getElementById("chgMe").addEventListener("click",function(){ state.step=1; render(); });
+    bar.innerHTML="";
+  }
+  else if(state.step===3){
+    var dishesFor=state.dishes.filter(function(d){ return (d.meals||[]).indexOf(state.meal)>=0; });
+    var cats=["全部"].concat([...new Set(dishesFor.map(function(d){ return d.cat; }))]);
+    if(state.cat!=="全部"&&cats.indexOf(state.cat)<0) state.cat="全部";
+    var list=state.dishes.filter(function(d){
+      return (d.meals||[]).indexOf(state.meal)>=0 && (state.cat==="全部"||d.cat===state.cat);
+    });
+    app.innerHTML=steps+'<h1>'+MEALS[state.meal]+'想吃什么？</h1>'+
+      '<div class="lead">'+nickOf()+' · '+dayLabel(state.day)+' '+MEALS[state.meal]+' · 点一下加一个，再点取消</div>'+
+      '<div class="cats">'+cats.map(function(c){ return '<button class="'+(state.cat===c?"on":"")+'" data-c="'+esc(c)+'">'+esc(c)+'</button>'; }).join("")+'</div>'+
+      (list.length?list.map(function(d){
+        var on=state.picks.indexOf(d.id)>=0;
+        return '<div class="dish'+(on?" picked":"")+'" data-d="'+d.id+'">'+
+          '<div class="grow"><b>'+esc(d.name)+'</b><div class="meta">'+esc(d.cat)+(d.duration?' · ⏱'+d.duration+'分钟':'')+((d.ing||[]).length?' · '+d.ing.length+' 项食材':'')+(d.kcal?' · ≈'+Math.round(d.kcal)+'大卡':'')+'</div></div>'+
+          '<button class="pick-btn">'+(on?"✓":"＋")+'</button></div>';
+      }).join(""):'<div class="err" style="margin-top:20px"><p>这个餐次还没有可选的菜（菜谱库还没配早餐等）</p></div>')+
+      '<input class="note-input" id="fNote" placeholder="给做饭的人留句话（可空）：少辣 / 多加点饭…">';
+    app.querySelectorAll(".dish").forEach(function(el){
+      el.addEventListener("click",function(ev){
+        if(ev.target.id==="fNote") return;
+        var id=el.dataset.d, i=state.picks.indexOf(id);
+        if(i>=0) state.picks.splice(i,1); else state.picks.push(id);
+        render();
+        var n=document.getElementById("fNote"); if(n){ n.value=state.note; }
+      });
+    });
+    app.querySelectorAll("[data-c]").forEach(function(b){
+      b.addEventListener("click",function(){ state.cat=b.dataset.c; render(); });
+    });
+    var ni=document.getElementById("fNote"); if(ni) ni.addEventListener("input",function(e){ state.note=e.target.value; });
+    bar.innerHTML='<div class="in"><span class="cnt">已选 <b>'+state.picks.length+'</b> 道</span>'+
+      '<button class="go" id="goSubmit" '+(state.picks.length?"":"disabled")+'>提交报餐</button></div>';
+    document.getElementById("goSubmit").addEventListener("click",submit);
+  }
+  else if(state.step===4){
+    /* 提交后：看今日汇总 */
+    showSummary(app);
+    bar.innerHTML='<div class="in"><button class="go" id="goAgain" style="width:100%">再报一餐 / 修改我的报餐</button></div>';
+    document.getElementById("goAgain").addEventListener("click",function(){ state.step=2; state.picks=[]; state.note=""; render(); });
+  }
+}
+function nickOf(){ var m=state.members.filter(function(x){ return x.id===state.member; })[0]; return m?(m.avatar+" "+m.nick):"家人"; }
+
+async function submit(){
+  var btn=document.getElementById("goSubmit"); btn.disabled=true; btn.textContent="提交中…";
+  try{
+    await rpc("t_family_submit",{p_hid:state.hid,p_member:state.member,p_date:dateOf(state.day),p_meal:state.meal,p_dishes:state.picks,p_note:state.note||""});
+    toast("报好了，做饭的人会看到");
+    await refreshSummary();
+    state.step=4; render();
+  }catch(e){
+    toast("没报上："+(e.message||"网络问题")); btn.disabled=false; btn.textContent="提交报餐";
+  }
+}
+async function refreshSummary(){
+  try{
+    state.orders=await rpc("t_family_orders",{p_hid:state.hid,p_date:dateOf(state.day)});
+  }catch(e){ state.orders=[]; }
+}
+function showSummary(app){
+  var os=state.orders.filter(function(o){ return o.meal===state.meal; });
+  var dnames=state.picks.map(function(id){ var d=state.dishes.filter(function(x){ return x.id===id; })[0]; return d?d.name:""; }).filter(Boolean);
+  var html='<div class="sum"><h2>'+dayLabel(state.day)+MEALS[state.meal]+' · 家人都报了什么</h2>';
+  if(!os.length) html+='<div class="who"><span class="av">⏳</span><span>还没人报这一餐</span></div>';
+  os.forEach(function(o){
+    var m=state.members.filter(function(x){ return x.id===o.member_id; })[0];
+    var names=(o.dish_ids||[]).map(function(d){ var x=state.dishes.filter(function(y){ return y.id===d; })[0]; return x?x.name:""; }).filter(Boolean);
+    html+='<div class="who"><span class="av">'+(m?esc(m.avatar):"🙂")+'</span><div><b>'+esc(m?m.nick:"家人")+'</b><div class="ds">'+(names.length?names.map(esc).join("、"):"没点菜")+(o.note?" · "+esc(o.note):"")+'</div></div></div>';
+  });
+  html+='</div>';
+  app.innerHTML='<h1>报好了 ✓</h1><div class="lead">'+nickOf()+' 报的：'+(dnames.map(esc).join("、")||"没点菜")+'</div>'+html;
+}
+function toast(msg){
+  var t=document.createElement("div"); t.className="toast"; t.textContent=msg;
+  document.body.appendChild(t); setTimeout(function(){ t.remove(); },2200);
+}
+boot();
+</script>
+</body>
+</html>

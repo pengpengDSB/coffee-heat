@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>家味小厨 · 家庭管理端</title>
+<style>
+/* ===== 家庭管理端：暖色家庭风（与门店后台彻底区分）===== */
+:root{
+  --bg:#FBF7F0; --paper:#FFFDF8; --card:#FFFFFF;
+  --ink:#3B322A; --ink-soft:#8A7A6A; --line:#EDE3D5; --line-strong:#D9C9B5;
+  --pumpkin:#D97D3E; --pumpkin-soft:#F9EADC; --matcha:#7A9B5E; --matcha-soft:#EAF2E1;
+  --tomato:#C75B4A; --tomato-soft:#F8E7E2; --blue:#5B8DB8;
+  --r:14px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--ink);font:15px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;min-height:100vh}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+input,select,textarea{font-family:inherit;font-size:14px;color:var(--ink);border:1.5px solid var(--line);border-radius:10px;padding:9px 12px;background:#fff;outline:none;width:100%}
+input:focus,select:focus,textarea:focus{border-color:var(--pumpkin)}
+label{display:block;font-size:12.5px;color:var(--ink-soft);margin-bottom:5px}
+
+.shell{display:flex;min-height:100vh}
+/* 左栏 */
+.side{width:196px;background:var(--paper);border-right:1px solid var(--line);padding:22px 14px;flex-shrink:0;position:sticky;top:0;height:100vh;display:flex;flex-direction:column}
+.brand{display:flex;align-items:center;gap:9px;padding:0 8px 18px;border-bottom:1px solid var(--line);margin-bottom:14px}
+.brand .logo{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#E8935A,#D97D3E);display:flex;align-items:center;justify-content:center;font-size:18px}
+.brand b{font-size:16px}
+.brand span{display:block;font-size:11px;color:var(--ink-soft);font-weight:400}
+.nav{display:flex;flex-direction:column;gap:4px;flex:1}
+.nav button{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:11px;font-size:14px;color:var(--ink-soft);text-align:left;transition:.15s}
+.nav button .ic{width:26px;height:26px;border-radius:8px;background:var(--pumpkin-soft);display:flex;align-items:center;justify-content:center;font-size:14px}
+.nav button:hover{background:#F5EDDE;color:var(--ink)}
+.nav button.on{background:var(--pumpkin);color:#fff}
+.nav button.on .ic{background:rgba(255,255,255,.25)}
+.who{padding:12px 8px 0;border-top:1px solid var(--line);font-size:12px;color:var(--ink-soft)}
+.who b{color:var(--ink);font-size:13px}
+
+/* 主区 */
+.main{flex:1;min-width:0;padding:26px 30px 60px;max-width:1080px}
+h1{font-size:20px;letter-spacing:.02em}
+.sub{color:var(--ink-soft);font-size:13px;margin-top:3px}
+.head{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;margin-bottom:20px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:6px;background:var(--pumpkin);color:#fff;border-radius:11px;padding:9px 16px;font-size:13.5px;font-weight:500;transition:.15s}
+.btn:hover{filter:brightness(1.06)}
+.btn.ghost{background:#fff;color:var(--ink);border:1.5px solid var(--line)}
+.btn.ghost:hover{border-color:var(--line-strong)}
+.btn.danger{background:#fff;color:var(--tomato);border:1.5px solid #F0D4CD}
+.btn.sm{padding:6px 12px;font-size:12.5px;border-radius:9px}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+
+/* 卡片与列表 */
+.grid{display:grid;gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px}
+.row{display:flex;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:none}
+.row .grow{flex:1;min-width:0}
+.row b{font-size:15px}
+.row .meta{font-size:12px;color:var(--ink-soft);margin-top:2px;overflow:hidden;text-overflow:ellipsis}
+.pill{display:inline-block;font-size:11px;padding:2px 9px;border-radius:99px;background:var(--pumpkin-soft);color:#A05A22;margin-right:6px}
+.pill.veg{background:var(--matcha-soft);color:#54703E}
+.pill.off{background:#EFEAE2;color:#9A8C7B}
+.tag-need{font-size:11px;color:var(--tomato);background:var(--tomato-soft);padding:2px 8px;border-radius:99px}
+.avatar{width:40px;height:40px;border-radius:12px;background:var(--pumpkin-soft);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
+.avatar.big{width:64px;height:64px;font-size:32px;border-radius:16px}
+.avatar.pick{outline:2.5px solid var(--pumpkin);outline-offset:2px}
+
+/* 餐次/统计块 */
+.meal-tabs{display:flex;gap:8px;margin:14px 0}
+.meal-tabs button{flex:1;padding:10px;border-radius:12px;background:#fff;border:1.5px solid var(--line);font-size:13.5px;color:var(--ink-soft)}
+.meal-tabs button.on{background:var(--pumpkin);color:#fff;border-color:var(--pumpkin)}
+.stat-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:18px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px}
+.stat .k{font-size:11.5px;color:var(--ink-soft)}
+.stat .v{font-size:22px;font-weight:600;margin-top:3px}
+.stat .v small{font-size:12px;font-weight:400;color:var(--ink-soft)}
+
+/* 采购清单 */
+.buy-cat{background:var(--card);border:1px solid var(--line);border-radius:var(--r);margin-bottom:14px;overflow:hidden}
+.buy-cat h3{display:flex;align-items:center;gap:8px;font-size:14px;padding:12px 18px;background:#FBF4E8;border-bottom:1px solid var(--line)}
+.buy-cat h3 .n{margin-left:auto;font-size:11px;color:var(--ink-soft)}
+.buy-item{display:flex;align-items:center;gap:12px;padding:11px 18px;border-bottom:1px solid #F5EEE1;font-size:14px}
+.buy-item:last-child{border-bottom:none}
+.buy-item .cb{width:22px;height:22px;border-radius:7px;border:2px solid #DCCDB8;background:#fff;flex-shrink:0;position:relative}
+.buy-item.got{opacity:.5}
+.buy-item.got .cb{background:var(--matcha);border-color:var(--matcha)}
+.buy-item.got .cb::after{content:"✓";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px}
+.buy-item .amt{margin-left:auto;color:var(--ink-soft);font-size:12.5px;white-space:nowrap}
+.buy-item .dishes{display:block;font-size:11px;color:#B0A08C;margin-top:1px}
+
+/* 弹窗 */
+.mask{position:fixed;inset:0;background:rgba(59,50,42,.4);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+.modal{background:var(--card);border-radius:18px;width:min(560px,94vw);max-height:88vh;display:flex;flex-direction:column;box-shadow:0 18px 50px rgba(59,50,42,.25)}
+.modal h2{font-size:17px;padding:18px 22px 12px}
+.modal-body{padding:4px 22px 18px;overflow-y:auto}
+.modal-foot{display:flex;gap:10px;justify-content:flex-end;padding:14px 22px;border-top:1px solid var(--line)}
+.f2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.field{margin-bottom:13px}
+.hint{font-size:11.5px;color:var(--ink-soft);margin-top:4px}
+
+/* 登录 */
+.login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.login{width:min(400px,92vw);background:var(--card);border:1px solid var(--line);border-radius:22px;padding:36px 32px;text-align:center}
+.login .logo{width:58px;height:58px;border-radius:18px;background:linear-gradient(135deg,#E8935A,#D97D3E);display:flex;align-items:center;justify-content:center;font-size:30px;margin:0 auto 14px}
+.login h1{font-size:19px}
+.login p{color:var(--ink-soft);font-size:13px;margin:6px 0 22px}
+.login .field{text-align:left;margin-bottom:14px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:36px;background:var(--ink);color:#fff;padding:10px 20px;border-radius:12px;font-size:13px;z-index:99;animation:pop .2s}
+@keyframes pop{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
+
+/* 周菜单表 */
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:10px}
+.day{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;min-height:130px}
+.day.today{border-color:var(--pumpkin);background:#FFFBF4}
+.day .dw{font-size:11px;color:var(--ink-soft);text-align:center}
+.day .dd{font-size:13px;text-align:center;font-weight:600;margin-bottom:8px}
+.slot{margin-bottom:7px}
+.slot .st{font-size:10.5px;color:#A05A22;background:var(--pumpkin-soft);border-radius:6px;padding:1px 6px;display:inline-block;margin-bottom:3px}
+.slot .dish{font-size:11.5px;display:block;color:var(--ink)}
+.addslot{width:100%;font-size:11px;color:var(--ink-soft);border:1px dashed var(--line-strong);border-radius:8px;padding:4px 0}
+.addslot:hover{color:var(--pumpkin);border-color:var(--pumpkin)}
+@media(max-width:860px){
+  .shell{flex-direction:column}
+  .side{width:100%;height:auto;position:static;flex-direction:row;align-items:center;padding:10px 12px;gap:10px;border-right:none;border-bottom:1px solid var(--line)}
+  .brand{border:none;margin:0;padding:0}
+  .nav{flex-direction:row;flex-wrap:wrap;overflow-x:auto}
+  .nav button{padding:8px 10px;font-size:12.5px}
+  .nav button .ic{display:none}
+  .who{display:none}
+  .main{padding:18px 14px 50px}
+  .week{grid-template-columns:repeat(2,1fr)}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="modal"></div>
+
+<script>
+window.__SEEDS=[{"name":"宫保鸡丁","cat":"中式家常","meals":["lunch","dinner"],"kcal":null,"duration":25,"serves":"2-3人","ing":[{"name":"去骨鸡腿肉","group":"主料","qty":350,"unit":"克","cat":"肉蛋水产"},{"name":"黄瓜","group":"主料","qty":100,"unit":"克","cat":"蔬菜"},{"name":"胡萝卜","group":"主料","qty":80,"unit":"克","cat":"蔬菜"},{"name":"熟花生","group":"主料","qty":40,"unit":"克","cat":"肉蛋水产"},{"name":"干辣椒","group":"主料","qty":3,"unit":"个","cat":"调味辅料"},{"name":"葱","group":"主料","qty":5,"unit":"克","cat":"调味辅料"},{"name":"姜","group":"主料","qty":5,"unit":"克","cat":"调味辅料"},{"name":"蒜","group":"主料","qty":5,"unit":"克","cat":"调味辅料"},{"name":"油","group":"主料","qty":20,"unit":"毫升","cat":"调味辅料"},{"name":"生抽","group":"腌料","qty":10,"unit":"毫升","cat":"调味辅料"},{"name":"料酒","group":"腌料","qty":10,"unit":"毫升","cat":"调味辅料"},{"name":"淀粉","group":"腌料","qty":8,"unit":"克","cat":"调味辅料"},{"name":"生抽","group":"料汁","qty":10,"unit":"毫升","cat":"调味辅料"},{"name":"香醋","group":"料汁","qty":15,"unit":"毫升","cat":"调味辅料"},{"name":"糖","group":"料汁","qty":10,"unit":"克","cat":"调味辅料"},{"name":"淀粉","group":"料汁","qty":4,"unit":"克","cat":"调味辅料"},{"name":"清水","group":"料汁","qty":40,"unit":"毫升","cat":"调味辅料"}],"active":true},{"name":"可乐鸡翅","cat":"中式家常","meals":["lunch","dinner"],"kcal":null,"duration":35,"serves":"2-3人","ing":[{"name":"鸡中翅","group":"主料","qty":500,"unit":"克","cat":"肉蛋水产"},{"name":"普通含糖可乐","group":"主料","qty":330,"unit":"毫升","cat":"调味辅料"},{"name":"姜","group":"主料","qty":10,"unit":"克","cat":"调味辅料"},{"name":"食用油","group":"主料","qty":10,"unit":"毫升","cat":"调味辅料"},{"name":"生抽","group":"调味","qty":15,"unit":"毫升","cat":"调味辅料"},{"name":"老抽","group":"调味","qty":3,"unit":"毫升","cat":"调味辅料"},{"name":"料酒","group":"调味","qty":10,"unit":"毫升","cat":"调味辅料"},{"name":"热水","group":"调味","qty":null,"unit":"适量","cat":"肉蛋水产"}],"active":true},{"name":"土豆烧鸡块","cat":"中式家常","meals":["lunch","dinner"],"kcal":null,"duration":45,"serves":"2-3人","ing":[{"name":"带骨鸡腿","group":"主料","qty":600,"unit":"克","cat":"肉蛋水产"},{"name":"土豆","group":"主料","qty":300,"unit":"克","cat":"蔬菜"},{"name":"葱","group":"主料","qty":10,"unit":"克","cat":"调味辅料"},{"name":"姜","group":"主料","qty":10,"unit":"克","cat":"调味辅料"},{"name":"蒜","group":"主料","qty":10,"unit":"克","cat":"调味辅料"},{"name":"油","group":"调味料","qty":15,"unit":"毫升","cat":"调味辅料"},{"name":"生抽","group":"调味料","qty":15,"unit":"毫升","cat":"调味辅料"},{"name":"老抽","group":"调味料","qty":3,"unit":"毫升","cat":"调味辅料"},{"name":"料酒","group":"调味料","qty":15,"unit":"毫升","cat":"调味辅料"},{"name":"盐","group":"调味料","qty":1,"unit":"克","cat":"调味辅料"},{"name":"热水","group":"调味料","qty":600,"unit":"毫升","cat":"肉蛋水产"}],"active":true},{"name":"青椒炒鸡丁","cat":"中式家常","meals":["lunch","dinner"],"kcal":null,"duration":25,"serves":"2-3人","ing":[{"name":"去骨鸡腿肉","group":"主料","qty":350,"unit":"克","cat":"肉蛋水产"},{"name":"青椒","group":"主料","qty":150,"unit":"克","cat":"蔬菜"},{"name":"蒜","group":"主料","qty":10,"unit":"克","cat":"调味辅料"},{"name":"姜","group":"主料","qty":5,"unit":"克","cat":"调味辅料"},{"name":"食用油","group":"主料","qty":15,"unit":"毫升","cat":"调味辅料"},{"name":"生抽","group":"腌料","qty":10,"unit":"毫升","cat":"调味辅料"},{"name":"料酒","group":"腌料","qty":10,"unit":"毫升","cat":"调味辅料"},{"name":"淀粉","group":"腌料","qty":5,"unit":"克","cat":"调味辅料"},{"name":"蚝油","group":"调味","qty":10,"unit":"克","cat":"调味辅料"},{"name":"清水","group":"调味","qty":30,"unit":"毫升","cat":"调味辅料"}],"active":true},{"name":"鱼香肉丝","cat":"中式家常","meals":["lunch","dinner"],"kcal":null,"duration":30,"serves":"2-3人","ing":[{"name":"猪里脊","group":"主料","qty":250,"unit":"克","cat":"肉蛋水产"},{"name":"胡萝卜","group":"主料","qty":80,"unit":"克","cat":"蔬菜"},{"name":"青椒","group":"主料","qty":80,"unit":"克","cat":"蔬菜"},{"name":"泡发木耳","group":"主料","qty":50,"unit":"克","cat":"蔬菜"},{"name":"葱","group":"主料","qty":5,"unit":"克","cat":"调味辅料"},{"name":"姜","group":"主料","qty":5,"unit":"克","cat":"调味辅料"},{"name":"蒜","group":"主料","qty":5,"unit":"克","cat":"调味辅料"},{"name":"豆瓣酱","group":"主料","qty":10,"unit":"克","cat":"调味辅料"},{"name":"油","group":"主料","qty":20,"unit":"毫升","cat":"调味辅料"},{"name":"生抽","group":"腌料","qty":5,"unit":"毫升","cat":"调味辅料"},{"name":"料酒","group":"腌料","qty":10,"unit":"毫升","cat":"调味辅料"},{"name":"淀粉","group":"腌料","qty":5,"unit":"克","cat":"调味辅料"},{"name":"生抽","group":"料汁","qty":10,"unit":"毫升","cat":"调味辅料"},{"name":"香醋","group":"料汁","qty":15,"unit":"毫升","cat":"调味辅料"},{"name":"糖","group":"料汁","qty":10,"unit":"克","cat":"调味辅料"},{"name":"淀粉","group":"料汁","qty":4,"unit":"克","cat":"调味辅料"},{"name":"清水","group":"料汁","qty":50,"unit":"毫升","cat":"调味辅料"}],"active":true},{"name":"青椒肉丝","cat":"中式家常","meals":["lunch","dinner"],"kcal":null,"duration":20,"serves":"2-3人","ing":[{"name":"猪里脊","group":"主料","qty":250,"unit":"克","cat":"肉蛋水产"},{"name":"青椒","group":"主料","qty":200,"unit":"克","cat":"蔬菜"},{"name":"蒜","group":"主料","qty":10,"unit":"克","cat":"调味辅料"},{"name":"油","group":"主料","qty":20,"unit":"毫升","cat":"调味辅料"},{"name":"生抽","group":"腌料","qty":10,"unit":"毫升","cat":"调味辅料"},{"name":"料酒","group":"腌料","qty":10,"unit":"毫升","cat":"调味辅料"},{"name":"淀粉","group":"腌料","qty":5,"unit":"克","cat":"调味辅料"},{"name":"生抽","group":"调味","qty":5,"unit":"毫升","cat":"调味辅料"},{"name":"蚝油","group":"调味","qty":8,"unit":"克","cat":"调味辅料"},{"name":"清水","group":"调味","qty":20,"unit":"毫升","cat":"调味辅料"}],"active":true},{"name":"蒜薹炒肉","cat":"中式家常","meals":["lunch","dinner"],"kcal":null,"duration":25,"serves":"2-3人","ing":[{"name":"猪瘦肉","group":"主料","qty":250,"unit":"克","cat":"肉蛋水产"},{"name":"蒜薹","group":"主料","qty":250,"unit":"克","cat":"蔬菜"},{"name":"姜","group":"主料","qty":5,"unit":"克","cat":"调味辅料"},{"name":"油","group":"主料","qty":20,"unit":"毫升","cat":"调味辅料"},{"name":"生抽","group":"腌料","qty":10,"unit":"毫升","cat":"调味辅料"},{"name":"料酒","group":"腌料","qty":10,"unit":"毫升","cat":"调味辅料"},{"name":"淀粉","group":"腌料","qty":5,"unit":"克","cat":"调味辅料"},{"name":"生抽","group":"调味","qty":5,"unit":"毫升","cat":"调味辅料"},{"name":"盐","group":"调味","qty":1,"unit":"克","cat":"调味辅料"},{"name":"清水","group":"调味","qty":40,"unit":"毫升","cat":"调味辅料"}],"active":true},{"name":"糖醋里脊","cat":"中式家常","meals":["lunch","dinner"],"kcal":null,"duration":35,"serves":"2-3人","ing":[{"name":"猪里脊","group":"主料","qty":300,"unit":"克","cat":"肉蛋水产"},{"name":"鸡蛋","group":"主料","qty":1,"unit":"个","cat":"肉蛋水产"},{"name":"淀粉","group":"主料","qty":60,"unit":"克","cat":"调味辅料"},{"name":"料酒","group":"主料","qty":10,"unit":"毫升","cat":"调味辅料"},{"name":"盐","group":"主料","qty":2,"unit":"克","cat":"调味辅料"},{"name":"食用油","group":"主料","qty":400,"unit":"毫升","cat":"调味辅料"},{"name":"番茄酱","group":"酱汁","qty":40,"unit":"克","cat":"调味辅料"},{"name":"白醋","group":"酱汁","qty":15,"unit":"毫升","cat":"调味辅料"},{"name":"糖","group":"酱汁","qty":20,"unit":"克","cat":"调味辅料"},{"name":"清水","group":"酱汁","qty":50,"unit":"毫升","cat":"调味辅料"}],"active":true},{"name":"葱爆牛肉","cat":"中式家常","meals":["lunch","dinner"],"kcal":null,"duration":25,"serves":"2-3人","ing":[{"name":"牛里脊","group":"主料","qty":300,"unit":"克","cat":"肉蛋水产"},{"name":"大葱","group":"主料","qty":150,"unit":"克","cat":"调味辅料"},{"name":"姜","group":"主料","qty":5,"unit":"克","cat":"调味辅料"},{"name":"油","group":"主料","qty":20,"unit":"毫升","cat":"调味辅料"},{"name":"生抽","group":"腌料","qty":10,"unit":"毫升","cat":"调味辅料"},{"name":"料酒","group":"腌料","qty":10,"unit":"毫升","cat":"调味辅料"},{"name":"淀粉","group":"腌料","qty":5,"unit":"克","cat":"调味辅料"},{"name":"清水","group":"腌料","qty":15,"unit":"毫升","cat":"调味辅料"},{"name":"生抽","group":"调味","qty":5,"unit":"毫升","cat":"调味辅料"},{"name":"蚝油","group":"调味","qty":8,"unit":"克","cat":"调味辅料"}],"active":true},{"name":"黑椒牛柳","cat":"中式家常","meals":["lunch","dinner"],"kcal":null,"duration":25,"serves":"2-3人","ing":[{"name":"牛里脊","group":"主料","qty":300,"unit":"克","cat":"肉蛋水产"},{"name":"洋葱","group":"主料","qty":100,"unit":"克","cat":"蔬菜"},{"name":"青椒","group":"主料","qty":100,"unit":"克","cat":"蔬菜"},{"name":"食用油","group":"主料","qty":20,"unit":"毫升","cat":"调味辅料"},{"name":"生抽","group":"腌料","qty":10,"unit":"毫升","cat":"调味辅料"},{"name":"料酒","group":"腌料","qty":10,"unit":"毫升","cat":"调味辅料"},{"name":"淀粉","group":"腌料","qty":5,"unit":"克","cat":"调味辅料"},{"name":"清水","group":"腌料","qty":15,"unit":"毫升","cat":"调味辅料"},{"name":"蚝油","group":"料汁","qty":10,"unit":"克","cat":"调味辅料"},{"name":"生抽","group":"料汁","qty":5,"unit":"毫升","cat":"调味辅料"},{"name":"黑胡椒碎","group":"料汁","qty":1,"unit":"克","cat":"调味辅料"},{"name":"糖","group":"料汁","qty":2,"unit":"克","cat":"调味辅料"},{"name":"清水","group":"料汁","qty":40,"unit":"毫升","cat":"调味辅料"}],"active":true},{"name":"番茄炖牛腩","cat":"中式家常","meals":["lunch","dinner"],"kcal":null,"duration":120,"serves":"2-3人","ing":[{"name":"牛腩","group":"主料","qty":600,"unit":"克","cat":"肉蛋水产"},{"name":"番茄","group":"主料","qty":500,"unit":"克","cat":"蔬菜"},{"name":"洋葱","group":"主料","qty":100,"unit":"克","cat":"蔬菜"},{"name":"姜","group":"主料","qty":15,"unit":"克","cat":"调味辅料"},{"name":"油","group":"调味料","qty":15,"unit":"毫升","cat":"调味辅料"},{"name":"料酒","group":"调味料","qty":15,"unit":"毫升","cat":"调味辅料"},{"name":"生抽","group":"调味料","qty":20,"unit":"毫升","cat":"调味辅料"},{"name":"盐","group":"调味料","qty":2,"unit":"克","cat":"调味辅料"},{"name":"热水","group":"调味料","qty":1200,"unit":"毫升","cat":"肉蛋水产"}],"active":true},{"name":"芹菜炒牛肉","cat":"中式家常","meals":["lunch","dinner"],"kcal":null,"duration":25,"serves":"2-3人","ing":[{"name":"牛里脊","group":"主料","qty":300,"unit":"克","cat":"肉蛋水产"},{"name":"芹菜","group":"主料","qty":200,"unit":"克","cat":"蔬菜"},{"name":"蒜","group":"主料","qty":10,"unit":"克","cat":"调味辅料"},{"name":"姜","group":"主料","qty":5,"unit":"克","cat":"调味辅料"},{"name":"食用油","group":"主料","qty":20,"unit":"毫升","cat":"调味辅料"},{"name":"生抽","group":"腌料","qty":10,"unit":"毫升","cat":"调味辅料"},{"name":"料酒","group":"腌料","qty":10,"unit":"毫升","cat":"调味辅料"},{"name":"淀粉","group":"腌料","qty":5,"unit":"克","cat":"调味辅料"},{"name":"清水","group":"腌料","qty":15,"unit":"毫升","cat":"调味辅料"},{"name":"蚝油","group":"调味","qty":10,"unit":"克","cat":"调味辅料"},{"name":"清水","group":"调味","qty":20,"unit":"毫升","cat":"调味辅料"}],"active":true},{"name":"蒜蓉大虾","cat":"中式家常","meals":["lunch","dinner"],"kcal":null,"duration":25,"serves":"2-3人","ing":[{"name":"鲜虾","group":"主料","qty":500,"unit":"克","cat":"肉蛋水产"},{"name":"蒜","group":"主料","qty":30,"unit":"克","cat":"调味辅料"},{"name":"小葱","group":"主料","qty":10,"unit":"克","cat":"调味辅料"},{"name":"油","group":"调味","qty":20,"unit":"毫升","cat":"调味辅料"},{"name":"生抽","group":"调味","qty":15,"unit":"毫升","cat":"调味辅料"},{"name":"蚝油","group":"调味","qty":10,"unit":"克","cat":"调味辅料"},{"name":"料酒","group":"调味","qty":10,"unit":"毫升","cat":"调味辅料"},{"name":"清水","group":"调味","qty":50,"unit":"毫升","cat":"调味辅料"}],"active":true},{"name":"清蒸鲈鱼","cat":"中式家常","meals":["lunch","dinner"],"kcal":null,"duration":25,"serves":"2-3人","ing":[{"name":"鲈鱼","group":"主料","qty":1,"unit":"条","cat":"肉蛋水产"},{"name":"姜","group":"主料","qty":20,"unit":"克","cat":"调味辅料"},{"name":"小葱","group":"主料","qty":20,"unit":"克","cat":"调味辅料"},{"name":"蒸鱼豉油","group":"调味料","qty":20,"unit":"毫升","cat":"调味辅料"},{"name":"食用油","group":"调味料","qty":15,"unit":"毫升","cat":"调味辅料"}],"active":true},{"name":"香煎带鱼","cat":"中式家常","meals":["lunch","dinner"],"kcal":null,"duration":30,"serves":"2-3人","ing":[{"name":"处理净带鱼","group":"主料","qty":500,"unit":"克","cat":"肉蛋水产"},{"name":"姜","group":"主料","qty":15,"unit":"克","cat":"调味辅料"},{"name":"葱","group":"主料","qty":15,"unit":"克","cat":"调味辅料"},{"name":"料酒","group":"主料","qty":15,"unit":"毫升","cat":"调味辅料"},{"name":"盐","group":"主料","qty":3,"unit":"克","cat":"调味辅料"},{"name":"白胡椒粉","group":"主料","qty":null,"unit":"少许","cat":"调味辅料"},{"name":"面粉","group":"主料","qty":30,"unit":"克","cat":"调味辅料"},{"name":"食用油","group":"主料","qty":30,"unit":"毫升","cat":"调味辅料"}],"active":true},{"name":"虾仁炒西兰花","cat":"中式家常","meals":["lunch","dinner"],"kcal":null,"duration":20,"serves":"2-3人","ing":[{"name":"去壳虾仁","group":"主料","qty":250,"unit":"克","cat":"肉蛋水产"},{"name":"西兰花","group":"主料","qty":300,"unit":"克","cat":"蔬菜"},{"name":"蒜","group":"主料","qty":10,"unit":"克","cat":"调味辅料"},{"name":"食用油","group":"主料","qty":15,"unit":"毫升","cat":"调味辅料"},{"name":"料酒","group":"腌料","qty":5,"unit":"毫升","cat":"调味辅料"},{"name":"白胡椒粉","group":"腌料","qty":null,"unit":"少许","cat":"调味辅料"},{"name":"生抽","group":"调味","qty":5,"unit":"毫升","cat":"调味辅料"},{"name":"盐","group":"调味","qty":1,"unit":"克","cat":"调味辅料"},{"name":"清水","group":"调味","qty":30,"unit":"毫升","cat":"调味辅料"}],"active":true},{"name":"番茄炒蛋","cat":"中式家常","meals":["lunch","dinner"],"kcal":null,"duration":15,"serves":"2-3人","ing":[{"name":"番茄","group":"主料","qty":400,"unit":"克","cat":"蔬菜"},{"name":"鸡蛋","group":"主料","qty":3,"unit":"个","cat":"肉蛋水产"},{"name":"小葱","group":"主料","qty":5,"unit":"克","cat":"调味辅料"},{"name":"油","group":"调味","qty":20,"unit":"毫升","cat":"调味辅料"},{"name":"盐","group":"调味","qty":2,"unit":"克","cat":"调味辅料"},{"name":"糖","group":"调味","qty":3,"unit":"克","cat":"调味辅料"},{"name":"清水","group":"调味","qty":30,"unit":"毫升","cat":"调味辅料"}],"active":true},{"name":"肉末豆腐","cat":"中式家常","meals":["lunch","dinner"],"kcal":null,"duration":25,"serves":"2-3人","ing":[{"name":"嫩豆腐","group":"主料","qty":400,"unit":"克","cat":"豆制品"},{"name":"猪肉末","group":"主料","qty":100,"unit":"克","cat":"豆制品"},{"name":"蒜","group":"主料","qty":10,"unit":"克","cat":"调味辅料"},{"name":"小葱","group":"主料","qty":10,"unit":"克","cat":"调味辅料"},{"name":"食用油","group":"调味料","qty":10,"unit":"毫升","cat":"调味辅料"},{"name":"生抽","group":"调味料","qty":15,"unit":"毫升","cat":"调味辅料"},{"name":"老抽","group":"调味料","qty":2,"unit":"毫升","cat":"调味辅料"},{"name":"糖","group":"调味料","qty":2,"unit":"克","cat":"调味辅料"},{"name":"清水","group":"调味料","qty":150,"unit":"毫升","cat":"调味辅料"},{"name":"淀粉","group":"水淀粉","qty":5,"unit":"克","cat":"调味辅料"},{"name":"清水","group":"水淀粉","qty":20,"unit":"毫升","cat":"调味辅料"}],"active":true},{"name":"青椒炒鸡蛋","cat":"中式家常","meals":["lunch","dinner"],"kcal":null,"duration":15,"serves":"2-3人","ing":[{"name":"青椒","group":"主料","qty":200,"unit":"克","cat":"蔬菜"},{"name":"鸡蛋","group":"主料","qty":3,"unit":"个","cat":"肉蛋水产"},{"name":"油","group":"调味","qty":20,"unit":"毫升","cat":"调味辅料"},{"name":"盐","group":"调味","qty":2,"unit":"克","cat":"调味辅料"},{"name":"生抽","group":"调味","qty":5,"unit":"毫升","cat":"调味辅料"}],"active":true},{"name":"香煎豆腐","cat":"中式家常","meals":["lunch","dinner"],"kcal":null,"duration":25,"serves":"2-3人","ing":[{"name":"老豆腐","group":"主料","qty":400,"unit":"克","cat":"豆制品"},{"name":"蒜","group":"主料","qty":10,"unit":"克","cat":"调味辅料"},{"name":"小葱","group":"主料","qty":10,"unit":"克","cat":"调味辅料"},{"name":"油","group":"主料","qty":20,"unit":"毫升","cat":"调味辅料"},{"name":"生抽","group":"料汁","qty":15,"unit":"毫升","cat":"调味辅料"},{"name":"蚝油","group":"料汁","qty":10,"unit":"克","cat":"调味辅料"},{"name":"糖","group":"料汁","qty":2,"unit":"克","cat":"调味辅料"},{"name":"清水","group":"料汁","qty":80,"unit":"毫升","cat":"调味辅料"}],"active":true},{"name":"手撕包菜","cat":"中式家常","meals":["lunch","dinner"],"kcal":null,"duration":15,"serves":"2-3人","ing":[{"name":"包菜","group":"主料","qty":400,"unit":"克","cat":"蔬菜"},{"name":"蒜","group":"主料","qty":15,"unit":"克","cat":"调味辅料"},{"name":"干辣椒","group":"主料","qty":3,"unit":"个","cat":"调味辅料"},{"name":"食用油","group":"调味","qty":20,"unit":"毫升","cat":"调味辅料"},{"name":"生抽","group":"调味","qty":10,"unit":"毫升","cat":"调味辅料"},{"name":"香醋","group":"调味","qty":10,"unit":"毫升","cat":"调味辅料"},{"name":"盐","group":"调味","qty":1,"unit":"克","cat":"调味辅料"}],"active":true},{"name":"酸辣土豆丝","cat":"中式家常","meals":["lunch","dinner"],"kcal":null,"duration":20,"serves":"2-3人","ing":[{"name":"土豆","group":"主料","qty":350,"unit":"克","cat":"蔬菜"},{"name":"青椒","group":"主料","qty":80,"unit":"克","cat":"蔬菜"},{"name":"蒜","group":"主料","qty":10,"unit":"克","cat":"调味辅料"},{"name":"干辣椒","group":"主料","qty":3,"unit":"个","cat":"调味辅料"},{"name":"油","group":"调味料","qty":20,"unit":"毫升","cat":"调味辅料"},{"name":"白醋","group":"调味料","qty":15,"unit":"毫升","cat":"调味辅料"},{"name":"盐","group":"调味料","qty":2,"unit":"克","cat":"调味辅料"}],"active":true},{"name":"蒜蓉生菜","cat":"中式家常","meals":["lunch","dinner"],"kcal":null,"duration":10,"serves":"2-3人","ing":[{"name":"生菜","group":"主料","qty":400,"unit":"克","cat":"蔬菜"},{"name":"蒜","group":"主料","qty":20,"unit":"克","cat":"调味辅料"},{"name":"食用油","group":"调味","qty":15,"unit":"毫升","cat":"调味辅料"},{"name":"蚝油","group":"调味","qty":10,"unit":"克","cat":"调味辅料"},{"name":"生抽","group":"调味","qty":5,"unit":"毫升","cat":"调味辅料"},{"name":"清水","group":"调味","qty":30,"unit":"毫升","cat":"调味辅料"}],"active":true},{"name":"干煸菜花","cat":"中式家常","meals":["lunch","dinner"],"kcal":null,"duration":25,"serves":"2-3人","ing":[{"name":"散花菜","group":"主料","qty":400,"unit":"克","cat":"蔬菜"},{"name":"青椒","group":"主料","qty":80,"unit":"克","cat":"蔬菜"},{"name":"蒜","group":"主料","qty":15,"unit":"克","cat":"调味辅料"},{"name":"干辣椒","group":"主料","qty":3,"unit":"个","cat":"调味辅料"},{"name":"油","group":"调味","qty":20,"unit":"毫升","cat":"调味辅料"},{"name":"生抽","group":"调味","qty":10,"unit":"毫升","cat":"调味辅料"},{"name":"盐","group":"调味","qty":1,"unit":"克","cat":"调味辅料"},{"name":"清水","group":"调味","qty":40,"unit":"毫升","cat":"调味辅料"}],"active":true}];
+
+/* ============================================================
+ * 家味小厨 · 家庭管理端 family-admin.html v0.1
+ * 独立品牌（暂定名「家味小厨」，后期可改名）；与门店 admin 完全分家。
+ * 数据层：Supabase t_family_* RPC（见 sql/家庭版_建库.sql）。
+ * ============================================================ */
+var SUPA={url:"https://pnucsuxkduvwpgklizmw.supabase.co",anonKey:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBudWNzdXhrZHV2d3Bna2xpem13Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU0ODI0MjEsImV4cCI6MjExMTA1ODQyMX0.8H2mNE3KEXZmHdXpV92pJ80OeN_gKAGvVZ69l0zwBGw"};
+var LS_HID="family_hid", LS_PASS="family_pass", LS_MEMBER="family_member_id";
+var CATS=["中式家常","西餐","汤品","饮品","咖啡奶茶","面包甜点","酒水"];
+var MEALS={breakfast:"早餐",lunch:"午餐",dinner:"晚餐"};
+var BUY_CATS=["蔬菜","肉蛋水产","豆制品","粮油主食","调味辅料","其他"];
+
+var state={
+  view:"today",                       // today / dishes / week / members / buy / settings
+  hid:localStorage.getItem(LS_HID)||"",
+  pass:localStorage.getItem(LS_PASS)||"",
+  name:"", members:[], dishes:[],
+  meal:"dinner", date:todayStr(),
+  orders:[],                         // 当日报餐
+  plan:[], planFrom:mondayOf(new Date()),
+  buyDishes:[], buyChecked:{},        // 采购清单：选中的菜 + 勾掉项（localStorage 记住）
+  dishQuery:""
+};
+function todayStr(){ return new Date().toISOString().slice(0,10); }
+function mondayOf(d){ var t=new Date(d); var w=(t.getDay()+6)%7; t.setDate(t.getDate()-w); return iso(t); }
+function iso(d){ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
+function isAuthed(){ return !!(state.hid && state.pass); }
+function rpc(fn,params){
+  return fetch(SUPA.url+"/rest/v1/rpc/"+fn,{
+    method:"POST",
+    headers:{"Content-Type":"application/json",apikey:SUPA.anonKey,Authorization:"Bearer "+SUPA.anonKey},
+    body:JSON.stringify(params||{})
+  }).then(function(r){
+    if(!r.ok) return r.json().then(function(j){ throw new Error((j&&j.message)||("接口错误 "+r.status)); });
+    return r.json();
+  });
+}
+
+/* ---------- 启动 ---------- */
+async function boot(){
+  var app=document.getElementById("app");
+  if(!isAuthed()){ renderLogin(); return; }
+
+  try{
+    var cat=await fetch(SUPA.url+"/rest/v1/rpc/t_family_catalog",{
+      method:"POST",headers:{"Content-Type":"application/json",apikey:SUPA.anonKey,Authorization:"Bearer "+SUPA.anonKey},
+      body:JSON.stringify({p_hid:state.hid})
+    }).then(function(r){ return r.json(); });
+    if(cat.error) throw new Error(cat.error);
+    state.name=cat.name; state.members=cat.members||[]; state.dishes=cat.dishes||[];
+  }catch(e){
+    toast("连不上家庭数据："+e.message); return;
+  }
+  await refreshOrders();
+  state.buyChecked=JSON.parse(localStorage.getItem("family_buy_checked")||"{}");
+  render();
+}
+async function refreshOrders(){
+  try{
+    state.orders=await fetch(SUPA.url+"/rest/v1/rpc/t_family_orders",{
+      method:"POST",headers:{"Content-Type":"application/json",apikey:SUPA.anonKey,Authorization:"Bearer "+SUPA.anonKey},
+      body:JSON.stringify({p_hid:state.hid,p_date:state.date})
+    }).then(function(r){ return r.json(); });
+  }catch(e){ state.orders=[]; }
+}
+
+/* ---------- 登录视图 ---------- */
+function renderLogin(){
+  document.getElementById("app").innerHTML =
+  '<div class="login-wrap"><div class="login">'+
+    '<div class="logo">🏠</div>'+
+    '<h1>家味小厨 · 家庭管理端</h1>'+
+    '<p>第一次用？勾「同时创建家庭」，给家里开一个空间</p>'+
+    '<div class="field"><label>家庭号</label><input id="lgHid" placeholder="如 hm01" value="'+esc(state.hid)+'"></div>'+
+    '<div class="field"><label>管理口令</label><input id="lgPass" type="password" placeholder="家里的口令" autocomplete="current-password"></div>'+
+    '<div class="field"><label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" id="lgNew" style="width:auto"><span>同时创建家庭（第一次）</span></label>'+
+      '<div class="hint">勾上后，「家庭名 / 口令确认」用于建库；家庭成员默认建 2 个（可后改）</div>'+
+      '<div id="lgNewBox" style="display:none;margin-top:10px">'+
+        '<div class="field"><label>家庭名</label><input id="lgName" placeholder="我们家"></div>'+
+        '<div class="field"><label>口令确认</label><input id="lgPass2" type="password"></div>'+
+      '</div>'+
+    '</div>'+
+    '<button class="btn" id="lgGo" style="width:100%;justify-content:center;padding:12px">进入</button>'+
+    '<div class="hint" id="lgErr" style="color:var(--tomato);margin-top:10px"></div>'+
+  '</div></div>';
+  var isNew=document.getElementById("lgNew");
+  isNew.addEventListener("change",function(){
+    document.getElementById("lgNewBox").style.display=isNew.checked?"":"none";
+    document.getElementById("lgGo").textContent=isNew.checked?"创建并进入":"进入";
+  });
+  document.getElementById("lgGo").addEventListener("click",async function(){
+    var hid=document.getElementById("lgHid").value.trim().toLowerCase();
+    var pass=document.getElementById("lgPass").value;
+    var err=document.getElementById("lgErr"); err.textContent="";
+    if(!hid||!pass){ err.textContent="家庭号和口令都要填"; return; }
+    if(isNew.checked){
+      var p2=document.getElementById("lgPass2").value;
+      if(pass!==p2){ err.textContent="两次口令不一样"; return; }
+      try{
+        var r=await fetch(SUPA.url+"/rest/v1/rpc/t_family_create",{
+          method:"POST",headers:{"Content-Type":"application/json",apikey:SUPA.anonKey,Authorization:"Bearer "+SUPA.anonKey},
+          body:JSON.stringify({p_name:document.getElementById("lgName").value.trim()||"我们家",p_pass:pass,p_owner:"主厨",p_hid:hid})
+        }).then(function(x){ return x.json(); });
+        if(r.error) throw new Error(r.error);
+        toast("家庭已创建，先把 24 道家常菜导入吧（菜谱库页）");
+      }catch(e){ err.textContent="创建失败："+e.message; return; }
+    }
+    localStorage.setItem(LS_HID,hid); localStorage.setItem(LS_PASS,pass);
+    state.hid=hid; state.pass=pass; boot();
+  });
+}
+
+/* ---------- 主框架 ---------- */
+function render(){
+  if(!isAuthed()){ renderLogin(); return; }
+  var NAVS=[["today","📋","今日汇总"],["dishes","🍲","菜谱库"],["week","🗓","周菜单"],["members","👪","成员"],["buy","🛒","采购清单"],["settings","⚙️","设置"]];
+  document.getElementById("app").innerHTML =
+  '<div class="shell">'+
+    '<div class="side">'+
+      '<div class="brand"><div class="logo">🏠</div><div><b>家味小厨</b><span>'+esc(state.name||"我们的家")+'</span></div></div>'+
+      '<div class="nav">'+NAVS.map(function(n){
+        return '<button data-v="'+n[0]+'" class="'+(state.view===n[0]?"on":"")+'"><span class="ic">'+n[1]+'</span>'+n[2]+'</button>';
+      }).join("")+'</div>'+
+      '<div class="who">家庭号 <b>'+esc(state.hid)+'</b><br>成员 '+state.members.length+' 人 · 菜谱 '+state.dishes.length+' 道</div>'+
+    '</div>'+
+    '<div class="main" id="main"></div>'+
+  '</div>';
+  document.querySelectorAll(".nav button").forEach(function(b){
+    b.addEventListener("click",function(){ state.view=b.dataset.v; render(); });
+  });
+  var R={today:renderToday,dishes:renderDishes,week:renderWeek,members:renderMembers,buy:renderBuy,settings:renderSettings}[state.view];
+  R(document.getElementById("main"));
+}
+
+/* ---------- 今日汇总 ---------- */
+function dishById(id){ for(var i=0;i<state.dishes.length;i++) if(state.dishes[i].id===id) return state.dishes[i]; return null; }
+function renderToday(main){
+  var datePill='<span class="pill">'+state.date+'</span>';
+  var html=
+  '<div class="head"><div><h1>今日汇总</h1><div class="sub">谁想吃啥，一屏看完；点「定进菜单」直接进周菜单</div></div>'+
+    '<div style="display:flex;gap:8px;align-items:center"><input type="date" id="dayPick" value="'+state.date+'" style="width:auto">'+datePill+'</div></div>'+
+  '<div class="meal-tabs">'+["breakfast","lunch","dinner"].map(function(m){
+    return '<button data-m="'+m+'" class="'+(state.meal===m?"on":"")+'">'+MEALS[m]+'</button>';
+  }).join("")+'</div>';
+  var os=state.orders.filter(function(o){ return o.meal===state.meal; });
+  var dishCount={};
+  os.forEach(function(o){ (o.dish_ids||[]).forEach(function(d){ dishCount[d]=(dishCount[d]||0)+1; }); });
+  html+='<div class="stat-row">'+
+    '<div class="stat"><div class="k">'+MEALS[state.meal]+'报餐</div><div class="v">'+os.length+'<small> / '+state.members.length+' 人</small></div></div>'+
+    '<div class="stat"><div class="k">合计被点的菜</div><div class="v">'+Object.keys(dishCount).length+'<small> 道</small></div></div>'+
+  '</div>';
+  if(!os.length){
+    html+='<div class="card" style="text-align:center;color:var(--ink-soft);padding:40px">这一餐还没有人报<br><span style="font-size:12px">家人扫码 → 选「我是谁」→ 点想吃的菜</span></div>';
+  }
+  os.forEach(function(o){
+    var m=state.members.filter(function(x){ return x.id===o.member_id; })[0];
+    var names=(o.dish_ids||[]).map(function(d){ var x=dishById(typeof d==="object"?d.id:d); return x?x.name:"(菜已删)"; });
+    html+='<div class="card" style="margin-bottom:12px"><div class="row">'+
+      '<div class="avatar">'+(m?esc(m.avatar):"🙂")+'</div>'+
+      '<div class="grow"><b>'+(m?esc(m.nick):"成员")+'</b>'+
+        (names.length?'<div class="meta">'+names.map(esc).join("、")+'</div>':'<div class="meta">没点菜</div>')+
+      '</div>'+
+      (names.length?'<button class="btn sm ghost" data-adopt="'+o.id+'">定进菜单</button>':'')+
+    '</div>'+(o.note?'<div style="font-size:12px;color:var(--ink-soft);padding:6px 4px 0">备注：'+esc(o.note)+'</div>':'')+'</div>';
+  });
+  /* 汇总口径：被点次数 */
+  var ranked=Object.keys(dishCount).sort(function(a,b){ return dishCount[b]-dishCount[a]; });
+  if(ranked.length){
+    html+='<div class="card" style="margin-top:18px"><b style="font-size:15px">这一餐合计（去重）</b>'+
+      ranked.map(function(d){ var x=dishById(d); return '<div class="row" style="padding:9px 2px"><span>'+(x?esc(x.name):d)+'</span><span class="pill" style="margin-left:auto">'+dishCount[d]+' 人想吃</span></div>'; }).join("")+
+    '</div>';
+  }
+  main.innerHTML=html;
+  document.getElementById("dayPick").addEventListener("change",async function(e){
+    state.date=e.target.value; await refreshOrders(); render();
+  });
+  document.querySelectorAll(".meal-tabs button").forEach(function(b){
+    b.addEventListener("click",function(){ state.meal=b.dataset.m; render(); });
+  });
+  main.querySelectorAll("[data-adopt]").forEach(function(b){
+    b.addEventListener("click",function(){
+      var o=state.orders.filter(function(x){ return String(x.id)===b.dataset.adopt; })[0];
+      if(!o) return;
+      state.buyDishes=(o.dish_ids||[]).map(function(d){ return typeof d==="object"?d.id:d; });
+      toast("已加入采购清单页的选中菜（先去周菜单或采购清单确认）");
+      state.view="buy"; render();
+    });
+  });
+}
+
+/* ---------- 菜谱库 ---------- */
+function renderDishes(main){
+  var q=state.dishQuery.trim().toLowerCase();
+  var list=state.dishes.filter(function(d){ return !q||d.name.toLowerCase().indexOf(q)>=0; });
+  var html=
+  '<div class="head"><div><h1>菜谱库</h1><div class="sub">一道菜 = 一份食材清单（BOM）；采购清单从这聚合</div></div>'+
+    '<div style="display:flex;gap:8px"><input id="dishQ" class="" placeholder="搜菜名…" value="'+esc(state.dishQuery)+'" style="width:140px">'+
+    '<button class="btn" id="impBtn">导入 24 道家常菜</button>'+
+    '<button class="btn ghost" id="addDish">＋ 录菜</button></div></div>';
+  if(!state.dishes.length){
+    html+='<div class="card" style="text-align:center;padding:44px;color:var(--ink-soft)">'+
+      '菜谱库还是空的<br><span style="font-size:12px">点右上「导入 24 道家常菜」一键灌入；也可以「＋ 录菜」自录一道</span></div>';
+  }
+  list.forEach(function(d){
+    var n=(d.ing||[]).length;
+    html+='<div class="card" style="margin-bottom:12px"><div class="row">'+
+      '<div class="grow"><b>'+esc(d.name)+'</b>'+
+        '<div class="meta"><span class="pill">'+esc(d.cat)+'</span>'+
+          (d.meals||[]).map(function(m){ return MEALS[m]?MEALS[m]:""; }).filter(Boolean).map(function(t){ return '<span class="pill veg">'+t+'</span>'; }).join("")+
+          (d.duration?'⏱ '+d.duration+' 分钟 · ':'')+(n+' 项食材')+(d.kcal?' · ≈'+Math.round(d.kcal)+' 大卡':' · 热量未估')+
+        '</div>'+
+      '</div>'+
+      '<button class="btn sm ghost" data-edit="'+d.id+'">编辑</button>'+
+      '<button class="btn sm danger" data-del="'+d.id+'">删除</button>'+
+    '</div></div>';
+  });
+  main.innerHTML=html;
+  document.getElementById("dishQ").addEventListener("input",function(e){ state.dishQuery=e.target.value; renderDishes(document.getElementById("main")); document.getElementById("dishQ").focus(); });
+  document.getElementById("addDish").addEventListener("click",function(){ openDishModal(null); });
+  document.getElementById("impBtn").addEventListener("click",importSeeds);
+  main.querySelectorAll("[data-edit]").forEach(function(b){ b.addEventListener("click",function(){ openDishModal(b.dataset.edit); }); });
+  main.querySelectorAll("[data-del]").forEach(function(b){ b.addEventListener("click",async function(){
+    if(!confirm("删除这道菜？")) return;
+    try{ await rpc("t_family_dish_del",{p_hid:state.hid,p_pass:state.pass,p_id:b.dataset.del}); }catch(e){ toast(e.message); return; }
+    state.dishes=state.dishes.filter(function(x){ return x.id!==b.dataset.del; });
+    toast("已删除"); render();
+  }); });
+}
+async function importSeeds(){
+  if(!window.__SEEDS){ toast("种子数据没打包上，先在 SQL Editor 跑种子导入或用录菜"); return; }
+  try{
+    var r=await rpc("t_family_dish_import",{p_hid:state.hid,p_pass:state.pass,p_rows:window.__SEEDS});
+    toast("已导入 "+(r.imported||window.__SEEDS.length)+" 道菜");
+    boot();
+  }catch(e){ toast("导入失败："+e.message); }
+}
+
+/* 录菜/编辑菜谱弹窗 */
+function openDishModal(id){
+  var d=id?dishById(id):{name:"",cat:"中式家常",meals:["lunch","dinner"],kcal:"",duration:"",serves:"",ing:[],active:true};
+  var m=document.getElementById("modal");
+  m.innerHTML='<div class="mask"><div class="modal">'+
+    '<h2>'+(id?"编辑菜谱":"录一道菜")+'</h2>'+
+    '<div class="modal-body">'+
+      '<div class="field"><label>菜名</label><input id="f_name" value="'+esc(d.name)+'" placeholder="例：番茄炒蛋"></div>'+
+      '<div class="f2">'+
+        '<div class="field"><label>大类</label><select id="f_cat">'+CATS.map(function(c){ return '<option '+(d.cat===c?"selected":"")+'>'+c+'</option>'; }).join("")+'</select></div>'+
+        '<div class="field"><label>用时（分钟）</label><input id="f_dur" type="number" value="'+esc(d.duration)+""+'"></div>'+
+      '</div>'+
+      '<div class="field"><label>适用餐次</label><div style="display:flex;gap:8px">'+["breakfast","lunch","dinner"].map(function(mm){
+        return '<button type="button" class="meal-chip'+((d.meals||[]).indexOf(mm)>=0?" on":"")+'" data-mm="'+mm+'" style="flex:1;padding:7px;border-radius:9px;border:1.5px solid var(--line);font-size:12.5px">'+MEALS[mm]+'</button>';
+      }).join("")+'</div></div>'+
+      '<div class="f2">'+
+        '<div class="field"><label>份量</label><input id="f_serves" value="'+esc(d.serves)+'" placeholder="2-3人"></div>'+
+        '<div class="field"><label>热量参考（大卡）</label><input id="f_kcal" type="number" value="'+esc(d.kcal)+""+'"><div class="hint">估算即可，家庭口径定位参考</div></div>'+
+      '</div>'+
+      '<div class="field"><label>食材清单（每行一项：名称,数量,单位,分组可选）</label>'+
+        '<textarea id="f_ing" rows="7" placeholder="西红柿,2,个&#10;鸡蛋,3,个&#10;葱花,适量">'+(d.ing||[]).map(function(i){
+          return esc(i.name)+(i.qty!=null?","+i.qty:"")+(i.unit?","+i.unit:"");
+        }).join("\n")+'</textarea>'+
+        '<div class="hint">「适量」可只写名称；单位留空默认「适量」。数量非数字同样视为适量。</div></div>'+
+    '</div>'+
+    '<div class="modal-foot"><button class="btn ghost" id="mCancel">取消</button><button class="btn" id="mSave">保存</button></div>'+
+  '</div></div>';
+  m.style.display="";
+  var meals=(d.meals||[]).slice();
+  m.querySelectorAll(".meal-chip").forEach(function(c){
+    c.addEventListener("click",function(){
+      var i=meals.indexOf(c.dataset.mm);
+      if(i>=0) meals.splice(i,1); else meals.push(c.dataset.mm);
+      c.classList.toggle("on");
+    });
+  });
+  document.getElementById("mCancel").addEventListener("click",function(){ m.innerHTML=""; });
+  document.getElementById("mSave").addEventListener("click",async function(){
+    var name=document.getElementById("f_name").value.trim();
+    if(!name){ toast("菜名要填"); return; }
+    var ingLines=document.getElementById("f_ing").value.split("\n").map(function(l){ return l.trim(); }).filter(Boolean);
+    var ing=ingLines.map(function(l){
+      var parts=l.split(/[,，]/);
+      var qty=parseFloat(parts[1]); if(isNaN(qty)) qty=null;
+      return {name:parts[0].trim(),qty:qty,unit:(qty!=null&&parts[2]?parts[2].trim():"适量")};
+    });
+    var row={id:id||"",name:name,cat:document.getElementById("f_cat").value,
+      meals:meals.length?meals:["lunch","dinner"],
+      kcal:document.getElementById("f_kcal").value||"",
+      duration:document.getElementById("f_dur").value||"",
+      serves:document.getElementById("f_serves").value||"",
+      ing:ing,active:true};
+    try{ await rpc("t_family_dish_save",{p_hid:state.hid,p_pass:state.pass,p_row:row}); }
+    catch(e){ toast("保存失败："+e.message); return; }
+    m.innerHTML="";
+    toast("已保存「"+name+"」");
+    /* 本地刷新：重新拉 catalog */
+    boot();
+  });
+}
+
+/* ---------- 周菜单 ---------- */
+function renderWeek(main){
+  var from=state.planFrom;
+  var html=
+  '<div class="head"><div><h1>周菜单</h1><div class="sub">定下哪餐做哪几道；采购清单可按整周聚合</div></div>'+
+    '<div style="display:flex;gap:8px"><button class="btn ghost" id="wkPrev">← 上周</button><button class="btn ghost" id="wkThis">本周</button><button class="btn ghost" id="wkNext">下周→</button></div></div>';
+  html+='<div class="week">';
+  var weekPlan={}; state.plan.forEach(function(p){ weekPlan[p.pdate+"|"+p.meal]=(p.dish_ids||[]); });
+  for(var i=0;i<7;i++){
+    var d=new Date(from); d.setDate(d.getDate()+i); var ds=iso(d);
+    var isToday=ds===todayStr();
+    html+='<div class="day'+(isToday?" today":"")+'"><div class="dw">'+["周一","周二","周三","周四","周五","周六","周日"][i]+'</div><div class="dd">'+ds.slice(5).replace("-","/")+'</div>';
+    ["breakfast","lunch","dinner"].forEach(function(mm){
+      var ids=weekPlan[ds+"|"+mm]||[];
+      html+='<div class="slot"><span class="st">'+MEALS[mm]+'</span>';
+      ids.forEach(function(id){ var x=dishById(id); if(x) html+='<span class="dish">· '+esc(x.name)+'</span>'; });
+      html+='<button class="addslot" data-p="'+ds+'" data-pm="'+mm+'">＋ 加菜</button></div>';
+    });
+    html+='</div>';
+  }
+  html+='</div>';
+  html+='<div class="card" style="margin-top:16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap">'+
+    '<span style="font-size:13.5px;color:var(--ink-soft)">把本周计划好的菜全部聚合出采购清单：</span>'+
+    '<button class="btn" id="wkBuy">🛒 生成本周采购清单</button></div>';
+  main.innerHTML=html;
+  document.getElementById("wkPrev").addEventListener("click",function(){ shiftWeek(-7); });
+  document.getElementById("wkNext").addEventListener("click",function(){ shiftWeek(7); });
+  document.getElementById("wkThis").addEventListener("click",function(){ state.planFrom=mondayOf(new Date()); loadPlan(); });
+  document.getElementById("wkBuy").addEventListener("click",function(){
+    var all=[];
+    state.plan.forEach(function(p){ (p.dish_ids||[]).forEach(function(x){ if(all.indexOf(x)<0) all.push(x); }); });
+    if(!all.length){ toast("本周还没排菜"); return; }
+    state.buyDishes=all; state.view="buy"; render();
+  });
+  main.querySelectorAll(".addslot").forEach(function(b){
+    b.addEventListener("click",function(){ openPickDish(b.dataset.p,b.dataset.pm); });
+  });
+}
+function shiftWeek(n){
+  var d=new Date(state.planFrom+"T00:00:00"); d.setDate(d.getDate()+n);
+  state.planFrom=iso(d); loadPlan();
+}
+async function loadPlan(){
+  try{
+    state.plan=await rpc("t_family_plan",{p_hid:state.hid,p_from:state.planFrom,p_days:7});
+  }catch(e){ state.plan=[]; }
+  render();
+}
+function openPickDish(date,meal){
+  var m=document.getElementById("modal");
+  m.innerHTML='<div class="mask"><div class="modal"><h2>选菜 · '+date+' '+MEALS[meal]+'</h2>'+
+    '<div class="modal-body"><div class="field"><label>搜索</label><input id="pkQ" placeholder="菜名…"></div><div id="pkList"></div></div>'+
+    '<div class="modal-foot"><button class="btn ghost" id="mCancel">完成</button></div></div></div>';
+  var sel=[];
+  function paint(){
+    var q=(document.getElementById("pkQ").value||"").trim().toLowerCase();
+    var list=state.dishes.filter(function(d){ return (d.meals||[]).indexOf(meal)>=0||true; }).filter(function(d){ return !q||d.name.toLowerCase().indexOf(q)>=0; });
+    document.getElementById("pkList").innerHTML=list.map(function(d){
+      var on=sel.indexOf(d.id)>=0;
+      return '<div class="row"><div class="grow"><b>'+esc(d.name)+'</b><div class="meta">'+esc(d.cat)+' · '+((d.ing||[]).length)+' 项食材</div></div>'+
+        '<button class="btn sm '+(on?"":"ghost")+'" data-pk="'+d.id+'">'+(on?"已加 ✓":"加")+'</button></div>';
+    }).join("");
+    document.querySelectorAll("[data-pk]").forEach(function(b){
+      b.addEventListener("click",async function(){
+        var id=b.dataset.pk;
+        if(sel.indexOf(id)<0) sel.push(id); else sel.splice(sel.indexOf(id),1);
+        try{ await rpc("t_family_plan_set",{p_hid:state.hid,p_pass:state.pass,p_date:date,p_meal:meal,p_dishes:sel}); }catch(e){ toast(e.message); }
+        paint();
+      });
+    });
+  }
+  paint();
+  document.getElementById("pkQ").addEventListener("input",paint);
+  document.getElementById("mCancel").addEventListener("click",async function(){ m.innerHTML=""; loadPlan(); });
+}
+
+/* ---------- 成员 ---------- */
+function renderMembers(main){
+  var html='<div class="head"><div><h1>成员</h1><div class="sub">家人扫码后选「我是谁」用的就是这份名单</div></div>'+
+    '<button class="btn" id="addMem">＋ 加成员</button></div>';
+  if(!state.members.length) html+='<div class="card" style="text-align:center;color:var(--ink-soft);padding:40px">还没有成员，先加一个</div>';
+  state.members.forEach(function(mm){
+    html+='<div class="card" style="margin-bottom:12px"><div class="row">'+
+      '<div class="avatar">'+esc(mm.avatar)+'</div>'+
+      '<div class="grow"><b>'+esc(mm.nick)+'</b>'+(mm.taboo?'<div class="meta">忌口：'+esc(mm.taboo)+'</div>':'')+'</div>'+
+      '<button class="btn sm ghost" data-em="'+mm.id+'">编辑</button>'+
+    '</div></div>';
+  });
+  main.innerHTML=html;
+  document.getElementById("addMem").addEventListener("click",function(){ openMemberModal(null); });
+  main.querySelectorAll("[data-em]").forEach(function(b){ b.addEventListener("click",function(){ openMemberModal(+b.dataset.em); }); });
+}
+function openMemberModal(id){
+  var mm=id?state.members.filter(function(x){ return x.id===id; })[0]:{nick:"",avatar:"🙂",taboo:""};
+  var EMOJIS=["🙂","👨","👩","👴","👵","👦","👧","🧑‍🍳","🦸","🐱"];
+  var m=document.getElementById("modal");
+  m.innerHTML='<div class="mask"><div class="modal"><h2>'+(id?"编辑成员":"加成员")+'</h2>'+
+    '<div class="modal-body">'+
+      '<div class="field"><label>昵称（我是谁）</label><input id="mNick" value="'+esc(mm.nick)+'" placeholder="例：阿岳 / 妈妈"></div>'+
+      '<div class="field"><label>头像</label><div style="display:flex;gap:8px;flex-wrap:wrap">'+EMOJIS.map(function(e){
+        return '<button type="button" class="avatar'+(mm.avatar===e?" pick":"")+'" data-e="'+e+'" style="width:44px;height:44px">'+e+'</button>';
+      }).join("")+'</div></div>'+
+      '<div class="field"><label>忌口 / 备注</label><input id="mTaboo" value="'+esc(mm.taboo)+'" placeholder="例：不吃香菜 / 少辣"></div>'+
+    '</div>'+
+    '<div class="modal-foot"><button class="btn ghost" id="mCancel">取消</button><button class="btn" id="mSave">保存</button></div></div></div>';
+  var pick=mm.avatar;
+  m.querySelectorAll("[data-e]").forEach(function(b){ b.addEventListener("click",function(){ pick=b.dataset.e; m.querySelectorAll("[data-e]").forEach(function(x){x.classList.remove("pick")}); b.classList.add("pick"); }); });
+  document.getElementById("mCancel").addEventListener("click",function(){ m.innerHTML=""; });
+  document.getElementById("mSave").addEventListener("click",async function(){
+    var nick=document.getElementById("mNick").value.trim();
+    if(!nick){ toast("昵称要填"); return; }
+    var row={id:id||"",nick:nick,avatar:pick,taboo:document.getElementById("mTaboo").value.trim(),active:true,sort:id?undefined:0};
+    try{ await rpc("t_family_member_save",{p_hid:state.hid,p_pass:state.pass,p_row:row}); }catch(e){ toast(e.message); return; }
+    m.innerHTML=""; toast("已保存"); boot();
+  });
+}
+
+/* ---------- 采购清单 ---------- */
+function renderBuy(main){
+  var html='<div class="head"><div><h1>采购清单</h1><div class="sub">选中菜 → 食材并集 · 同食材求和 · 按商超动线分组；勾掉家里已有的</div></div></div>';
+  /* 选菜区 */
+  html+='<div class="card" style="margin-bottom:14px"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">'+
+    '<span style="font-size:13px;color:var(--ink-soft)">选菜：</span>'+
+    state.dishes.map(function(d){ return '<button class="btn sm '+(state.buyDishes.indexOf(d.id)>=0?"":"ghost")+'" data-bd="'+d.id+'">'+esc(d.name)+'</button>'; }).join("")+
+  '</div></div>';
+  if(!state.buyDishes.length){
+    html+='<div class="card" style="text-align:center;color:var(--ink-soft);padding:40px">还没选菜<br><span style="font-size:12px">点上面菜名加入；或从「今日汇总 / 周菜单」一键带入</span></div>';
+    main.innerHTML=html;
+    bindBuy(main); return;
+  }
+  /* 聚合 */
+  var agg={};   // name -> {qty, unit, cat, dishes[]}
+  state.buyDishes.forEach(function(id){
+    var d=dishById(id); if(!d) return;
+    (d.ing||[]).forEach(function(i){
+      var k=i.name.trim();
+      if(!agg[k]) agg[k]={cat:(i.cat||"其他"),unit:i.unit||"适量",qty:0,dishes:[],anyQty:false};
+      if(typeof i.qty==="number"&&i.qty!=null&&!isNaN(i.qty)) agg[k].qty+=i.qty; else agg[k].anyQty=true;
+      if(agg[k].dishes.indexOf(d.name)<0) agg[k].dishes.push(d.name);
+    });
+  });
+  BUY_CATS.forEach(function(bc){
+    var items=Object.keys(agg).filter(function(k){ return agg[k].cat===bc; });
+    if(!items.length) return;
+    html+='<div class="buy-cat"><h3>'+(bc==="蔬菜"?"🥬":bc==="肉蛋水产"?"🥩":bc==="豆制品"?"🧊":bc==="粮油主食"?"🌾":bc==="调味辅料"?"🧂":"📦")+' '+bc+'<span class="n">'+items.length+' 项</span></h3>';
+    items.sort(function(a,b){ return agg[b].qty-agg[a].qty; }).forEach(function(k){
+      var it=agg[k];
+      var ck=state.buyChecked[state.hid+"|"+k];
+      var amt=it.anyQty?"适量":(Math.round(it.qty*10)/10)+" "+(it.unit==="适量"?"":it.unit);
+      html+='<div class="buy-item'+(ck?" got":"")+'" data-bk="'+esc(k)+'">'+
+        '<div class="cb"></div><div class="grow"><span>'+esc(k)+'</span><span class="dishes">'+it.dishes.map(esc).join(" · ")+'</span></div>'+
+        '<span class="amt">'+amt+'</span>'+
+      '</div>';
+    });
+    html+='</div>';
+  });
+  main.innerHTML=html;
+  bindBuy(main);
+  /* 勾选事件 */
+  main.querySelectorAll(".buy-item").forEach(function(row){
+    row.addEventListener("click",function(){
+      var k=row.dataset.bk;
+      var key=state.hid+"|"+k;
+      state.buyChecked[key]=!state.buyChecked[key];
+      localStorage.setItem("family_buy_checked",JSON.stringify(state.buyChecked));
+      row.classList.toggle("got");
+    });
+  });
+}
+function bindBuy(main){
+  main.querySelectorAll("[data-bd]").forEach(function(b){
+    b.addEventListener("click",function(){
+      var i=state.buyDishes.indexOf(b.dataset.bd);
+      if(i>=0) state.buyDishes.splice(i,1); else state.buyDishes.push(b.dataset.bd);
+      render();
+    });
+  });
+}
+
+/* ---------- 设置 ---------- */
+function renderSettings(main){
+  main.innerHTML='<div class="head"><div><h1>设置</h1><div class="sub">家庭信息与报餐端入口</div></div></div>'+
+  '<div class="grid">'+
+    '<div class="card"><b style="font-size:15px">家庭信息</b>'+
+      '<div class="row"><span>家庭号</span><span style="margin-left:auto"><b>'+esc(state.hid)+'</b></span></div>'+
+      '<div class="row"><span>家庭名</span><span style="margin-left:auto"><b>'+esc(state.name)+'</b></span></div>'+
+      '<div class="row"><span>成员</span><span style="margin-left:auto"><b>'+state.members.length+' 人</b></span></div>'+
+      '<div class="row"><span>菜谱</span><span style="margin-left:auto"><b>'+state.dishes.length+' 道</b></span></div>'+
+    '</div>'+
+    '<div class="card"><b style="font-size:15px">报餐端入口</b>'+
+      '<div class="hint" style="margin:8px 0">家人扫码即报餐（免登录）。把下面链接做成二维码贴冰箱上：</div>'+
+      '<code style="display:block;background:#F7F1E6;border-radius:8px;padding:10px 12px;font-size:12px;word-break:break-all">'+location.href.replace(/family-admin\.html.*/,"family.html")+"?h="+encodeURIComponent(state.hid)+'</code>'+
+    '</div>'+
+    '<div class="card"><b style="font-size:15px">退出 / 换家庭</b>'+
+      '<button class="btn danger" id="lgOut" style="margin-top:10px">清掉本机登录态</button>'+
+    '</div>'+
+  '</div>';
+  document.getElementById("lgOut").addEventListener("click",function(){
+    localStorage.removeItem(LS_HID); localStorage.removeItem(LS_PASS);
+    state.hid=""; state.pass=""; renderLogin();
+  });
+}
+
+function toast(msg){
+  var t=document.createElement("div"); t.className="toast"; t.textContent=msg;
+  document.body.appendChild(t);
+  setTimeout(function(){ t.remove(); },2400);
+}
+
+/* 周菜单初始加载 */
+boot().then(function(){ if(isAuthed()) loadPlan(); });
+</script>
+</body>
+</html>
