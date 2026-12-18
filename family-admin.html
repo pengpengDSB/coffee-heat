@@ -241,7 +241,8 @@ function rpc(fn,params){
     body:JSON.stringify(params||{})
   }).then(function(r){
     if(!r.ok) return r.json().then(function(j){ throw new Error((j&&j.message)||("接口错误 "+r.status)); });
-    return r.json();
+    /* t_family_dish_save 等成功返回 204 空 body，r.json() 会抛错：空 body 视为成功 */
+    return r.text().then(function(t){ if(!t){ return {}; } try{ return JSON.parse(t); }catch(e){ return {}; } });
   });
 }
 
@@ -531,8 +532,16 @@ function openDishModal(id){
     catch(e){ toast("保存失败："+e.message); return; }
     m.innerHTML="";
     toast("已保存「"+name+"」");
-    /* 本地刷新：重新拉 catalog */
-    boot();
+    /* 本地刷新：留在菜谱页只拉 catalog，避免 boot 跳回「今日汇总」 */
+    try{
+      var cat=await rpcRetry("t_family_catalog",{p_hid:state.hid});
+      if(cat.error) throw new Error(cat.error);
+      state.name=cat.name; state.members=cat.members||[]; state.dishes=cat.dishes||[]; state.ings=cat.ings||[];
+      state.view="dishes"; render();
+      var missBtn=document.getElementById("copyMiss");
+      if(missBtn){ toast("新菜已保存，有菜还没配图（见顶部缺图清单）"); }
+      else toast("已保存「"+name+"」");
+    }catch(e){ toast("保存成功但刷新列表失败："+e.message); boot(); }
   });
 }
 
