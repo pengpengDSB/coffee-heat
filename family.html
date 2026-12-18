@@ -875,7 +875,7 @@ function renderHome(app,bar){
         (q?'<div class="dish-quote">“'+esc(q)+'”</div>':'')+
         '<div class="nut-row">'+
           (rec.duration?'<span class="nut">'+rec.duration+' 分钟</span>':'')+
-          (rec.serves?'<span class="nut">'+rec.serves+' 人份</span>':'')+
+          (rec.serves?'<span class="nut">'+rec.serves+'</span>':'')+
         '</div></div>'+
         '<div class="rec-meta"><span class="kcal-big">'+(rec.kcal?Math.round(rec.kcal):"-")+'</span><span class="kcal-unit">大卡</span>'+
           '<button class="fav'+(fav?" on":"")+'" data-fav="'+rec.id+'">'+M_HEART+'</button></div>'+
@@ -997,7 +997,7 @@ function renderSummary(app,bar){
             '<div class="ds">'+(ing||esc(x.cat||""))+'</div>'+
             '<div class="nut-row">'+
               (x.duration?'<span class="nut">'+x.duration+' 分钟</span>':'')+
-              (x.serves?'<span class="nut">'+x.serves+' 人份</span>':'')+
+              (x.serves?'<span class="nut">'+x.serves+'</span>':'')+
             '</div></div>'+
             (x.kcal?'<span class="o-kcal">'+Math.round(x.kcal)+' kcal</span>':'')+'</div>';
         });
