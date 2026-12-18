@@ -184,6 +184,22 @@ h1{font-size:21px;letter-spacing:.02em;font-weight:800}
 .ing-card .info b{display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ing-card .dishes{display:block;font-size:11px;color:#B8AFA4;margin-top:2px}
 .ing-card .tag{display:inline-block;font-size:10.5px;color:#B4552D;background:#FBF0E7;border-radius:99px;padding:1px 8px;margin-top:5px}
+/* 采购清单卡片式（v8.3） */
+.buy-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin-top:12px}
+.buy-card{background:#fff;border:1px solid #F0E8DD;border-radius:14px;padding:8px;cursor:pointer;transition:box-shadow .15s}
+.buy-card:hover{box-shadow:0 4px 14px rgba(90,50,20,.10)}
+.buy-card .ph-wrap{position:relative}
+.buy-card .ph{width:100%;aspect-ratio:1/0.8;object-fit:cover;border-radius:10px;display:block;background:#F3EDE4}
+.buy-card .ph-em{width:100%;aspect-ratio:1/0.8;border-radius:10px;background:#F3EDE4;display:flex;align-items:center;justify-content:center;font-size:30px}
+.buy-card .cb{position:absolute;top:7px;left:7px;width:22px;height:22px;border-radius:50%;background:rgba(255,253,248,.95);box-shadow:0 2px 8px rgba(90,50,20,.15);z-index:2}
+.buy-card.got .cb{background:var(--green);box-shadow:0 3px 8px rgba(5,150,105,.30)}
+.buy-card.got .cb::after{content:"✓";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:700}
+.buy-card .amt-badge{position:absolute;top:7px;right:7px;background:rgba(255,253,248,.95);border-radius:99px;padding:2px 9px;font-size:12px;font-weight:800;color:#B4552D;box-shadow:0 2px 8px rgba(90,50,20,.15);z-index:2;font-variant-numeric:tabular-nums}
+.buy-card .info{padding:8px 4px 2px}
+.buy-card .info b{display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.buy-card .src{display:block;font-size:11px;color:#B8AFA4;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.buy-card.got{opacity:.5}
+.buy-card.got .info b{text-decoration:line-through}
 
 
 /* ===== 缺图汇总卡 ===== */
@@ -765,17 +781,19 @@ function renderBuy(main){
   cats.forEach(function(bc){
     var items=Object.keys(agg).filter(function(k){ return agg[k].cat===bc; });
     if(!items.length) return;
-    html+='<div class="buy-cat"><h3>'+catEmoji(bc)+' '+bc+'<span class="n">'+items.length+' 项</span></h3>';
+    html+='<div class="buy-cat"><h3>'+catEmoji(bc)+' '+bc+'<span class="n">'+items.length+' 项</span></h3><div class="buy-grid">';
     items.sort(function(a,b){ return agg[b].qty-agg[a].qty; }).forEach(function(k){
       var it=agg[k];
       var ck=state.buyChecked[state.hid+"|"+k];
       var amt=it.anyQty?"适量":(Math.round(it.qty*10)/10)+" "+(it.unit==="适量"?"":it.unit);
-      html+='<div class="buy-item'+(ck?" got":"")+'" data-bk="'+esc(k)+'">'+
-        '<div class="cb"></div><div class="grow"><span>'+esc(k)+'</span><span class="dishes">'+it.dishes.map(esc).join(" · ")+'</span></div>'+
-        '<span class="amt">'+amt+'</span>'+
-      '</div>';
+      var u=ingImg(k);
+      var src=it.dishes.length>1?(esc(it.dishes[0])+' 等'+it.dishes.length+'道菜'):esc(it.dishes[0]||'');
+      html+='<div class="buy-card'+(ck?" got":"")+'" data-bk="'+esc(k)+'" title="'+esc(it.dishes.join('、'))+'">'+
+        '<div class="ph-wrap">'+(u?'<img class="ph" src="'+u+'" loading="lazy" alt="">':'<div class="ph-em">'+catEmoji(bc)+'</div>')+
+        '<div class="cb"></div><span class="amt-badge">'+amt+'</span></div>'+
+        '<div class="info"><b>'+esc(k)+'</b><span class="src">'+src+'</span></div></div>';
     });
-    html+='</div>';
+    html+='</div></div>';
   });
   /* 粮油调味开关条 */
   var pantryItems=Object.keys(agg).filter(function(k){ return agg[k].cat==="粮油调味"; });
@@ -789,7 +807,7 @@ function renderBuy(main){
   var pt=document.getElementById("pantryToggle");
   if(pt) pt.addEventListener("click",function(){ state.showPantry=!showPantry; render(); });
   /* 勾选事件 */
-  main.querySelectorAll(".buy-item").forEach(function(row){
+  main.querySelectorAll(".buy-card").forEach(function(row){
     row.addEventListener("click",function(){
       var k=row.dataset.bk;
       var key=state.hid+"|"+k;

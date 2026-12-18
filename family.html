@@ -181,6 +181,21 @@ h1{font-size:24px;letter-spacing:.02em;font-weight:800}
 .ing-card .info{padding:8px 6px 2px}
 .ing-card .info b{display:block;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ing-card .dishes{display:block;font-size:11px;color:var(--soft);margin-top:2px}
+/* 采购清单卡片式（v8.3） */
+.buy-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.buy-card{background:var(--card);border-radius:16px;padding:7px;box-shadow:var(--sh),var(--sh-in);cursor:pointer}
+.buy-card .ph-wrap{position:relative}
+.buy-card .ph{width:100%;aspect-ratio:1/0.75;object-fit:cover;border-radius:12px;display:block;background:var(--terra-soft)}
+.buy-card .ph-em{width:100%;aspect-ratio:1/0.75;border-radius:12px;background:var(--terra-soft);display:flex;align-items:center;justify-content:center;font-size:34px}
+.buy-card .cb{position:absolute;top:8px;left:8px;width:24px;height:24px;border-radius:50%;background:rgba(255,253,248,.93);box-shadow:0 2px 8px rgba(90,50,20,.18);z-index:2}
+.buy-card.got .cb{background:var(--green)}
+.buy-card.got .cb::after{content:"✓";color:#fff;position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:13px}
+.buy-card .amt-badge{position:absolute;top:8px;right:8px;background:rgba(255,253,248,.93);border-radius:99px;padding:3px 10px;font-size:11.5px;font-weight:800;color:#9C3208;box-shadow:0 2px 8px rgba(90,50,20,.18);z-index:2;font-variant-numeric:tabular-nums}
+.buy-card .info{padding:8px 6px 2px}
+.buy-card .info b{display:block;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.buy-card .src{display:block;font-size:11px;color:var(--soft);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.buy-card.got{opacity:.5}
+.buy-card.got .info b{text-decoration:line-through}
 
 
 /* ===== 批3：管理页 ===== */
@@ -1271,16 +1286,19 @@ function renderBuyMobile(app,bar){
   cats.forEach(function(bc){
     var items=Object.keys(agg).filter(function(k){ return agg[k].cat===bc; });
     if(!items.length) return;
-    html+='<div class="buy-cat"><h3>'+catEmoji(bc)+' '+bc+'<span class="n">'+items.length+' 项</span></h3>';
+    html+='<div class="buy-cat"><h3>'+catEmoji(bc)+' '+bc+'<span class="n">'+items.length+' 项</span></h3><div class="buy-grid">';
     items.sort(function(a,b){ return agg[b].qty-agg[a].qty; }).forEach(function(k){
       var it=agg[k];
       var ck=state.buyChecked[state.hid+"|"+k];
       var amt=it.anyQty?"适量":(Math.round(it.qty*10)/10)+(it.unit==="适量"?"":" "+it.unit);
-      html+='<div class="buy-item'+(ck?" got":"")+'" data-bk="'+esc(k)+'">'+
-        '<div class="cb"></div><div class="grow"><span>'+esc(k)+'</span><span class="dishes">'+it.dishes.map(esc).join(" · ")+'</span></div>'+
-        '<span class="amt">'+amt+'</span></div>';
+      var u=ingImg(k);
+      var src=it.dishes.length>1?(esc(it.dishes[0])+' 等'+it.dishes.length+'道菜'):esc(it.dishes[0]||'');
+      html+='<div class="buy-card'+(ck?" got":"")+'" data-bk="'+esc(k)+'" title="'+esc(it.dishes.join('、'))+'">'+
+        '<div class="ph-wrap">'+(u?'<img class="ph" src="'+u+'" loading="lazy" alt="">':'<div class="ph-em">'+catEmoji(bc)+'</div>')+
+        '<div class="cb"></div><span class="amt-badge">'+amt+'</span></div>'+
+        '<div class="info"><b>'+esc(k)+'</b><span class="src">'+src+'</span></div></div>';
     });
-    html+='</div>';
+    html+='</div></div>';
   });
   var pantryItems=Object.keys(agg).filter(function(k){ return agg[k].cat==="粮油调味"; });
   if(pantryItems.length){
@@ -1291,7 +1309,7 @@ function renderBuyMobile(app,bar){
   document.getElementById("buyBack").addEventListener("click",buyBackGo);
   var pt=document.getElementById("pantryToggle");
   if(pt) pt.addEventListener("click",function(){ state.showPantry=!showPantry; render(); });
-  app.querySelectorAll(".buy-item").forEach(function(row){
+  app.querySelectorAll(".buy-card").forEach(function(row){
     row.addEventListener("click",function(){
       var key=state.hid+"|"+row.dataset.bk;
       state.buyChecked[key]=!state.buyChecked[key];
