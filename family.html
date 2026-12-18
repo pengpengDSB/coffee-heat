@@ -821,6 +821,26 @@ body{background:linear-gradient(170deg,#F6F1E8 0%,#FAF6EF 50%,#FDFBF6 100%);back
 .sum-off{position:relative}
 .sum-off>.mascot{position:absolute;right:12px;top:10px;width:30px;height:30px;color:#C98A5B;opacity:.9}
 @media (prefers-reduced-motion: reduce){.mascot .stm,.mascot .f-idle circle,.mascot .sweat{animation:none!important}.mascot .stm{opacity:.5}}
+
+/* ===== v8.8 P2 节奏批：纸纹 / 撕纸分隔 / 餐次色相节头 ===== */
+body{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='linear' slope='0.045'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E"),linear-gradient(170deg,#F6F1E8 0%,#FAF6EF 50%,#FDFBF6 100%);background-repeat:repeat,no-repeat;background-size:240px 240px,cover}
+.torn{height:12px;margin:14px 2px 0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='12'%3E%3Cpath d='M0 12V6l8-3 8 4 8-5 8 4 8-2 8 4 8-5 8 4 8-2 8 4 8-4 8 3 8-2 8 3L120 6v6z' fill='%23E7D3B4'/%3E%3C/svg%3E") repeat-x left center/120px 12px;opacity:.62}
+:root{--meal-b:#B9822E;--meal-l:#C2571F;--meal-d:#5F7396;--meal-b-soft:#F6E7C6;--meal-l-soft:#FBE3D2;--meal-d-soft:#E4E9F2}
+.mc[data-st="breakfast"] .mh,.tl-body[data-meal="breakfast"] .tl-h{color:var(--meal-b)}
+.mc[data-st="lunch"] .mh,.tl-body[data-meal="lunch"] .tl-h{color:var(--meal-l)}
+.mc[data-st="dinner"] .mh,.tl-body[data-meal="dinner"] .tl-h{color:var(--meal-d)}
+.mc[data-st="breakfast"] .mh,.tl-body[data-meal="breakfast"] .tl-h .mh{stroke:var(--meal-b)}
+.mc[data-st="lunch"] .mh,.tl-body[data-meal="lunch"] .tl-h .mh{stroke:var(--meal-l)}
+.mc[data-st="dinner"] .mh,.tl-body[data-meal="dinner"] .tl-h .mh{stroke:var(--meal-d)}
+.mc.off[data-st="breakfast"] .mc-cta{color:var(--meal-b)}
+.mc.off[data-st="lunch"] .mc-cta{color:var(--meal-l)}
+.mc.off[data-st="dinner"] .mc-cta{color:var(--meal-d)}
+.tl-body[data-meal="breakfast"]{box-shadow:inset 3px 0 0 var(--meal-b),var(--sh-in)}
+.tl-body[data-meal="lunch"]{box-shadow:inset 3px 0 0 var(--meal-l),var(--sh-in)}
+.tl-body[data-meal="dinner"]{box-shadow:inset 3px 0 0 var(--meal-d),var(--sh-in)}
+.slot .st[data-mm="breakfast"]{color:var(--meal-b);background:var(--meal-b-soft)}
+.slot .st[data-mm="lunch"]{color:var(--meal-l);background:var(--meal-l-soft)}
+.slot .st[data-mm="dinner"]{color:var(--meal-d);background:var(--meal-d-soft)}
 </style>
 </head>
 <body>
@@ -973,7 +993,7 @@ function skinQuote(){return {morning:"早上的灶台，从一顿热的开始",n
 function brandHead(){
   var d=new Date(),wd="周"+"日一二三四五六".charAt(d.getDay());
   return '<div class="hero"><div class="l"><span class="logo">'+BOWL_SVG+'</span><div class="t"><b>家味小厨</b><span>家常有味 · 心里有你</span></div></div>'+
-    '<div class="weather"><span class="w-ic">'+(skinNow()==="night"?M_MOON:M_CLOUDSUN)+'</span><span>'+(d.getMonth()+1)+'/'+d.getDate()+'<small>'+wd+' · 家的味道</small></span></div></div>';
+    '<div class="weather"><span class="w-ic">'+(skinNow()==="night"?M_MOON:M_CLOUDSUN)+'</span><span>'+(d.getMonth()+1)+'/'+d.getDate()+'<small>'+wd+' · 家的味道</small></span></div></div>'+'<div class="torn"></div>';
 }
 
 async function boot(){
@@ -1349,7 +1369,7 @@ async function renderWeek(app,bar){
     if(dayIds.length) html+='<div class="day-strip">'+dayIds.slice(0,5).map(function(id){ var x=dishById(id); var u=x?dishImg(x.name):""; return u?'<img src="'+u+'" loading="lazy" alt="'+esc(x.name)+'">':''; }).join("")+'</div>';
     ["breakfast","lunch","dinner"].forEach(function(mm){
       var ids=weekPlan[ds+"|"+mm]||[];
-      html+='<div class="slot"><span class="st">'+MEALS[mm]+'</span>';
+      html+='<div class="slot"><span class="st" data-mm="'+mm+'">'+MEALS[mm]+'</span>';
       ids.forEach(function(id){ var x=dishById(id); if(x) html+='<span class="chip">'+esc(x.name)+'</span>'; });
       html+='<button class="addslot" data-p="'+ds+'" data-pm="'+mm+'">＋ 排菜</button></div>';
     });
