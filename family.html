@@ -495,6 +495,46 @@ body{background:linear-gradient(170deg,#F6F1E8 0%,#FAF6EF 50%,#FDFBF6 100%);back
 .tc-num span{font-size:15px;font-weight:700;opacity:.7;margin-left:4px;letter-spacing:0}
 .tc-sub{margin-top:8px;font-size:11.5px;color:rgba(255,255,255,.6)}
 
+
+/* ===== v6.5 一比一批（对照手绘杂志效果图） ===== */
+/* 问候副标：蓝色手写感 */
+.greet .quote{color:var(--pop);font-weight:700}
+/* 「今日三餐」节标题+两侧细线 */
+.sec-h{display:flex;align-items:center;gap:10px;margin-top:20px;font-family:var(--font-disp);font-weight:900;font-size:15px;color:var(--ink)}
+.sec-h::before,.sec-h::after{content:"";flex:1;height:1.5px;background:#E9CDA9;border-radius:2px}
+/* 三餐卡内嵌菜照 */
+.st-b{display:flex;align-items:center;gap:7px;margin-top:8px;min-width:0}
+.st-ph{width:34px;height:34px;border-radius:10px;object-fit:cover;flex-shrink:0;box-shadow:inset 0 0 0 1px rgba(255,255,255,.5)}
+.st-r{min-width:0}
+.st-ds{margin:0;font-weight:800;color:var(--ink);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st-avs{margin:3px 0 0;font-size:12px;letter-spacing:1px}
+/* 推荐卡蓝色换一道钮 */
+.rec-card .ph-wrap{position:relative}
+.rec-next{position:absolute;right:14px;bottom:14px;width:38px;height:38px;border-radius:99px;background:var(--pop);color:#fff;
+  display:flex;align-items:center;justify-content:center;border:none;box-shadow:0 6px 16px rgba(47,95,227,.4)}
+.rec-next svg{width:18px;height:18px;stroke:#fff;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.rec-next:active{transform:scale(.92)}
+/* kcal 水印 + 底部标语 */
+.kcal-mark{text-align:right;margin-top:10px;font-family:var(--font-disp);font-weight:900;font-size:46px;color:rgba(170,105,45,.16);
+  letter-spacing:-.02em;line-height:1;pointer-events:none}
+.foot-slogan{text-align:center;margin:16px 0 4px;font-size:11px;color:var(--ink-2);letter-spacing:.22em;font-weight:700}
+/* tabBar 毛玻璃 */
+#tabbar .tb-in{backdrop-filter:blur(14px);background:linear-gradient(180deg,rgba(255,253,248,.94),rgba(250,240,222,.92))}
+/* 今日页：标题波浪线 */
+.squiggle{width:210px;height:9px;display:block;margin:-6px 0 4px;stroke:var(--pop);fill:none;stroke-width:2.5;stroke-linecap:round}
+/* 时间轴人份行：菜照片+配料 */
+.sum-card .who .who-ph{width:34px;height:34px;border-radius:10px;object-fit:cover;margin-left:2px;flex-shrink:0}
+.av-sp{width:24px;flex-shrink:0}
+/* 未报餐橙底卡 */
+.tl-body.off{background:linear-gradient(180deg,#FCE9D4,#F8DCBE)}
+.tl-body.off .empty{color:#9C3208}
+.go-fill{margin-top:10px;background:linear-gradient(180deg,#E2794A,#D96233);color:#fff;font-weight:800;padding:10px 16px;
+  border-radius:12px;box-shadow:0 6px 14px rgba(201,85,43,.3)}
+/* 合计卡环比 */
+.tc-l{display:flex;align-items:center}
+.tc-delta{margin-left:auto;font-size:11px;font-weight:800;color:rgba(255,255,255,.85);background:rgba(255,255,255,.14);padding:3px 9px;border-radius:99px}
+.tc-delta.good{color:#C4ECCB;background:rgba(96,168,112,.28)}
+
 @media(max-width:360px){ .dish-grid{grid-template-columns:1fr} }
 </style>
 </head>
@@ -685,6 +725,11 @@ function ensurePicksKey(){
   var k=state.day+"|"+state.meal;
   if(state.picksKey!==k){ state.picksKey=k; state.picks=[]; state.note=""; }
 }
+function todayTotal(){
+  var t=0;
+  (state.orders||[]).forEach(function(o){ (o.dish_ids||[]).forEach(function(id){ var d=dishById(id); if(d&&d.kcal) t+=d.kcal; }); });
+  return Math.round(t);
+}
 function statusCards(){
   return ["breakfast","lunch","dinner"].map(function(mm){
     var os=(state.orders||[]).filter(function(o){ return o.meal===mm; });
@@ -693,10 +738,10 @@ function statusCards(){
       return '<div class="st-card off" data-st="'+mm+'"><div class="st-h">'+ic+MEALS[mm]+'</div><div class="st-go">未报 · 去报 ›</div></div>';
     }
     var avs=os.map(function(o){ var m=state.members.filter(function(x){ return x.id===o.member_id; })[0]; return m?esc(m.avatar):""; }).slice(0,3).join("");
-    var names=[];
-    os.forEach(function(o){ (o.dish_ids||[]).forEach(function(id){ var d=dishById(id); if(d&&names.indexOf(d.name)<0) names.push(d.name); }); });
+    var ph=null,names=[];
+    os.forEach(function(o){ (o.dish_ids||[]).forEach(function(id){ var d=dishById(id); if(d){ if(!ph) ph=dishImg(d.name); if(names.indexOf(d.name)<0) names.push(d.name); } }); });
     return '<div class="st-card" data-st="'+mm+'"><div class="st-h">'+ic+MEALS[mm]+'<span class="st-ok">已报</span></div>'+
-      (avs?'<div class="st-avs">'+avs+'</div>':'')+'<div class="st-ds">'+esc(names.slice(0,2).join("·")||(os.length+" 人已报"))+'</div></div>';
+      '<div class="st-b">'+(ph?'<img class="st-ph" src="'+ph+'" alt="">':'')+'<div class="st-r"><div class="st-ds">'+esc(names.slice(0,1).join("")||(os.length+" 人已报"))+'</div><div class="st-avs">'+avs+'</div></div></div></div>';
   }).join("");
 }
 function bindStatus(app){
@@ -729,7 +774,7 @@ function renderHome(app,bar){
   });
   var _d=new Date();
   var _doy=Math.floor((_d-new Date(_d.getFullYear(),0,0))/864e5);
-  var rec=list.length?list[_doy%list.length]:null;
+  var rec=list.length?list[(_doy+(state._recOffset||0))%list.length]:null;
   var rest=rec?list.filter(function(d){ return d!==rec; }):list;
   var favList=rest.filter(function(d){ return favs.indexOf(d.id)>=0; });
   var normalList=rest.filter(function(d){ return favs.indexOf(d.id)<0; });
@@ -747,7 +792,8 @@ function renderHome(app,bar){
   };
   /* 今日三餐状态条（首屏聚合） */
   if(state._ordersDate!==todayStr()){
-    refreshSummary().then(function(){ state._ordersDate=todayStr(); var el=document.getElementById("statusRow"); if(el){ el.innerHTML=statusCards(); bindStatus(el); } });
+    refreshSummary().then(function(){ state._ordersDate=todayStr(); var el=document.getElementById("statusRow"); if(el){ el.innerHTML=statusCards(); bindStatus(el); }
+    var km=document.getElementById("kcalMark"); if(km&&todayTotal()) km.innerHTML=todayTotal().toLocaleString("en-US")+" kcal"; });
   }
   /* Hero：品牌 + 天气牌（日期+小猫） */
   var wd="周"+"日一二三四五六".charAt(new Date().getDay());
@@ -774,7 +820,7 @@ function renderHome(app,bar){
     var fav=favs.indexOf(rec.id)>=0;
     return '<div class="dish rec-card'+(on?" picked":"")+'" data-d="'+rec.id+'">'+
       '<div class="rec-badge">今日推荐</div>'+
-      '<div class="ph-wrap">'+(img?'<img class="ph" src="'+img+'" alt="'+esc(rec.name)+'">':'<div class="ph ph-emoji">'+ICONS.pot+'</div>')+'</div>'+
+      '<div class="ph-wrap">'+(img?'<img class="ph" src="'+img+'" alt="'+esc(rec.name)+'">':'<div class="ph ph-emoji">'+ICONS.pot+'</div>')+'<button class="rec-next" data-recnext="1" title="换一道">'+M_ARROWR+'</button></div>'+
       '<div class="info"><div class="rec-line"><b>'+esc(rec.name)+'</b>'+(DISH_TAG[rec.name]?'<span class="ftag">'+DISH_TAG[rec.name]+'</span>':'')+'</div>'+
       '<div class="rec-meta"><span class="kcal-big">'+(rec.kcal?Math.round(rec.kcal):"-")+'</span><span class="kcal-unit">大卡</span>'+
       '<div class="meta-row"><span>'+(rec.duration?M_CLOCK+' '+rec.duration+'分钟':'')+'</span></div></div>'+
@@ -785,14 +831,16 @@ function renderHome(app,bar){
       (favList.length?'<div class="fav-head">'+M_HEART_F+'我的收藏</div><div class="dish-grid">'+favList.map(dishCard).join("")+'</div><div class="fav-head">全部菜品</div><div class="dish-grid">'+normalList.map(dishCard).join("")+'</div>'
         :'<div class="dish-grid">'+rest.map(dishCard).join("")+'</div>')
       :'<div class="err" style="margin-top:20px"><p>这个餐次还没有可选的菜</p></div>';
-  var statusRow='<div class="status-row" id="statusRow">'+(state._ordersDate===todayStr()?statusCards():'<div class="status-load">今天的三餐状态加载中…</div>')+'</div>';
-  app.innerHTML=hero+greet+statusRow+whoRow+mealRow+catsRow+recCard+dishArea+
-    '<input class="note-input" id="fNote" placeholder="给做饭的人留句话（可空）：少辣 / 多加点饭…">';
+  var statusRow='<div class="sec-h">今日三餐</div><div class="status-row" id="statusRow">'+(state._ordersDate===todayStr()?statusCards():'<div class="status-load">今天的三餐状态加载中…</div>')+'</div>';
+  var kcalMark='<div class="kcal-mark" id="kcalMark">'+((state._ordersDate===todayStr()&&todayTotal())?todayTotal().toLocaleString("en-US")+" kcal":"")+'</div>';
+  app.innerHTML=hero+greet+statusRow+whoRow+mealRow+catsRow+recCard+dishArea+kcalMark+
+    '<input class="note-input" id="fNote" placeholder="给做饭的人留句话（可空）：少辣 / 多加点饭…">'+
+    '<div class="foot-slogan">好好吃饭 · 好好生活</div>';
   /* 事件 */
   app.querySelectorAll(".dish").forEach(function(el){
     el.addEventListener("click",function(ev){
       if(ev.target.id==="fNote") return;
-      if(ev.target.closest(".fav")) return;
+      if(ev.target.closest(".fav")||ev.target.closest(".rec-next")) return;
       var id=el.dataset.d, i=state.picks.indexOf(id);
       if(i>=0) state.picks.splice(i,1); else state.picks.push(id);
       render();
@@ -818,6 +866,8 @@ function renderHome(app,bar){
     });
   });
   bindStatus(app);
+  var rn=app.querySelector("[data-recnext]");
+  if(rn) rn.addEventListener("click",function(){ state._recOffset=(state._recOffset||0)+1; render(); });
   document.getElementById("mealNow").addEventListener("click",openMealSheet);
   document.getElementById("mealPick").addEventListener("click",openMealSheet);
   var ni=document.getElementById("fNote"); if(ni){ ni.addEventListener("input",function(e){ state.note=e.target.value; }); ni.value=state.note; }
@@ -861,28 +911,38 @@ function renderSummary(app,bar){
     (o.dish_ids||[]).forEach(function(id){ var d=dishById(id); if(d&&d.kcal) total+=d.kcal; });
   });
   var html=brandHead()+'<h1 style="margin-top:16px">今天全家吃什么</h1>'+
+    '<svg class="squiggle" viewBox="0 0 220 10"><path d="M3 6c20-8 40 8 60 0s40 8 60 0 40 8 60 0"/></svg>'+
     '<div class="lead"><span style="color:var(--pop)">✦ </span>'+dateOf(0).replace(/-/g,"/")+' · 点「去报」补一餐或改报</div>'+
     '<div class="timeline">';
   ["breakfast","lunch","dinner"].forEach(function(mm){
     var os=state.orders.filter(function(o){ return o.meal===mm; });
     var done=os.length>0;
     var ic=mm==="breakfast"?M_SUNRISE:mm==="lunch"?M_SUN:M_MOON;
-    html+='<div class="tl-item"><div class="tl-dot'+(done?" on":"")+'"></div><div class="sum-card tl-body">'+
+    html+='<div class="tl-item"><div class="tl-dot'+(done?" on":"")+'"></div><div class="sum-card tl-body'+(done?"":" off")+'">'+
       '<div class="tl-h">'+ic+' '+MEALS[mm]+'<small>'+TIMES[mm]+'</small>'+(done?'<span class="st-ok">已报</span>':'<span class="st-no">未报</span>')+'</div>';
     if(!done){
       html+='<div class="empty">还没人报这一餐</div>';
+      html+='<button class="mbtn go-fill" data-fill="'+mm+'">去报这餐 →</button></div></div>';
+      return;
     }else{
       os.forEach(function(o){
         var m=state.members.filter(function(x){ return x.id===o.member_id; })[0];
         var mine=o.member_id===state.member;
-        var names=[],okcal=0;
-        (o.dish_ids||[]).forEach(function(id){
+        var nick=m?m.nick:"家人";
+        (o.dish_ids||[]).forEach(function(id,di){
           var x=dishById(id); if(!x) return;
-          names.push(x.name); if(x.kcal) okcal+=x.kcal;
+          var img=dishImg(x.name);
+          var ing=(x.ing||[]).filter(function(i){ return typeof i.qty==="number"&&i.qty!=null&&i.unit&&i.unit!=="适量"; }).slice(0,3)
+            .map(function(i){ return esc(i.name)+" "+(Math.round(i.qty*10)/10)+i.unit; }).join(" · ");
+          html+='<div class="who">'+(di===0?'<span class="av">'+(m?esc(m.avatar):"🙂")+'</span>':'<span class="av-sp"></span>')+
+            (img?'<img class="who-ph" src="'+img+'" alt="">':'')+
+            '<div><b>'+esc(di===0?nick+" · "+x.name:x.name)+(di===0&&mine?' <span style="color:var(--green);font-size:12px">（我）</span>':"")+'</b>'+
+            '<div class="ds">'+(ing||esc(x.cat||""))+'</div></div>'+
+            (x.kcal?'<span class="o-kcal">'+Math.round(x.kcal)+' kcal</span>':'')+'</div>';
         });
-        html+='<div class="who"><span class="av">'+(m?esc(m.avatar):"🙂")+'</span><div><b>'+esc(m?m.nick:"家人")+(mine?' <span style="color:var(--green);font-size:12px">（我）</span>':"")+'</b>'+
-          '<div class="ds">'+(names.length?names.map(esc).join("、"):"没点菜")+(o.note?" · 备注："+esc(o.note):"")+'</div></div>'+
-          (okcal?'<span class="o-kcal">'+Math.round(okcal)+' kcal</span>':'')+'</div>';
+        if(!(o.dish_ids||[]).length){
+          html+='<div class="who"><span class="av">'+(m?esc(m.avatar):"🙂")+'</span><div><b>'+esc(nick)+'</b><div class="ds">没点菜</div></div></div>';
+        }
       });
     }
     var mineDone=os.filter(function(o){ return o.member_id===state.member; }).length;
@@ -892,6 +952,9 @@ function renderSummary(app,bar){
     '<div class="total-card"><div class="tc-l">今日全家 · '+(state.orders||[]).length+' 人份报餐</div>'+
     '<div class="tc-num">'+(total?Math.round(total).toLocaleString("en-US"):"0")+'<span>kcal</span></div>'+
     '<div class="tc-sub">好好吃饭，就是最温暖的日常 ✦</div></div>';
+  html+='<div class="total-card"><div class="tc-l">今日全家 · '+(state.orders||[]).length+' 人份报餐<span class="tc-delta" id="tcDelta"></span></div>'+
+    '<div class="tc-num">'+(total?total.toLocaleString("en-US"):"0")+'<span>kcal</span></div>'+
+    '<div class="tc-sub">好好吃饭，就是最温暖的日常 ✦</div></div>';
   app.innerHTML=html;
   app.querySelectorAll("[data-fill]").forEach(function(b){
     b.addEventListener("click",function(){
@@ -899,6 +962,18 @@ function renderSummary(app,bar){
     });
   });
   bar.innerHTML="";
+  /* 环比昨日：真数据，昨日无记录则隐藏 */
+  if(total){
+    rpc("t_family_orders",{p_hid:state.hid,p_date:dateOf(-1)}).then(function(yo){
+      var yt=0;
+      (yo||[]).forEach(function(o){ (o.dish_ids||[]).forEach(function(id){ var d=dishById(id); if(d&&d.kcal) yt+=d.kcal; }); });
+      if(!yt) return;
+      var el=document.getElementById("tcDelta"); if(!el) return;
+      var pct=Math.round((total-yt)/yt*100);
+      el.textContent="较昨日 "+(pct>0?"+":"")+pct+"%";
+      if(pct<=0) el.classList.add("good");
+    }).catch(function(){});
+  }
 }
 
 
@@ -1152,6 +1227,7 @@ function openIngModal(it){
 
 
 /* ---------- 管理页（批3） ---------- */
+var M_ARROWR='<svg viewBox="0 0 24 24"><path d="M5 12h13M13 6.5 18.5 12 13 17.5"/></svg>';
 var M_FLAME='<svg class="mi" viewBox="0 0 24 24"><path d="M12 3c2 4-3 5.5-3 9a4.5 4.5 0 0 0 9 0c0-2.2-1.1-3.7-2.1-5.2-1 1.5-2.2 2.1-2.2 2.1S14.5 6 12 3z"/></svg>';
 var M_CLOCK='<svg class="mi" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>';
 var M_HEART='<svg viewBox="0 0 24 24"><path d="M12 20.7 4.6 13.4a4.9 4.9 0 0 1 6.9-6.9l.5.5.5-.5a4.9 4.9 0 0 1 6.9 6.9z"/></svg>';
