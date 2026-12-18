@@ -91,6 +91,36 @@ h1{font-size:24px;letter-spacing:.02em;font-weight:800}
 .note-input{width:100%;border:none;border-radius:var(--r-sm);padding:13px 16px;font-size:15.5px;font-family:inherit;background:var(--card);outline:none;margin-top:16px;
   box-shadow:var(--sh),var(--sh-in)}
 .note-input:focus{box-shadow:0 0 0 3px rgba(154,52,18,.25),var(--sh)}
+
+/* ===== 品牌头（示例图结构） ===== */
+.brandhead{display:flex;align-items:center;gap:12px;margin-bottom:18px;padding:14px 16px;background:var(--card);border-radius:var(--r-lg);
+  box-shadow:var(--sh),var(--sh-in)}
+.brandhead .b-logo{font-size:34px;filter:drop-shadow(0 3px 5px rgba(154,52,18,.20))}
+.brandhead b{font-size:19px;font-weight:800;letter-spacing:.03em}
+.brandhead span{display:block;font-size:11.5px;color:var(--soft);margin-top:1px}
+
+/* ===== 菜卡：两列网格带图 ===== */
+.dish-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:4px}
+.dish{position:relative;background:var(--card);border-radius:var(--r-lg);padding:10px 12px 12px;display:flex;flex-direction:column;
+  box-shadow:var(--sh),var(--sh-in);border:none}
+.dish .ph{width:100%;aspect-ratio:1/0.9;object-fit:cover;border-radius:16px;display:block;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.6)}
+.dish .ph-emoji{display:flex;align-items:center;justify-content:center;font-size:40px;background:var(--terra-soft)}
+.dish .grow{flex:1;margin-top:9px;min-width:0}
+.dish b{font-size:15.5px;display:block;font-weight:700}
+.dish .ftag{display:inline-block;font-size:10.5px;color:var(--terra);background:var(--terra-soft);border-radius:99px;padding:2px 8px;margin-top:5px;font-weight:600}
+.dish .meta{font-size:11.5px;color:var(--soft);margin-top:5px}
+.dish .pick-btn{width:44px;height:44px;border-radius:15px;font-size:19px;background:var(--terra-soft);color:var(--terra);align-self:flex-end;margin-top:8px;flex-shrink:0;
+  box-shadow:var(--sh-in);font-weight:700}
+.dish .pick-btn:active{transform:scale(.9)}
+.dish.picked{background:var(--green-soft);box-shadow:var(--sh),inset 0 2px 6px rgba(5,150,105,.16)}
+.dish.picked .pick-btn{background:var(--green);color:#fff;box-shadow:0 5px 12px rgba(5,150,105,.30)}
+.dish.picked b{color:var(--green)}
+/* 爱心收藏 */
+.fav{position:absolute;top:16px;right:18px;width:36px;height:36px;border-radius:99px;background:rgba(255,251,235,.92);font-size:19px;
+  box-shadow:var(--sh),var(--sh-in);z-index:2;line-height:1}
+.fav.on{color:#E11D48}
+@media(max-width:360px){ .dish-grid{grid-template-columns:1fr} }
 </style>
 </head>
 <body>
@@ -104,6 +134,22 @@ h1{font-size:24px;letter-spacing:.02em;font-weight:800}
  * ============================================================ */
 var SUPA={url:"https://pnucsuxkduvwpgklizmw.supabase.co",anonKey:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBudWNzdXhrZHV2d3Bna2xpem13Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU0ODI0MjEsImV4cCI6MjExMTA1ODQyMX0.8H2mNE3KEXZmHdXpV92pJ80OeN_gKAGvVZ69l0zwBGw"};
 var MEALS={breakfast:"早餐",lunch:"午餐",dinner:"晚餐"};
+/* 24 道菜配图（GitHub Pages img/dishes/）+ 风味标签；没有的菜退回 emoji 占位 */
+var IMG_BASE="img/dishes/";
+var DISH_IMG={"宫保鸡丁":"gongbaojiding","可乐鸡翅":"kelejichi","土豆烧鸡块":"tudoushaoji","青椒炒鸡丁":"qingjiaochaoji",
+"鱼香肉丝":"yuxiangrousi","青椒肉丝":"qingjiaorousi","蒜薹炒肉":"sutaichaorou","糖醋里脊":"tangculiji",
+"葱爆牛肉":"congbaoniurou","黑椒牛柳":"heijiaoniuliu","番茄炖牛腩":"fanqedunniunan","芹菜炒牛肉":"qincaichaoniurou",
+"蒜蓉大虾":"suanrongdaxia","清蒸鲈鱼":"qingzhengluyu","香煎带鱼":"xiangjiandaiyu","虾仁炒西兰花":"xiarenchaoxilan",
+"番茄炒蛋":"fanqiechaodan","肉末豆腐":"roumodoufu","青椒炒鸡蛋":"qingjiaochaojidan","香煎豆腐":"xiangjiandoufu",
+"手撕包菜":"shousibaocai","酸辣土豆丝":"suanlatudousi","蒜蓉生菜":"suanrongshengcai","干煸菜花":"ganbiancaihua"};
+var DISH_TAG={"宫保鸡丁":"经典家常","可乐鸡翅":"甜香入味","土豆烧鸡块":"酱香浓郁","青椒炒鸡丁":"嫩滑下饭",
+"鱼香肉丝":"酸甜开胃","青椒肉丝":"清爽滑嫩","蒜薹炒肉":"脆嫩香浓","糖醋里脊":"酸甜酥脆",
+"葱爆牛肉":"镬气十足","黑椒牛柳":"椒香浓郁","番茄炖牛腩":"软烂浓郁","芹菜炒牛肉":"脆香清爽",
+"蒜蓉大虾":"蒜香鲜美","清蒸鲈鱼":"清鲜本味","香煎带鱼":"外酥里嫩","虾仁炒西兰花":"清爽低脂",
+"番茄炒蛋":"酸甜可口","肉末豆腐":"软嫩咸香","青椒炒鸡蛋":"软嫩蛋香","香煎豆腐":"外酥里嫩",
+"手撕包菜":"脆爽镬气","酸辣土豆丝":"爽脆开胃","蒜蓉生菜":"清爽解腻","干煸菜花":"焦香脆嫩"};
+var LS_FAV="family_favs";   /* 爱心收藏：localStorage，报餐人自己维度 */
+function dishImg(name){ var k=DISH_IMG[name]; return k?IMG_BASE+k+".jpg":""; }
 var LS_MEMBER="family_member_id";
 var state={hid:"",name:"",members:[],dishes:[],orders:[],
   step:1, member:+(localStorage.getItem(LS_MEMBER)||0),
@@ -142,7 +188,7 @@ function render(){
   var app=document.getElementById("app"), bar=document.getElementById("bar");
   var steps='<div class="steps">'+[1,2,3].map(function(i){ return '<i class="'+(state.step>=i?"on":"")+'"></i>'; }).join("")+'</div>';
   if(state.step===1){
-    app.innerHTML=steps+'<h1>我是谁？</h1><div class="lead">'+esc(state.name)+' · 选一下你的头像</div>'+
+    app.innerHTML=steps+brandHead()+'<h1>我是谁？</h1><div class="lead">'+esc(state.name)+' · 选一下你的头像</div>'+
       '<div class="mem-grid">'+state.members.map(function(m){
         return '<button class="mem'+(state.member===m.id?" on":"")+'" data-m="'+m.id+'"><span class="av">'+esc(m.avatar)+'</span><b>'+esc(m.nick)+'</b><small>'+(m.taboo?esc(m.taboo):"")+'</small></button>';
       }).join("")+'</div>';
@@ -155,7 +201,7 @@ function render(){
     bar.innerHTML="";
   }
   else if(state.step===2){
-    app.innerHTML=steps+'<h1>报哪一餐？</h1><div class="lead">'+nickOf()+' · 点选要报的餐</div>'+
+    app.innerHTML=steps+brandHead()+'<h1>报哪一餐？</h1><div class="lead">'+nickOf()+' · 点选要报的餐</div>'+
       '<div class="meal-grid">'+[0,1].map(function(off){
         return ["breakfast","lunch","dinner"].map(function(mm){
           return '<button class="meal'+(state.day===off&&state.meal===mm?" on":"")+'" data-d="'+off+'" data-mmeal="'+mm+'">'+
@@ -176,23 +222,40 @@ function render(){
     var list=state.dishes.filter(function(d){
       return (d.meals||[]).indexOf(state.meal)>=0 && (state.cat==="全部"||d.cat===state.cat);
     });
-    app.innerHTML=steps+'<h1>'+MEALS[state.meal]+'想吃什么？</h1>'+
+    var favs=JSON.parse(localStorage.getItem(LS_FAV)||"[]");
+    app.innerHTML=steps+brandHead()+
+      '<h1>'+MEALS[state.meal]+'想吃什么？</h1>'+
       '<div class="lead">'+nickOf()+' · '+dayLabel(state.day)+' '+MEALS[state.meal]+' · 点一下加一个，再点取消</div>'+
       '<div class="cats">'+cats.map(function(c){ return '<button class="'+(state.cat===c?"on":"")+'" data-c="'+esc(c)+'">'+esc(c)+'</button>'; }).join("")+'</div>'+
-      (list.length?list.map(function(d){
+      (list.length?'<div class="dish-grid">'+list.map(function(d){
         var on=state.picks.indexOf(d.id)>=0;
+        var img=dishImg(d.name);
+        var fav=favs.indexOf(d.id)>=0;
         return '<div class="dish'+(on?" picked":"")+'" data-d="'+d.id+'">'+
-          '<div class="grow"><b>'+esc(d.name)+'</b><div class="meta">'+esc(d.cat)+(d.duration?' · ⏱'+d.duration+'分钟':'')+((d.ing||[]).length?' · '+d.ing.length+' 项食材':'')+(d.kcal?' · ≈'+Math.round(d.kcal)+'大卡':'')+'</div></div>'+
+          (img?'<img class="ph" src="'+img+'" loading="lazy" alt="'+esc(d.name)+'">':'<div class="ph ph-emoji">🍳</div>')+
+          '<button class="fav'+(fav?" on":"")+'" data-fav="'+d.id+'">'+(fav?"❤":"♡")+'</button>'+
+          '<div class="grow"><b>'+esc(d.name)+'</b>'+
+            (DISH_TAG[d.name]?'<span class="ftag">'+DISH_TAG[d.name]+'</span>':'')+
+            '<div class="meta">'+(d.kcal?'≈'+Math.round(d.kcal)+' 大卡':'')+(d.duration?' · ⏱'+d.duration+'分钟':'')+'</div></div>'+
           '<button class="pick-btn">'+(on?"✓":"＋")+'</button></div>';
-      }).join(""):'<div class="err" style="margin-top:20px"><p>这个餐次还没有可选的菜（菜谱库还没配早餐等）</p></div>')+
+      }).join("")+'</div>':'<div class="err" style="margin-top:20px"><p>这个餐次还没有可选的菜（菜谱库还没配早餐等）</p></div>')+
       '<input class="note-input" id="fNote" placeholder="给做饭的人留句话（可空）：少辣 / 多加点饭…">';
     app.querySelectorAll(".dish").forEach(function(el){
       el.addEventListener("click",function(ev){
         if(ev.target.id==="fNote") return;
+        if(ev.target.closest(".fav")) return;   /* 爱心单独处理，不触发选菜 */
         var id=el.dataset.d, i=state.picks.indexOf(id);
         if(i>=0) state.picks.splice(i,1); else state.picks.push(id);
         render();
         var n=document.getElementById("fNote"); if(n){ n.value=state.note; }
+      });
+    });
+    app.querySelectorAll("[data-fav]").forEach(function(b){
+      b.addEventListener("click",function(){
+        var id=b.dataset.fav, i=favs.indexOf(id);
+        if(i>=0) favs.splice(i,1); else favs.push(id);
+        localStorage.setItem(LS_FAV,JSON.stringify(favs));
+        b.classList.toggle("on"); b.textContent=favs.indexOf(id)>=0?"❤":"♡";
       });
     });
     app.querySelectorAll("[data-c]").forEach(function(b){
@@ -211,6 +274,10 @@ function render(){
   }
 }
 function nickOf(){ var m=state.members.filter(function(x){ return x.id===state.member; })[0]; return m?(m.avatar+" "+m.nick):"家人"; }
+/* 品牌头：🥣 家味小厨 · 家常有味心里有你 */
+function brandHead(){
+  return '<div class="brandhead"><div class="b-logo">🥣</div><div><b>家味小厨</b><span>家常有味 · 心里有你</span></div></div>';
+}
 
 async function submit(){
   var btn=document.getElementById("goSubmit"); btn.disabled=true; btn.textContent="提交中…";

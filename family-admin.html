@@ -155,6 +155,22 @@ h1{font-size:21px;letter-spacing:.02em;font-weight:800}
   .main{padding:18px 14px 50px}
   .week{grid-template-columns:repeat(2,1fr)}
 }
+
+/* ===== 菜谱卡片网格 ===== */
+.dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px;margin-top:4px}
+.dcard{background:var(--card);border-radius:var(--r-lg);overflow:hidden;display:flex;flex-direction:column;
+  box-shadow:var(--sh),var(--sh-in);border:none;transition:transform .2s ease-out,box-shadow .2s ease-out}
+.dcard:hover{transform:translateY(-3px);box-shadow:0 12px 30px rgba(154,52,18,.14),0 3px 8px rgba(154,52,18,.06)}
+.dc-ph{width:100%;aspect-ratio:1/0.72;object-fit:cover;display:block}
+.dc-emoji{display:flex;align-items:center;justify-content:center;font-size:44px;background:var(--terra-soft)}
+.dc-body{padding:13px 15px 15px;flex:1;display:flex;flex-direction:column}
+.dc-titlerow{display:flex;align-items:center;gap:8px}
+.dc-titlerow b{font-size:16px;font-weight:700;flex:1;min-width:0}
+.dc-btns{display:flex;gap:6px;flex-shrink:0}
+.ftag{display:inline-block;align-self:flex-start;font-size:10.5px;color:var(--terra);background:var(--terra-soft);border-radius:99px;padding:2px 9px;margin:7px 0;font-weight:600}
+.dcard .meta{font-size:11.5px;color:var(--ink-soft);margin-top:0;line-height:1.9}
+/* 配料库页 .buy-item 复用已有样式 */
+
 </style>
 </head>
 <body>
@@ -174,6 +190,20 @@ var LS_HID="family_hid", LS_PASS="family_pass", LS_MEMBER="family_member_id";
 var CATS=["中式家常","西餐","汤品","饮品","咖啡奶茶","面包甜点","酒水"];
 var MEALS={breakfast:"早餐",lunch:"午餐",dinner:"晚餐"};
 /* 商超动线顺序；粮油调味家里常备 → 日常清单默认隐藏，缺时点开关单独加；水永远不用买 */
+/* 24 道菜配图（与报餐端同源 img/dishes/）+ 风味标签 */
+var DISH_IMG={"宫保鸡丁":"gongbaojiding","可乐鸡翅":"kelejichi","土豆烧鸡块":"tudoushaoji","青椒炒鸡丁":"qingjiaochaoji",
+"鱼香肉丝":"yuxiangrousi","青椒肉丝":"qingjiaorousi","蒜薹炒肉":"sutaichaorou","糖醋里脊":"tangculiji",
+"葱爆牛肉":"congbaoniurou","黑椒牛柳":"heijiaoniuliu","番茄炖牛腩":"fanqedunniunan","芹菜炒牛肉":"qincaichaoniurou",
+"蒜蓉大虾":"suanrongdaxia","清蒸鲈鱼":"qingzhengluyu","香煎带鱼":"xiangjiandaiyu","虾仁炒西兰花":"xiarenchaoxilan",
+"番茄炒蛋":"fanqiechaodan","肉末豆腐":"roumodoufu","青椒炒鸡蛋":"qingjiaochaojidan","香煎豆腐":"xiangjiandoufu",
+"手撕包菜":"shousibaocai","酸辣土豆丝":"suanlatudousi","蒜蓉生菜":"suanrongshengcai","干煸菜花":"ganbiancaihua"};
+var DISH_TAGS={"宫保鸡丁":"经典家常","可乐鸡翅":"甜香入味","土豆烧鸡块":"酱香浓郁","青椒炒鸡丁":"嫩滑下饭",
+"鱼香肉丝":"酸甜开胃","青椒肉丝":"清爽滑嫩","蒜薹炒肉":"脆嫩香浓","糖醋里脊":"酸甜酥脆",
+"葱爆牛肉":"镬气十足","黑椒牛柳":"椒香浓郁","番茄炖牛腩":"软烂浓郁","芹菜炒牛肉":"脆香清爽",
+"蒜蓉大虾":"蒜香鲜美","清蒸鲈鱼":"清鲜本味","香煎带鱼":"外酥里嫩","虾仁炒西兰花":"清爽低脂",
+"番茄炒蛋":"酸甜可口","肉末豆腐":"软嫩咸香","青椒炒鸡蛋":"软嫩蛋香","香煎豆腐":"外酥里嫩",
+"手撕包菜":"脆爽镬气","酸辣土豆丝":"爽脆开胃","蒜蓉生菜":"清爽解腻","干煸菜花":"焦香脆嫩"};
+function dishImgOf(name){ var k=DISH_IMG[name]; return k?("img/dishes/"+k+".jpg"):""; }
 var BUY_CATS=["蔬菜","豆制品","肉类","水产","蛋类","辅料","粮油调味","其他"];
 var BUY_CAT_EMOJI={"蔬菜":"🥬","豆制品":"🧊","肉类":"🥩","水产":"🐟","蛋类":"🥚","辅料":"🧅","粮油调味":"🧂","其他":"📦"};
 var BUY_SKIP_CATS=["无需采购"];   /* 清水/热水：不出现在采购清单 */
@@ -374,19 +404,23 @@ function renderDishes(main){
     html+='<div class="card" style="text-align:center;padding:44px;color:var(--ink-soft)">'+
       '菜谱库还是空的<br><span style="font-size:12px">点右上「导入 24 道家常菜」一键灌入；也可以「＋ 录菜」自录一道</span></div>';
   }
+  html+='<div class="dgrid">';
   list.forEach(function(d){
     var n=(d.ing||[]).length;
-    html+='<div class="card" style="margin-bottom:12px"><div class="row">'+
-      '<div class="grow"><b>'+esc(d.name)+'</b>'+
+    var img=dishImgOf(d.name);
+    html+='<div class="dcard">'+
+      (img?'<img class="dc-ph" src="'+img+'" loading="lazy" alt="'+esc(d.name)+'">':'<div class="dc-ph dc-emoji">🍳</div>')+
+      '<div class="dc-body">'+
+        '<div class="dc-titlerow"><b>'+esc(d.name)+'</b>'+
+          '<div class="dc-btns"><button class="btn sm ghost" data-edit="'+d.id+'">编辑</button><button class="btn sm danger" data-del="'+d.id+'">删</button></div></div>'+
+        '<span class="ftag">'+(DISH_TAGS[d.name]||"家常味道")+'</span>'+
         '<div class="meta"><span class="pill">'+esc(d.cat)+'</span>'+
           (d.meals||[]).map(function(m){ return MEALS[m]?MEALS[m]:""; }).filter(Boolean).map(function(t){ return '<span class="pill veg">'+t+'</span>'; }).join("")+
-          (d.duration?'⏱ '+d.duration+' 分钟 · ':'')+(n+' 项食材')+(d.kcal?' · ≈'+Math.round(d.kcal)+' 大卡':' · 热量未估')+
+          (d.duration?' · ⏱'+d.duration+' 分钟':'')+(n?' · '+n+' 项食材':'')+(d.kcal?' · ≈'+Math.round(d.kcal)+' 大卡':'')+
         '</div>'+
-      '</div>'+
-      '<button class="btn sm ghost" data-edit="'+d.id+'">编辑</button>'+
-      '<button class="btn sm danger" data-del="'+d.id+'">删除</button>'+
-    '</div></div>';
+      '</div></div>';
   });
+  html+='</div>';
   main.innerHTML=html;
   document.getElementById("dishQ").addEventListener("input",function(e){ state.dishQuery=e.target.value; renderDishes(document.getElementById("main")); document.getElementById("dishQ").focus(); });
   document.getElementById("addDish").addEventListener("click",function(){ openDishModal(null); });
