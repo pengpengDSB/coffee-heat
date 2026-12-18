@@ -203,7 +203,7 @@ body{background:linear-gradient(165deg,#FAE8CE 0%,#FDF3E4 45%,#FFF9EF 100%);back
 .hero .logo{font-size:42px;filter:drop-shadow(0 4px 7px rgba(154,52,18,.28))}
 .hero .t b{display:block;font-size:26px;font-weight:900;color:#C2410C;letter-spacing:.06em;
   text-shadow:0 2px 0 rgba(255,255,255,.85),0 5px 12px rgba(154,52,18,.18)}
-.hero .t span{display:flex;align-items:center;gap:7px;font-size:10.5px;color:#A98F78;font-weight:700;margin-top:2px}
+.hero .t span{display:flex;align-items:center;gap:7px;font-size:10.5px;color:#A98F78;font-weight:700;margin-top:2px;white-space:nowrap}
 .hero .t span::before,.hero .t span::after{content:"";width:16px;height:1.5px;background:#E9CDA9;border-radius:2px}
 .weather{flex-shrink:0;background:linear-gradient(180deg,#FFFDF8,#FFF4E4);border-radius:18px;padding:9px 13px;
   box-shadow:var(--sh-rest),var(--sh-in);font-size:13px;font-weight:800;color:var(--ink);display:flex;align-items:center;gap:7px}
@@ -237,6 +237,7 @@ body{background:linear-gradient(165deg,#FAE8CE 0%,#FDF3E4 45%,#FFF9EF 100%);back
 /* 分类条收窄 */
 .cats{margin:14px 0 4px}
 .cats button{padding:7px 14px;font-size:13px}
+.cats button.on{background:linear-gradient(180deg,#E2794A,#D96233);color:#fff;box-shadow:0 6px 14px rgba(201,85,43,.3),inset 0 2px 4px rgba(255,255,255,.35)}
 /* 菜卡：照片内嵌黏土框 */
 .dish{padding:0 0 10px;border-radius:24px}
 .dish .ph-wrap{padding:8px 8px 0}
@@ -245,7 +246,8 @@ body{background:linear-gradient(165deg,#FAE8CE 0%,#FDF3E4 45%,#FFF9EF 100%);back
 .dish .info{padding:9px 12px 0;position:relative}
 .dish b{font-size:16.5px;color:#4A2F1E}
 .dish .ftag{background:#FDE8D2;color:#C2410C;margin-top:4px}
-.dish .meta-row{display:flex;align-items:center;gap:12px;font-size:11.5px;color:var(--ink-2);font-weight:600;margin-top:7px;padding-right:46px}
+.dish .meta-row{display:flex;align-items:center;gap:9px;font-size:11px;color:var(--ink-2);font-weight:600;margin-top:7px;padding-right:46px}
+.dish .meta-row span{white-space:nowrap}
 .dish .fav{position:static;width:40px;height:40px;margin-left:auto;align-self:center;flex-shrink:0;
   background:linear-gradient(180deg,#FFFDF6,#F6E9D5);box-shadow:var(--sh-rest),var(--sh-in);font-size:19px}
 .dish .fav.on{color:#E2794A;background:linear-gradient(180deg,#FDE8D2,#FBD9B4)}
