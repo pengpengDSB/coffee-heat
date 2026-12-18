@@ -573,7 +573,8 @@ body{background:linear-gradient(170deg,#F6F1E8 0%,#FAF6EF 50%,#FDFBF6 100%);back
 
 
 /* ===== v8 一比一重构批 ===== */
-.greet h1{font-family:'Maobi','PingFang SC','MiSans','Microsoft YaHei',sans-serif;font-weight:400;font-size:clamp(40px,12vw,54px);line-height:1.15;letter-spacing:.01em}
+.greet h1,#app .greet h1{font-family:'Maobi','PingFang SC','MiSans','Microsoft YaHei',sans-serif;font-weight:400;font-size:clamp(40px,12vw,54px);line-height:1.15;letter-spacing:.01em}
+#app .sum-title{font-family:'Maobi','PingFang SC','MiSans','Microsoft YaHei',sans-serif;font-weight:400;font-size:34px}
 .greet .quote{font-family:'Maobi','PingFang SC','MiSans','Microsoft YaHei',sans-serif;font-size:16px;font-weight:400;color:var(--pop)}
 .greet .quote::before{content:"✎ "}
 .sec-h{font-family:'Maobi','PingFang SC','MiSans','Microsoft YaHei',sans-serif;font-weight:400;font-size:19px}
@@ -1021,7 +1022,7 @@ function renderSummary(app,bar){
   (state.orders||[]).forEach(function(o){
     (o.dish_ids||[]).forEach(function(id){ var d=dishById(id); if(d&&d.kcal) total+=d.kcal; });
   });
-  var html=brandHead()+'<h1 style="margin-top:16px">今天全家吃什么</h1>'+
+  var html=brandHead()+'<h1 class="sum-title" style="margin-top:16px">今天全家吃什么</h1>'+
     '<div class="sum-sub">好好吃饭，就是最温暖的日常。</div>'+
     '<svg class="squiggle" viewBox="0 0 220 10"><path d="M3 6c20-8 40 8 60 0s40 8 60 0 40 8 60 0"/></svg>'+
     '<div class="lead"><span style="color:var(--pop)">✦ </span>'+dateOf(0).replace(/-/g,"/")+' · 点「去报」补一餐或改报</div>'+
