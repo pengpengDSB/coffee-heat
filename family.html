@@ -957,6 +957,11 @@ function rpc(fn,params){
     return j;
   }); });
 }
+function rpcRetry(fn,params){
+  var attempt=0;
+  function go(){ return rpc(fn,params).catch(function(e){ attempt++; if(attempt>=3) throw e; return new Promise(function(r){ setTimeout(r,600*attempt); }).then(go); }); }
+  return go();
+}
 function iso(d){ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
 function todayStr(){ return iso(new Date()); }
 function mondayOf(d){ var t=new Date(d); var w=(t.getDay()+6)%7; t.setDate(t.getDate()-w); return iso(t); }
@@ -1189,7 +1194,7 @@ function renderHome(app,bar){
       :'<div class="err" style="margin-top:20px"><p>这个餐次还没有可选的菜</p></div>';
   var statusRow='<div class="sec-h">今日三餐</div><div id="statusRow">'+(state._ordersDate===todayStr()?statusCards():'<div class="status-load">今天的三餐状态加载中…</div>')+'</div>';
   var kcalMark='<div class="kcal-mark" id="kcalMark">'+((state._ordersDate===todayStr()&&todayTotal())?todayTotal().toLocaleString("en-US")+" kcal":"")+'</div>';
-  app.innerHTML=hero+greet+statusRow+ctxRow+catsRow+dishArea+kcalMark+
+  app.innerHTML=hero+'<div class="torn"></div>'+greet+statusRow+ctxRow+catsRow+dishArea+kcalMark+
     '<input class="note-input" id="fNote" placeholder="给做饭的人留句话（可空）：少辣 / 多加点饭…">'+
     '<div class="foot-slogan">好好吃饭 · 好好生活</div>';
   /* 事件 */
@@ -1262,7 +1267,7 @@ function openMealSheet(){
 /* ---------- 汇总 ---------- */
 async function refreshSummary(){
   try{
-    state.orders=await rpc("t_family_orders",{p_hid:state.hid,p_date:dateOf(0)});
+    state.orders=await rpcRetry("t_family_orders",{p_hid:state.hid,p_date:dateOf(0)});
   }catch(e){ state.orders=[]; }
   echoCheck();
 }
@@ -1346,7 +1351,7 @@ function renderSummary(app,bar){
 async function loadPlan(){
   if(!state.planFrom) state.planFrom=mondayOf(new Date());
   try{
-    state.plan=await rpc("t_family_plan",{p_hid:state.hid,p_from:state.planFrom,p_days:7});
+    state.plan=await rpcRetry("t_family_plan",{p_hid:state.hid,p_from:state.planFrom,p_days:7});
   }catch(e){ state.plan=[]; toast("周菜单加载失败："+(e.message||"网络问题")); }
 }
 function shiftWeek(n){
