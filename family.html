@@ -1176,7 +1176,7 @@ function renderSummary(app,bar){
     var os=state.orders.filter(function(o){ return o.meal===mm; });
     var done=os.length>0;
     var ic=mm==="breakfast"?M_SUNRISE:mm==="lunch"?M_SUN:M_MOON;
-    html+='<div class="tl-item"><div class="tl-dot'+(done?" on":"")+'"></div><div class="'+(done?"sum-card tl-body":"tl-body sum-off")+'">'+
+    html+='<div class="tl-item"><div class="tl-dot'+(done?" on":"")+'"></div><div class="'+(done?"sum-card tl-body":"tl-body sum-off")+'" data-meal="'+mm+'">'+
       '<div class="tl-h">'+ic+' '+MEALS[mm]+'<small>'+TIMES[mm]+'</small>'+(done?'<span class="st-ok">已报</span>':'<span class="st-no">未报</span>')+'</div>';
     if(!done){
       html+='<div class="off-line"><span class="off-cta">还没人报这一餐</span><button class="off-go" data-fill="'+mm+'">去报这餐 →</button></div></div></div>';
@@ -1873,7 +1873,7 @@ function postRender(){
     injectReacts(app);
     if(state._ceremony&&state._ceremony.date===dateOf(0)){
       app.querySelectorAll('.sum-card').forEach(function(c){
-        var h=c.querySelector('h2'); if(h&&h.textContent.indexOf(MEALS[state._ceremony.meal])>=0) stampCard(c,state._ceremony.meal);
+        var h=c.querySelector('.tl-h')||c.querySelector('h2'); if(h&&h.textContent.indexOf(MEALS[state._ceremony.meal])>=0) stampCard(c,state._ceremony.meal);
       });
     }
   }
