@@ -395,6 +395,24 @@ body{background:linear-gradient(170deg,#F5E9D5 0%,#FBF3E5 45%,#FDF8EF 100%);back
 /* 动画与旋转共存：入场结束回到静态旋转 */
 @keyframes cardIn{from{opacity:0;transform:translateY(14px) scale(.97) rotate(var(--rot,0deg))}to{opacity:1;transform:none}}
 
+
+/* ===== tabBar 悬浮胶囊化（对照参考图：中央凸起主钮） ===== */
+.tabbar{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));background:none;backdrop-filter:none;border:none;
+  padding:0;box-shadow:none;border-radius:0}
+#tabbar .tb-in{display:flex;align-items:flex-end;background:linear-gradient(180deg,#FFFDF8,#FAF0DE);border-radius:26px;
+  box-shadow:0 12px 28px rgba(60,40,20,.18),inset 0 1px 0 rgba(255,255,255,.9);padding:8px 4px 9px}
+.tabbar button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:3px 0;font-size:10.5px;
+  color:#BC9F83;font-weight:700;background:none;border-radius:14px;line-height:1.3}
+.tabbar button.on{color:var(--terra);background:none;box-shadow:none}
+.tabbar button.on .ic svg{filter:drop-shadow(0 2px 3px rgba(201,85,43,.35))}
+.tb-center{position:relative;height:58px;margin-top:-30px;border-radius:999px !important;
+  background:linear-gradient(180deg,#E2794A,#D96233 60%,#C9552B) !important;color:#fff !important;
+  box-shadow:0 10px 20px rgba(201,85,43,.45),inset 0 2.5px 5px rgba(255,255,255,.4),inset 0 -4px 7px rgba(120,40,10,.25) !important;
+  font-weight:800 !important;font-size:11px !important;padding-top:9px !important;gap:0}
+.tb-center .ic svg{width:25px;height:25px;stroke:#fff !important;filter:none !important}
+.tb-center:active{transform:scale(.95)}
+.tb-center.on{color:#fff}
+
 @media(max-width:360px){ .dish-grid{grid-template-columns:1fr} }
 </style>
 </head>
@@ -520,13 +538,19 @@ function renderTabbar(){
     ings:'<svg viewBox="0 0 24 24"><path d="M4 10h16l-1.5 8a3 3 0 0 1-3 2.5h-7A3 3 0 0 1 5.5 18z"/><path d="M8 10 12 4l4 6"/><path d="M9 14v3M12 14v3M15 14v3"/></svg>',
     admin:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/></svg>'
   };
-  var tabs=[["home",SVGS.home,"报餐"],["summary",SVGS.summary,"汇总"],["week",SVGS.week,"周菜单"],["ings",SVGS.ings,"配料"],["admin",SVGS.admin,"管理"]];
   var tb=document.getElementById("tabbar");
-  tb.innerHTML=tabs.map(function(t){
-    return '<button class="'+(state.view===t[0]?"on":"")+'" data-t="'+t[0]+'"><span class="ic">'+t[1]+'</span>'+t[2]+'</button>';
-  }).join("");
-  /* 实测 tabBar 高度注入 CSS 变量，悬浮提交条贴在它上方，避免重叠挡点击 */
-  document.documentElement.style.setProperty("--tabh",tb.offsetHeight+"px");
+  var side=function(name,svg,label){
+    return '<button class="'+(state.view===name?"on":"")+'" data-t="'+name+'"><span class="ic">'+svg+'</span>'+label+'</button>';
+  };
+  tb.innerHTML='<div class="tb-in">'+
+    side("summary",SVGS.summary,"汇总")+
+    side("week",SVGS.week,"周菜单")+
+    '<button class="tb-center'+(state.view==="home"?" on":"")+'" data-t="home"><span class="ic">'+SVGS.home+'</span>报餐</button>'+
+    side("ings",SVGS.ings,"配料")+
+    side("admin",SVGS.admin,"管理")+
+  '</div>';
+  /* 实测 tabBar 高度注入 CSS 变量（含悬浮留白），提交条贴在它上方不遮挡 */
+  document.documentElement.style.setProperty("--tabh",(tb.offsetHeight+22)+"px");
   document.querySelectorAll("#tabbar [data-t]").forEach(function(b){
     b.addEventListener("click",function(){ go(b.dataset.t); });
   });
