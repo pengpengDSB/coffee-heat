@@ -1928,16 +1928,43 @@ function echoCheck(){
 }
 function reactKey(o){return dateOf(0)+"|"+o.meal+"|"+o.member_id;}
 function getReacts(){try{return JSON.parse(localStorage.getItem("family_reacts")||"{}");}catch(e){return {};}}
-function addReacts(k,n){var r=getReacts(); r[k]=(r[k]||0)+n; localStorage.setItem("family_reacts",JSON.stringify(r)); return r[k];}
+/* 夸计数：RPC 在线时走云端（跨设备同步），未建表/断网自动回退本地 LS */
+function loadReacts(){
+  var d=dateOf(0);
+  return rpcRetry("t_family_react_list",{p_hid:state.hid,p_date:d}).then(function(rs){
+    state._reactsOnline=true; state._reacts=state._reacts||{};
+    (Array.isArray(rs)?rs:[]).forEach(function(x){ state._reacts[d+"|"+x.meal+"|"+x.member_id]=+x.n; });
+    return state._reacts;
+  }).catch(function(){ state._reactsOnline=false; state._reacts=state._reacts||{}; });
+}
+function getReactN(k){
+  if(state._reactsOnline) return (state._reacts||{})[k]||0;
+  return getReacts()[k]||0;
+}
+function addReacts(k,n){
+  if(state._reactsOnline!==false){
+    var kp=k.split("|");
+    return rpcRetry("t_family_react_add",{p_hid:state.hid,p_date:kp[0],p_meal:kp[1],p_member:+kp[2],p_add:n})
+      .then(function(r){ var t=(r&&typeof r==="object")?(r.n||r.total||0):r; state._reacts[k]=+t; return +t; })
+      .catch(function(){ state._reactsOnline=false; var r2=getReacts(); r2[k]=(r2[k]||0)+n; localStorage.setItem("family_reacts",JSON.stringify(r2)); return r2[k]; });
+  }
+  var r=getReacts(); r[k]=(r[k]||0)+n; localStorage.setItem("family_reacts",JSON.stringify(r)); return Promise.resolve(r[k]);
+}
+function refreshReactsUI(app){
+  app.querySelectorAll('.react').forEach(function(b){
+    var n=getReactN(b.dataset.rk);
+    b.classList.toggle('ghost',!n);
+    b.innerHTML=n?'❤ 已夸 · '+n:'🤍 夸一句';
+  });
+}
 function injectReacts(app){
-  var rs=getReacts();
   app.querySelectorAll('.sum-card .who').forEach(function(w,i){
     if(w.querySelector('.react')) return;
     var card=w.closest('.sum-card'); var meal=card&&card.dataset.meal;
     var av=w.querySelector('.av'); var nick=av?av.nextElementSibling:null;
     var m=state.members.filter(function(x){return w.textContent.indexOf(x.nick)>=0;})[0];
     if(!m||!meal) return;
-    var k=dateOf(0)+"|"+meal+"|"+m.id; var n=rs[k]||0;
+    var k=dateOf(0)+"|"+meal+"|"+m.id; var n=getReactN(k);
     w.children[1].insertAdjacentHTML('beforeend','<button class="react'+(n?"":" ghost")+'" data-rk="'+k+'">'+(n?"❤ 已夸 · "+n:"🤍 夸一句")+'</button>');
   });
 }
@@ -1986,6 +2013,7 @@ function postRender(){
   _lastView=state.view;
   if(state.view==="summary"){
     injectReacts(app);
+    if(state._reactsOnline===undefined) loadReacts().then(function(){ refreshReactsUI(app); });
     if(state._ceremony&&state._ceremony.date===dateOf(0)){
       app.querySelectorAll('.sum-card').forEach(function(c){
         var h=c.querySelector('.tl-h')||c.querySelector('h2'); if(h&&h.textContent.indexOf(MEALS[state._ceremony.meal])>=0) stampCard(c,state._ceremony.meal);
@@ -2002,7 +2030,7 @@ document.addEventListener('click',function(e){
   var rc=e.target.closest('.react');
   if(rc){var r2=rc.getBoundingClientRect(); burst(r2.left+18,r2.top+r2.height/2,10,['#C2410C','#E8A23D','#D96C4F']);
     rc.classList.add('bump'); setTimeout(function(){rc.classList.remove('bump');},500);
-    var n=addReacts(rc.dataset.rk,1); rc.classList.remove('ghost'); rc.innerHTML='❤ 已夸 · '+n; return;}
+    addReacts(rc.dataset.rk,1).then(function(n){ rc.classList.remove('ghost'); rc.innerHTML='❤ 已夸 · '+n; }); return;}
   var hb=e.target.closest('#echoToast .hb');
   if(hb){var r3=hb.getBoundingClientRect(); burst(r3.left+17,r3.top+17,10,['#C2410C','#E8A23D','#D96C4F']);
     var p=hb.dataset.echo.split("|"); var m=state.members.filter(function(x){return x.id===+p[0];})[0];
