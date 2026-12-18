@@ -1144,6 +1144,7 @@ function renderHome(app,bar){
   /* 今日三餐状态条（首屏聚合） */
   if(state._ordersDate!==todayStr()){
     refreshSummary().then(function(){ state._ordersDate=todayStr(); var el=document.getElementById("statusRow"); if(el){ el.innerHTML=statusCards(); bindStatus(el); }
+    var mc=document.querySelector(".greet>.mascot"); if(mc){ var tmp=document.createElement("div"); tmp.innerHTML=mascotSVG(mascotState()); mc.replaceWith(tmp.firstChild); }
     var km=document.getElementById("kcalMark"); if(km&&todayTotal()) km.innerHTML=todayTotal().toLocaleString("en-US")+" kcal"; });
   }
   /* Hero：品牌 + 天气牌（日期+小猫） */
