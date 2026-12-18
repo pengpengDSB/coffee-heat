@@ -1,6 +1,12 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+<link rel="preload" as="image" href="img/dishes/kelejichi.jpg">
+<link rel="preload" as="image" href="img/dishes/tudoushaoji.jpg">
+<link rel="preload" as="image" href="img/dishes/gongbaojiding.jpg">
+<link rel="preload" as="image" href="img/dishes/ganbiancaihua.jpg">
+<link rel="preload" as="image" href="img/dishes/shousibaocai.jpg">
+<link rel="preload" as="image" href="img/dishes/qingzhengluyu.jpg">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>家味小厨 · 报餐</title>
@@ -702,6 +708,79 @@ body{background:linear-gradient(170deg,#F6F1E8 0%,#FAF6EF 50%,#FDFBF6 100%);back
 .dish:not(.rec-card).picked .info::after{top:50%;transform:translateY(-50%);right:42px}
 
 @media(max-width:360px){ .dish-grid{grid-template-columns:1fr} }
+
+/* ===== v8.6 签名时刻 + 动效包 ===== */
+.sum-card{position:relative}
+.stamp{position:absolute;bottom:-26px;right:-4px;width:82px;height:82px;border:3px solid rgba(194,65,12,.8);border-radius:50%;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;transform:rotate(-12deg);z-index:4;
+  color:#C2410C;font-family:'Maobi','PingFang SC',sans-serif;font-size:27px;line-height:1;mix-blend-mode:multiply;opacity:.93;
+  outline:2px solid rgba(194,65,12,.45);outline-offset:3px;background:radial-gradient(circle,rgba(194,65,12,.10),rgba(194,65,12,0) 72%)}
+.stamp small{font-size:10px;font-family:'PingFang SC',sans-serif;font-weight:700;letter-spacing:1px;margin-top:3px}
+.sum-card.stamped .st-ok{visibility:hidden}
+@keyframes stampIn{0%{opacity:0;transform:rotate(-34deg) scale(2.2)}55%{opacity:1;transform:rotate(-9deg) scale(.93)}78%{transform:rotate(-14deg) scale(1.05)}100%{opacity:1;transform:rotate(-12deg) scale(1)}}
+.stamp.play{animation:stampIn .6s cubic-bezier(.22,1.2,.36,1) both}
+.stamp.play::after{content:"";position:absolute;inset:-3px;border-radius:50%;border:2px solid rgba(194,65,12,.5);animation:inkRing .7s .1s ease-out both}
+@keyframes inkRing{0%{opacity:.8;transform:scale(.7)}100%{opacity:0;transform:scale(1.5)}}
+.cf{position:absolute;width:9px;height:13px;z-index:3;border-radius:2px}
+.cf.fly{animation:cfFly .95s cubic-bezier(.2,.7,.3,1) both}
+@keyframes cfFly{0%{opacity:0;transform:translate(0,0) rotate(0) scale(.4)}18%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(var(--rot)) scale(1)}}
+.praise{margin:34px 6px 0;font-family:'Maobi','PingFang SC',sans-serif;font-size:18px;color:#9C3208;transform:rotate(-1.2deg)}
+.praise.play{animation:praiseIn .8s .4s cubic-bezier(.3,.8,.3,1) both}
+@keyframes praiseIn{0%{opacity:0;clip-path:inset(0 100% 0 0);transform:translateX(-8px) rotate(-1.2deg)}100%{opacity:1;clip-path:inset(0 0 0 0);transform:translateX(0) rotate(-1.2deg)}}
+#echoToast{position:fixed;top:10px;left:50%;transform:translateX(-50%);width:min(362px,93vw);z-index:60;
+  background:#FFFDF8;border-radius:18px;box-shadow:0 10px 30px rgba(90,50,20,.18);padding:11px 14px;display:flex;align-items:center;gap:10px}
+#echoToast .av{font-size:26px;animation:avBounce 1.1s cubic-bezier(.34,1.56,.64,1) infinite}
+@keyframes avBounce{0%,100%{transform:translateY(0)}40%{transform:translateY(-5px)}}
+#echoToast .tx{flex:1;min-width:0}
+#echoToast b{display:block;font-size:14px}
+#echoToast span{font-size:12px;color:var(--soft)}
+#echoToast .hb{width:34px;height:34px;border-radius:99px;background:var(--terra-soft);color:#C2410C;font-size:16px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+#echoToast.play{animation:toastIn .55s cubic-bezier(.22,1.4,.36,1) both}
+@keyframes toastIn{0%{opacity:0;transform:translateX(-50%) translateY(-130%)}100%{opacity:1;transform:translateX(-50%) translateY(0)}}
+#echoToast.out{animation:toastOut .4s ease-in both}
+@keyframes toastOut{to{opacity:0;transform:translateX(-50%) translateY(-130%)}}
+.pt{position:fixed;width:7px;height:7px;border-radius:99px;z-index:80;pointer-events:none;animation:ptFly .62s ease-out both}
+@keyframes ptFly{0%{opacity:1;transform:translate(0,0) scale(1)}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.3)}}
+.react{display:inline-flex;align-items:center;gap:5px;margin-top:7px;padding:4px 12px;border-radius:99px;font-size:12px;font-weight:700;background:var(--terra-soft);color:#9C3208;transition:transform .18s cubic-bezier(.34,1.56,.64,1)}
+.react.ghost{background:none;border:1.5px dashed #D9B48C;color:#A98467}
+.react:active{transform:scale(.9)}
+.react.bump{animation:heartPop .45s cubic-bezier(.34,1.56,.64,1)}
+#app .hero{transition:color .4s ease;border-radius:20px;padding:13px 16px;margin-top:4px}
+#app .hero.skin-fade{animation:heroFade .55s ease both}
+@keyframes heroFade{0%{opacity:.25;transform:translateY(-4px)}100%{opacity:1;transform:none}}
+#app[data-skin="night"] .hero{background:linear-gradient(135deg,#3E2A1E,#5C3B26);color:#FBF3E4}
+#app[data-skin="night"] .hero .t b{color:#FBF3E4}
+#app[data-skin="night"] .hero .t span{color:#D9C4A8}
+#app[data-skin="night"] .hero .weather{color:#F0E0C6}
+#app[data-skin="night"] .hero .weather small{color:#C9AE8C}
+#app[data-skin="night"] .hero .logo svg{stroke:#F3E2C8}
+#app[data-skin="dusk"] .hero{background:linear-gradient(135deg,#F6DCC0,#EFC09A)}
+#app[data-skin="morning"] .hero{background:linear-gradient(135deg,#FBEAD2,#FDF6E8)}
+#app[data-skin="noon"] .hero{background:linear-gradient(135deg,#E7EED8,#F8F6E8)}
+#app.dir-l{animation:dirL .3s cubic-bezier(.22,1,.36,1) both}
+#app.dir-r{animation:dirR .3s cubic-bezier(.22,1,.36,1) both}
+@keyframes dirL{0%{opacity:0;transform:translateX(26px)}100%{opacity:1;transform:none}}
+@keyframes dirR{0%{opacity:0;transform:translateX(-26px)}100%{opacity:1;transform:none}}
+.cb.ink{animation:cbPop .38s cubic-bezier(.34,1.56,.64,1)}
+@keyframes cbPop{0%{transform:scale(.7)}60%{transform:scale(1.18)}100%{transform:scale(1)}}
+.fam-head{background:linear-gradient(150deg,#FFFDF8,#FAEBD7);border-radius:22px;padding:16px 16px 14px;margin-top:14px;box-shadow:var(--sh)}
+.fam-head .r1{display:flex;align-items:center;gap:12px}
+.fam-head .avs{display:flex}
+.fam-head .avs span{width:44px;height:44px;border-radius:99px;background:#fff;border:3px solid #FFFDF8;display:flex;align-items:center;justify-content:center;font-size:23px;box-shadow:0 3px 8px rgba(90,50,20,.14);animation:avPop .5s cubic-bezier(.34,1.56,.64,1) both}
+.fam-head .avs span+span{margin-left:-12px;animation-delay:.12s}
+@keyframes avPop{0%{opacity:0;transform:scale(.4)}100%{opacity:1;transform:scale(1)}}
+.fam-head b{font-family:'Maobi','PingFang SC',sans-serif;font-weight:400;font-size:26px;line-height:1.1;display:block}
+.fam-head .st{font-size:12px;color:#9C3208;font-weight:700}
+.fam-head .r2{display:flex;margin-top:13px;border-top:1px dashed var(--line);padding-top:11px}
+.fam-head .cell{flex:1;text-align:center}
+.fam-head .cell+.cell{border-left:1px dashed var(--line)}
+.fam-head .cell b{font-size:22px}
+.fam-head .cell b.txt{font-size:16px;padding-top:5px}
+.fam-head .cell span{display:block;font-size:11px;color:var(--soft);margin-top:2px}
+@media (prefers-reduced-motion: reduce){
+  .stamp.play,.cf.fly,.praise.play,#echoToast.play,#echoToast .av,.pt,#app.dir-l,#app.dir-r,.cb.ink,.fam-head .avs span,#app .hero.skin-fade{animation:none!important}
+  .cf.fly{opacity:0}
+}
 </style>
 </head>
 <body>
@@ -803,8 +882,12 @@ async function refreshCatalog(){
 function dateOf(off){ var d=new Date(); d.setDate(d.getDate()+off); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
 function dayLabel(off){ return off===0?"今天":(off===1?"明天":""); }
 function nickOf(){ var m=state.members.filter(function(x){ return x.id===state.member; })[0]; return m?(m.avatar+" "+m.nick):"家人"; }
+function skinNow(){var h=new Date().getHours();return h<5?"night":h<10?"morning":h<14?"noon":h<20?"dusk":"night";}
+function skinQuote(){return {morning:"早上的灶台，从一顿热的开始",noon:"中午吃饱，下午才有力气",dusk:"傍晚的厨房，等一个报餐的人",night:"夜深了，先想想明天吃啥"}[skinNow()];}
 function brandHead(){
-  return '<div class="brandhead"><div class="b-logo" style="font-size:0;width:32px;height:32px;display:flex;align-items:center;justify-content:center">'+BOWL_SVG+'</div><div><b>家味小厨</b><span>家常有味 · 心里有你</span></div></div>';
+  var d=new Date(),wd="周"+"日一二三四五六".charAt(d.getDay());
+  return '<div class="hero"><div class="l"><span class="logo">'+BOWL_SVG+'</span><div class="t"><b>家味小厨</b><span>家常有味 · 心里有你</span></div></div>'+
+    '<div class="weather"><span class="w-ic">'+(skinNow()==="night"?M_MOON:M_CLOUDSUN)+'</span><span>'+(d.getMonth()+1)+'/'+d.getDate()+'<small>'+wd+' · 家的味道</small></span></div></div>';
 }
 
 async function boot(){
@@ -965,8 +1048,9 @@ function renderHome(app,bar){
     var on=state.picks.indexOf(d.id)>=0;
     var img=dishImg(d.name);
     var fav=favs.indexOf(d.id)>=0;
+    var pa=(i||0)<4?' loading="eager" fetchpriority="high"':' loading="lazy"';
     return '<div class="dish'+(on?" picked":"")+'" data-d="'+d.id+'" style="--i:'+(i||0)+'">'+
-      '<div class="ph-wrap">'+(img?'<img class="ph" src="'+img+'" loading="lazy" alt="'+esc(d.name)+'">':'<div class="ph ph-emoji">'+ICONS.pot+'</div>')+
+      '<div class="ph-wrap">'+(img?'<img class="ph" src="'+img+'"'+pa+' alt="'+esc(d.name)+'">':'<div class="ph ph-emoji">'+ICONS.pot+'</div>')+
         (d.kcal?'<span class="kcal-badge">'+Math.round(d.kcal)+' 大卡</span>':'')+'</div>'+
       '<div class="info"><b>'+esc(d.name)+'</b>'+
         '<button class="fav'+(fav?" on":"")+'" data-fav="'+d.id+'">'+M_HEART+'</button>'+
@@ -984,7 +1068,7 @@ function renderHome(app,bar){
   /* 问候 + 家常话 */
   var mealQ=state.meal==="breakfast"?"早上想吃啥？":state.meal==="lunch"?"中午想吃啥？":"今晚想吃啥？";
   var greet='<div class="greet"><h1><span class="hrt a">✦</span>'+esc(state.members.filter(function(m){return m.id===state.member;})[0].nick)+'，'+mealQ+'<span class="hrt b">✦</span></h1>'+
-    '<div class="quote">好好吃饭，就是幸福的日常</div></div>';
+    '<div class="quote">'+skinQuote()+'</div></div>';
   /* 轻量报餐语境入口：一行小字，点开抽屉里选身份+餐次 */
   var meM=state.members.filter(function(m){return m.id===state.member;})[0];
   var mealName=dayLabel(state.day)+" · "+MEALS[state.meal];
@@ -1072,6 +1156,7 @@ async function refreshSummary(){
   try{
     state.orders=await rpc("t_family_orders",{p_hid:state.hid,p_date:dateOf(0)});
   }catch(e){ state.orders=[]; }
+  echoCheck();
 }
 function renderSummary(app,bar){
   var TIMES={breakfast:"08:00",lunch:"12:00",dinner:"18:00"};
@@ -1630,7 +1715,7 @@ async function renderHistoryMobile(app,bar){
   var body='<div class="lead" style="margin-top:4px">'+date.replace(/-/g,"/")+'</div>';
   ["breakfast","lunch","dinner"].forEach(function(mm){
     var os=orders.filter(function(o){ return o.meal===mm; });
-    body+='<div class="sum-card"><h2>'+(mm==="breakfast"?M_SUNRISE:mm==="lunch"?M_SUN:M_MOON)+' '+MEALS[mm]+'<span class="pill-n">'+os.length+' 人已报</span></h2>';
+    body+='<div class="sum-card" data-meal="'+mm+'"><h2>'+(mm==="breakfast"?M_SUNRISE:mm==="lunch"?M_SUN:M_MOON)+' '+MEALS[mm]+'<span class="pill-n">'+os.length+' 人已报</span></h2>';
     if(!os.length) body+='<div class="empty">没人报这一餐</div>';
     os.forEach(function(o){
       var mm2=state.members.filter(function(x){ return x.id===o.member_id; })[0];
@@ -1665,6 +1750,8 @@ async function submit(){
   var btn=document.getElementById("goSubmit"); btn.disabled=true; btn.textContent="提交中…";
   try{
     await rpc("t_family_submit",{p_hid:state.hid,p_member:state.member,p_date:dateOf(state.day),p_meal:state.meal,p_dishes:state.picks,p_note:state.note||""});
+    await refreshSummary();
+    state._ceremony={meal:state.meal,date:dateOf(state.day)};
     toast("报好了，做饭的人会看到");
     state.picks=[]; state.note="";
     go("summary");
@@ -1676,6 +1763,139 @@ function toast(msg){
   var t=document.createElement("div"); t.className="toast"; t.textContent=msg;
   document.body.appendChild(t); setTimeout(function(){ t.remove(); },2200);
 }
+
+/* ---------- v8.6 签名时刻 / 动效包 / 家庭头 ---------- */
+var _lastView=null, _VORDER=["summary","week","home","buy","me","admin","ings","history","settings","members"];
+function burst(x,y,n,colors){
+  for(var i=0;i<(n||8);i++){
+    var a=Math.PI*2*i/(n||8), d=26+Math.random()*22;
+    var sp=document.createElement('span'); sp.className='pt';
+    sp.style.left=x+'px'; sp.style.top=y+'px';
+    sp.style.background=(colors||['#C2410C','#E8A23D','#7E8B5E'])[i%3];
+    sp.style.setProperty('--dx',Math.cos(a)*d+'px'); sp.style.setProperty('--dy',Math.sin(a)*d+'px');
+    document.body.appendChild(sp); setTimeout(function(el){return function(){el.remove();};}(sp),700);
+  }
+}
+var _CFVEC=[[-46,-64,-140],[10,-84,90],[52,-60,-200],[76,-24,160],[88,18,-120],[64,52,200],[24,72,-160],[-16,64,120],[-44,30,-220],[-56,-16,180]];
+function playCeremony(card){
+  var st=card.querySelector('.stamp'); if(st){st.classList.add('play');}
+  card.querySelectorAll('.cf').forEach(function(c,i){
+    var v=_CFVEC[i%_CFVEC.length];
+    c.style.setProperty('--dx',v[0]+'px'); c.style.setProperty('--dy',v[1]+'px'); c.style.setProperty('--rot',v[2]+'deg');
+    c.classList.add('fly');
+  });
+  var pr=card.nextElementSibling; if(pr&&pr.classList.contains('praise')) pr.classList.add('play');
+}
+function stampCard(card,meal){
+  if(card.classList.contains('stamped')) return;
+  card.classList.add('stamped');
+  var d=new Date();
+  var cf=_CFVEC.map(function(c){return '<span class="cf" style="right:'+(c[0]-20)+'px;bottom:'+(c[1]+10)+'px;background:'+['#C2410C','#E8A23D','#7E8B5E'][_CFVEC.indexOf(c)%3]+'"></span>';}).join("");
+  card.insertAdjacentHTML('beforeend','<div class="stamp">已报<small>'+(d.getMonth()+1)+'/'+d.getDate()+' · 家味</small></div>'+cf);
+  var praise={breakfast:"早上的灶台，有着落了 ✦",lunch:"中午这一餐，稳了 ✦",dinner:"今晚的厨房，有着落了 ✦"}[meal]||"这一餐，稳了 ✦";
+  card.insertAdjacentHTML('afterend','<div class="praise">'+praise+'</div>');
+  playCeremony(card);
+}
+function echoCheck(){
+  var key="family_seen_"+state.hid;
+  var others=(state.orders||[]).filter(function(o){return o.member_id!==state.member;});
+  var sig=others.map(function(o){return o.member_id+o.meal+(o.dish_ids||[]).join(",");}).join("|");
+  var prev=localStorage.getItem(key);
+  localStorage.setItem(key,sig);
+  if(prev===null||prev===sig||!others.length) return;
+  var o=others[others.length-1];
+  var m=state.members.filter(function(x){return x.id===o.member_id;})[0];
+  var d0=dishById((o.dish_ids||[])[0]);
+  var q=d0&&DISH_QUOTE[d0.name]?" · “"+DISH_QUOTE[d0.name]+"”":"";
+  var t=document.getElementById('echoToast'); if(t) t.remove();
+  document.body.insertAdjacentHTML('beforeend','<div id="echoToast" class="play"><span class="av">'+esc(m?m.avatar:"🙂")+'</span><div class="tx"><b>'+esc(m?m.nick:"家人")+'刚报了'+MEALS[o.meal]+'</b><span>'+esc(d0?d0.name:"") +q+'</span></div><button class="hb" data-echo="'+o.member_id+'|'+o.meal+'">❤</button></div>');
+  setTimeout(function(){var x=document.getElementById('echoToast'); if(x){x.classList.add('out'); setTimeout(function(){x.remove();},450);}},4200);
+}
+function reactKey(o){return dateOf(0)+"|"+o.meal+"|"+o.member_id;}
+function getReacts(){try{return JSON.parse(localStorage.getItem("family_reacts")||"{}");}catch(e){return {};}}
+function addReacts(k,n){var r=getReacts(); r[k]=(r[k]||0)+n; localStorage.setItem("family_reacts",JSON.stringify(r)); return r[k];}
+function injectReacts(app){
+  var rs=getReacts();
+  app.querySelectorAll('.sum-card .who').forEach(function(w,i){
+    if(w.querySelector('.react')) return;
+    var card=w.closest('.sum-card'); var meal=card&&card.dataset.meal;
+    var av=w.querySelector('.av'); var nick=av?av.nextElementSibling:null;
+    var m=state.members.filter(function(x){return w.textContent.indexOf(x.nick)>=0;})[0];
+    if(!m||!meal) return;
+    var k=dateOf(0)+"|"+meal+"|"+m.id; var n=rs[k]||0;
+    w.children[1].insertAdjacentHTML('beforeend','<button class="react'+(n?"":" ghost")+'" data-rk="'+k+'">'+(n?"❤ 已夸 · "+n:"🤍 夸一句")+'</button>');
+  });
+}
+function weekStats(){
+  if(state._ws) return Promise.resolve(state._ws);
+  var dates=[]; for(var i=6;i>=0;i--) dates.push(dateOf(-i));
+  return Promise.all(dates.map(function(d){return rpc("t_family_orders",{p_hid:state.hid,p_date:d}).catch(function(){return [];});}))
+    .then(function(all){
+      var days=0,streak=0,weekCount=0,mode={};
+      all.forEach(function(os,i){
+        if(os.length){days++; weekCount+=os.length;}
+        os.forEach(function(o){(o.dish_ids||[]).forEach(function(id){var d=dishById(id); if(d) mode[d.name]=(mode[d.name]||0)+1;});});
+      });
+      for(var j=all.length-1;j>=0;j--){ if(all[j].length) streak++; else break; }
+      var top="—",mx=0; Object.keys(mode).forEach(function(k){if(mode[k]>mx){mx=mode[k];top=k;}});
+      state._ws={days:days,streak:streak,weekCount:weekCount,top:top};
+      return state._ws;
+    });
+}
+function countUp(el,target){
+  var t0=performance.now();
+  (function tick(t){var k=Math.min(1,(t-t0)/800); el.textContent=Math.round(target*(1-Math.pow(1-k,3))); if(k<1) requestAnimationFrame(tick);})(t0);
+}
+function famHead(app){
+  if(app.querySelector('.fam-head')) return;
+  var h1=app.querySelector('h1'); if(!h1||h1.textContent.trim()!=="我的") return;
+  var avs=state.members.map(function(m){return '<span>'+esc(m.avatar)+'</span>';}).join("");
+  h1.insertAdjacentHTML('beforebegin','<div class="fam-head"><div class="r1"><div class="avs">'+avs+'</div><div><b>我们家</b><span class="st" id="famStreak">…</span></div></div>'+
+    '<div class="r2"><div class="cell"><b id="fw1">0</b><span>本周报餐 / 次</span></div><div class="cell"><b id="fw2">0</b><span>收藏 / 道</span></div><div class="cell"><b class="txt" id="fw3">…</b><span>我家拿手菜</span></div></div></div>');
+  var favs=[]; try{favs=JSON.parse(localStorage.getItem(LS_FAV)||"[]");}catch(e){}
+  countUp(document.getElementById('fw2'),favs.length);
+  weekStats().then(function(ws){
+    var st=document.getElementById('famStreak'); if(st) st.textContent="近 7 天一起报餐 "+ws.days+" 天 · 连续 "+ws.streak+" 天";
+    var a=document.getElementById('fw1'); if(a) countUp(a,ws.weekCount);
+    var b=document.getElementById('fw3'); if(b) b.textContent=ws.top;
+  });
+}
+function postRender(){
+  var app=document.getElementById('app'); if(!app) return;
+  app.setAttribute('data-skin',skinNow());
+  var wic=app.querySelector('.hero .w-ic'); if(wic) wic.innerHTML=(skinNow()==="night"?M_MOON:M_CLOUDSUN);
+  if(_lastView&&_lastView!==state.view){
+    var a=_VORDER.indexOf(_lastView), b=_VORDER.indexOf(state.view);
+    if(a>=0&&b>=0&&a!==b){ app.classList.remove('dir-l','dir-r'); void app.offsetWidth; app.classList.add(b>a?'dir-l':'dir-r'); }
+  }
+  _lastView=state.view;
+  if(state.view==="summary"){
+    injectReacts(app);
+    if(state._ceremony&&state._ceremony.date===dateOf(0)){
+      app.querySelectorAll('.sum-card').forEach(function(c){
+        var h=c.querySelector('h2'); if(h&&h.textContent.indexOf(MEALS[state._ceremony.meal])>=0) stampCard(c,state._ceremony.meal);
+      });
+    }
+  }
+  if(state.view==="admin") famHead(app);
+}
+var _renderInner=render;
+render=function(){ _renderInner(); postRender(); };
+document.addEventListener('click',function(e){
+  var f=e.target.closest('[data-fav]');
+  if(f){var r=f.getBoundingClientRect(); burst(r.left+r.width/2,r.top+r.height/2,8); return;}
+  var rc=e.target.closest('.react');
+  if(rc){var r2=rc.getBoundingClientRect(); burst(r2.left+18,r2.top+r2.height/2,10,['#C2410C','#E8A23D','#D96C4F']);
+    rc.classList.add('bump'); setTimeout(function(){rc.classList.remove('bump');},500);
+    var n=addReacts(rc.dataset.rk,1); rc.classList.remove('ghost'); rc.innerHTML='❤ 已夸 · '+n; return;}
+  var hb=e.target.closest('#echoToast .hb');
+  if(hb){var r3=hb.getBoundingClientRect(); burst(r3.left+17,r3.top+17,10,['#C2410C','#E8A23D','#D96C4F']);
+    var p=hb.dataset.echo.split("|"); var m=state.members.filter(function(x){return x.id===+p[0];})[0];
+    if(m) addReacts(dateOf(0)+"|"+p[1]+"|"+m.id,1);
+    var t=document.getElementById('echoToast'); if(t){t.classList.add('out'); setTimeout(function(){t.remove();},450);} return;}
+  var bk=e.target.closest('.buy-card');
+  if(bk){var cb=bk.querySelector('.cb'); if(cb){cb.classList.remove('ink'); void cb.offsetWidth; cb.classList.add('ink');}}
+},true);
 boot();
 </script>
 </body>
