@@ -534,6 +534,7 @@ body{background:linear-gradient(170deg,#F6F1E8 0%,#FAF6EF 50%,#FDFBF6 100%);back
 .tc-l{display:flex;align-items:center}
 .tc-delta{margin-left:auto;font-size:11px;font-weight:800;color:rgba(255,255,255,.85);background:rgba(255,255,255,.14);padding:3px 9px;border-radius:99px}
 .tc-delta.good{color:#C4ECCB;background:rgba(96,168,112,.28)}
+.tc-delta:empty{display:none}
 
 @media(max-width:360px){ .dish-grid{grid-template-columns:1fr} }
 </style>
@@ -949,10 +950,7 @@ function renderSummary(app,bar){
     html+='<button class="link-go" data-fill="'+mm+'">'+(mineDone?"改我的报餐 →":"去报这餐 →")+'</button></div></div>';
   });
   html+='</div>'+
-    '<div class="total-card"><div class="tc-l">今日全家 · '+(state.orders||[]).length+' 人份报餐</div>'+
-    '<div class="tc-num">'+(total?Math.round(total).toLocaleString("en-US"):"0")+'<span>kcal</span></div>'+
-    '<div class="tc-sub">好好吃饭，就是最温暖的日常 ✦</div></div>';
-  html+='<div class="total-card"><div class="tc-l">今日全家 · '+(state.orders||[]).length+' 人份报餐<span class="tc-delta" id="tcDelta"></span></div>'+
+    '<div class="total-card"><div class="tc-l">今日全家 · '+(state.orders||[]).length+' 人份报餐<span class="tc-delta" id="tcDelta"></span></div>'+
     '<div class="tc-num">'+(total?total.toLocaleString("en-US"):"0")+'<span>kcal</span></div>'+
     '<div class="tc-sub">好好吃饭，就是最温暖的日常 ✦</div></div>';
   app.innerHTML=html;
