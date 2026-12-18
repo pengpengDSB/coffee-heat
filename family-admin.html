@@ -561,7 +561,8 @@ function openMemberModal(id){
 
 /* ---------- 采购清单 ---------- */
 function renderBuy(main){
-  var html='<div class="head"><div><h1>采购清单</h1><div class="sub">选中菜 → 食材并集 · 同食材求和 · 按商超动线分组；勾掉家里已有的</div></div></div>';
+  var html='<div class="head"><div><h1>采购清单</h1><div class="sub">选中菜 → 食材并集 · 同食材求和 · 按商超动线分组；勾掉家里已有的</div></div>'+
+    '<div style="display:flex;gap:8px"><button class="btn ghost" id="buyCopy">💬 发微信（复制文本）</button><button class="btn ghost" id="buyPrint">🖨 打印</button></div></div>';
   /* 选菜区 */
   html+='<div class="card" style="margin-bottom:14px"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">'+
     '<span style="font-size:13px;color:var(--ink-soft)">选菜：</span>'+
@@ -610,6 +611,54 @@ function renderBuy(main){
       row.classList.toggle("got");
     });
   });
+  /* 导出：微信文本 + 打印视图（都用同一份聚合 agg，勾掉项带「家里有」状态） */
+  function exportLines(){
+    var lines=[];
+    var selNames=state.buyDishes.map(function(id){ var d=dishById(id); return d?d.name:""; }).filter(Boolean);
+    lines.push("🛒 采购清单 · "+todayStr()+"（"+selNames.length+" 道菜）");
+    if(selNames.length) lines.push("菜："+selNames.join("、"));
+    lines.push("");
+    var total=0;
+    BUY_CATS.forEach(function(bc){
+      var items=Object.keys(agg).filter(function(k){ return agg[k].cat===bc; });
+      if(!items.length) return;
+      lines.push("【"+bc+"】");
+      items.sort(function(a,b){ return agg[b].qty-agg[a].qty; }).forEach(function(k){
+        var it=agg[k];
+        var got=state.buyChecked[state.hid+"|"+k];
+        var amt=it.anyQty?"适量":(Math.round(it.qty*10)/10)+(it.unit==="适量"?"":" "+it.unit);
+        total++;
+        lines.push((got?"[家里有✓] ":"")+k+" "+amt);
+      });
+      lines.push("");
+    });
+    lines.push("共 "+total+" 项；[家里有✓] 的已在家，不用买");
+    return lines.join("\n");
+  }
+  document.getElementById("buyCopy").addEventListener("click",function(){
+    var txt=exportLines();
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(txt).then(function(){ toast("已复制，直接粘贴发家人微信 ✓"); },function(){ showExportModal(txt); });
+    }else{ showExportModal(txt); }
+  });
+  document.getElementById("buyPrint").addEventListener("click",function(){
+    var txt=exportLines();
+    var w=window.open("","_blank");
+    if(!w){ toast("浏览器拦了弹窗，允许后重试"); return; }
+    w.document.write('<html><head><title>采购清单 '+todayStr()+'</title><style>'+
+      'body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;max-width:420px;margin:24px auto;padding:0 16px;color:#222}'+
+      'h1{font-size:20px;margin:0 0 4px}date{color:#888;font-size:13px}'+
+      'pre{white-space:pre-wrap;font-family:inherit;font-size:15px;line-height:1.9;margin:12px 0;border-top:1px dashed #bbb;padding-top:12px}'+
+      '.pb{display:block;margin:24px auto 0;padding:10px 22px;border:1px solid #bbb;border-radius:10px;background:#fff;font-size:14px}'+
+      '@media print{.pb{display:none}}'+
+      '</style></head><body><h1>🛒 家味小厨 · 采购清单</h1><div style="color:#888;font-size:13px">'+todayStr()+'</div><pre>'+esc(txt)+'</pre><button class="pb" onclick="window.print()">打印这份清单</button></body></html>');
+    w.document.close();
+  });
+  function showExportModal(txt){
+    var m=document.getElementById("modal");
+    m.innerHTML='<div class="mask"><div class="modal"><h2>采购清单文本</h2><div class="modal-body"><textarea style="width:100%;height:260px;font-size:13px" readonly>'+esc(txt)+'</textarea><div class="hint">长按/全选复制，发给家人</div></div><div class="modal-foot"><button class="btn ghost" id="mCancel">关闭</button></div></div></div>';
+    document.getElementById("mCancel").addEventListener("click",function(){ m.innerHTML=""; });
+  }
 }
 function bindBuy(main){
   main.querySelectorAll("[data-bd]").forEach(function(b){
