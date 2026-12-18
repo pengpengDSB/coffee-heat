@@ -171,6 +171,14 @@ h1{font-size:21px;letter-spacing:.02em;font-weight:800}
 .dcard .meta{font-size:11.5px;color:var(--ink-soft);margin-top:0;line-height:1.9}
 /* 配料库页 .buy-item 复用已有样式 */
 
+
+/* ===== 缺图汇总卡 ===== */
+.miss-card{display:flex;align-items:center;gap:14px;margin-top:14px;padding:14px 18px;background:var(--terra-soft);
+  border-radius:var(--r-lg);box-shadow:var(--sh),var(--sh-in)}
+.miss-card b{font-size:13.5px;color:var(--terra)}
+.miss-card .meta{font-size:12px;color:var(--ink-soft)}
+.miss-card #copyMiss{flex-shrink:0}
+
 </style>
 </head>
 <body>
@@ -404,6 +412,14 @@ function renderDishes(main){
     html+='<div class="card" style="text-align:center;padding:44px;color:var(--ink-soft)">'+
       '菜谱库还是空的<br><span style="font-size:12px">点右上「导入 24 道家常菜」一键灌入；也可以「＋ 录菜」自录一道</span></div>';
   }
+  /* 缺图汇总：没有配图的菜一键收集，复制清单发给豆包批量生成 */
+  var miss=state.dishes.filter(function(d){ return !DISH_IMG[d.name]; });
+  if(miss.length){
+    html+='<div class="miss-card"><div class="grow"><b>📷 有 '+miss.length+' 道菜还没配图</b>'+
+      '<div class="meta" style="margin-top:4px">'+miss.map(function(d){ return esc(d.name); }).join('、')+'</div>'+
+      '<div class="hint" style="margin-top:4px">复制清单发给豆包 → 批量生成后推仓库，刷新页面即自动配图</div></div>'+
+      '<button class="btn" id="copyMiss">复制缺图清单</button></div>';
+  }
   html+='<div class="dgrid">';
   list.forEach(function(d){
     var n=(d.ing||[]).length;
@@ -425,6 +441,14 @@ function renderDishes(main){
   document.getElementById("dishQ").addEventListener("input",function(e){ state.dishQuery=e.target.value; renderDishes(document.getElementById("main")); document.getElementById("dishQ").focus(); });
   document.getElementById("addDish").addEventListener("click",function(){ openDishModal(null); });
   document.getElementById("impBtn").addEventListener("click",importSeeds);
+  var cm=document.getElementById("copyMiss");
+  if(cm){ cm.addEventListener("click",function(){
+    var txt='需要生成菜品配图：\n'+miss.map(function(d){ return '- '+d.name; }).join('\n');
+    var done=function(){ toast("缺图清单已复制，发给豆包即可"); };
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(txt).then(done,function(){ legacyCopy(txt)&&done(); });
+    } else legacyCopy(txt)&&done();
+  }); }
   main.querySelectorAll("[data-edit]").forEach(function(b){ b.addEventListener("click",function(){ openDishModal(b.dataset.edit); }); });
   main.querySelectorAll("[data-del]").forEach(function(b){ b.addEventListener("click",async function(){
     if(!confirm("删除这道菜？")) return;
@@ -829,6 +853,12 @@ function renderSettings(main){
   });
 }
 
+function legacyCopy(txt){
+  var t=document.createElement("textarea"); t.value=txt; t.style.position="fixed"; t.style.opacity="0";
+  document.body.appendChild(t); t.select();
+  var ok=false; try{ ok=document.execCommand("copy"); }catch(e){}
+  t.remove(); return ok;
+}
 function toast(msg){
   var t=document.createElement("div"); t.className="toast"; t.textContent=msg;
   document.body.appendChild(t);
