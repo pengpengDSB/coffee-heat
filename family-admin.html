@@ -1202,7 +1202,7 @@ function receiptPosterDataURL(o){
     y+=34;
     c.fillStyle='#8A6544';c.font='13px "PingFang SC","Microsoft YaHei",sans-serif';
     c.fillText(o.date+' · VOL.'+o.vol+' · 家味小厨',x+36,y);
-    y+=22;dash(y);y+=16;
+    y+=22;dash(y,x+rw-110);y+=16;
     var AISLE={'蔬菜':'#E4F0E4','豆制品':'#E4F0E4','调料':'#E4E9F2','粮油调味':'#E4E9F2'};
     rows.forEach(function(r){
       if(r.t==='cat'){
@@ -1219,6 +1219,11 @@ function receiptPosterDataURL(o){
         c.fillText(r.k,x+44,y);
         if(r.got){var w=c.measureText(r.k).width;c.strokeStyle='#A79B8B';c.lineWidth=1.2;c.beginPath();c.moveTo(x+44,y);c.lineTo(x+44+w,y);c.stroke();
           c.fillStyle='#047857';c.font='12px "PingFang SC",sans-serif';c.fillText('家里有',x+44+w+10,y);}
+        c.font='15px "PingFang SC",sans-serif';
+        var qw=c.measureText(r.amt).width;
+        c.font='17px "PingFang SC",sans-serif';
+        var nameEnd=x+44+c.measureText(r.k).width+(r.got?c.measureText('家里有').width*0.72+16:0);
+        c.strokeStyle='rgba(90,70,50,.32)';c.lineWidth=1;c.setLineDash([2,4]);c.beginPath();c.moveTo(nameEnd+10,y+1);c.lineTo(x+rw-40-qw-10,y+1);c.stroke();c.setLineDash([]);
         c.fillStyle=r.got?'#A79B8B':'#8A6544';c.font='15px "PingFang SC",sans-serif';c.textAlign='right';
         c.fillText(r.amt,x+rw-40,y);c.textAlign='left';
         y+=34;
@@ -1237,7 +1242,7 @@ function receiptPosterDataURL(o){
     c.fillText('共 '+total+' 项'+(gotN?' · 家里已有 '+gotN+' 项':'')+(o.showPantry?'':' · 粮油调味常备未列'),x+104,y+24);
     if(o.done){c.save();c.translate(x+rw-92,y+4);c.rotate(-0.2);c.strokeStyle='#B3402A';c.lineWidth=3;c.beginPath();c.arc(0,0,34,0,7);c.stroke();c.lineWidth=1.5;c.beginPath();c.arc(0,0,29,0,7);c.stroke();c.fillStyle='#B3402A';c.font='15px Maobi,"PingFang SC",sans-serif';c.textAlign='center';c.fillText('采购',0,-8);c.fillText('完成',0,12);c.restore();c.textAlign='left';}
     c.restore();
-    function dash(yy){c.strokeStyle='rgba(90,70,50,.4)';c.lineWidth=1.4;c.setLineDash([6,5]);c.beginPath();c.moveTo(x+36,yy);c.lineTo(x+rw-36,yy);c.stroke();c.setLineDash([]);}
+    function dash(yy,right){c.strokeStyle='rgba(90,70,50,.4)';c.lineWidth=1.4;c.setLineDash([6,5]);c.beginPath();c.moveTo(x+36,yy);c.lineTo(right||x+rw-36,yy);c.stroke();c.setLineDash([]);}
     function rr(rx,ry,rw2,rh,r){c.beginPath();c.moveTo(rx+r,ry);c.arcTo(rx+rw2,ry,rx+rw2,ry+rh,r);c.arcTo(rx+rw2,ry+rh,rx,ry+rh,r);c.arcTo(rx,ry+rh,rx,ry,r);c.arcTo(rx,ry,rx+rw2,ry,r);c.closePath();}
     return cv.toDataURL('image/png');
   });
