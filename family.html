@@ -871,10 +871,24 @@ input,textarea{caret-color:#9A3412}
 :focus-visible{outline:2px solid #9A3412;outline-offset:2px}
 .field input:focus,.adm-search:focus,.note-input:focus,.hist-date:focus{outline:2px solid #9A3412;outline-offset:1px}
 .gi{width:1em;height:1em;vertical-align:-.14em;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* ===== v8.13 冷启动骨架屏与失败重试 ===== */
+@keyframes skShimmer{0%{background-position:-320px 0}100%{background-position:320px 0}}
+.sk{border-radius:12px;background:linear-gradient(90deg,#F4EBDD 25%,#FBF5EA 50%,#F4EBDD 75%);background-size:640px 100%;animation:skShimmer 1.4s linear infinite}
+.boot-skel{padding:24px;display:flex;flex-direction:column;gap:16px}
+.boot-skel .sk-h{height:56px;width:60%}
+.boot-skel .sk-row{display:flex;gap:12px}
+.boot-skel .sk-c{height:120px;flex:1}
+.boot-skel .sk-l{height:16px;width:40%}
+.booterr{max-width:420px;margin:12vh auto 0;background:#fff;border:1px solid var(--line);border-radius:20px;padding:32px 28px;text-align:center;box-shadow:var(--sh)}
+.booterr svg{width:56px;height:56px;stroke:var(--terra);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.booterr h2{font-size:18px;margin:12px 0 6px}
+.booterr p{font-size:13px;color:var(--ink-soft);line-height:1.6}
+.booterr .btn{margin-top:16px;width:100%;justify-content:center;padding:12px}
 </style>
 </head>
 <body>
-<div class="wrap" id="app"></div>
+<div class="wrap" id="app"><div class="boot-skel" aria-hidden="true"><div class="sk sk-h"></div><div class="sk-row"><div class="sk sk-c"></div><div class="sk sk-c"></div></div><div class="sk sk-l"></div><div class="sk sk-c" style="height:180px"></div></div></div>
 <div id="bar"></div>
 <div id="modal"></div>
 <div class="tabbar" id="tabbar"></div>

@@ -243,10 +243,24 @@ html{scrollbar-width:thin;scrollbar-color:#EADBCB #FFFBEB}
 ::-webkit-scrollbar-track{background:#FFFBEB}
 u,a{text-underline-offset:3px}
 .gi{width:1em;height:1em;vertical-align:-.14em;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* ===== v8.13 冷启动骨架屏与失败重试 ===== */
+@keyframes skShimmer{0%{background-position:-320px 0}100%{background-position:320px 0}}
+.sk{border-radius:12px;background:linear-gradient(90deg,#F4EBDD 25%,#FBF5EA 50%,#F4EBDD 75%);background-size:640px 100%;animation:skShimmer 1.4s linear infinite}
+.boot-skel{padding:24px;display:flex;flex-direction:column;gap:16px}
+.boot-skel .sk-h{height:56px;width:60%}
+.boot-skel .sk-row{display:flex;gap:12px}
+.boot-skel .sk-c{height:120px;flex:1}
+.boot-skel .sk-l{height:16px;width:40%}
+.booterr{max-width:420px;margin:12vh auto 0;background:#fff;border:1px solid var(--line);border-radius:20px;padding:32px 28px;text-align:center;box-shadow:var(--sh)}
+.booterr svg{width:56px;height:56px;stroke:var(--terra);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.booterr h2{font-size:18px;margin:12px 0 6px}
+.booterr p{font-size:13px;color:var(--ink-soft);line-height:1.6}
+.booterr .btn{margin-top:16px;width:100%;justify-content:center;padding:12px}
 </style>
 </head>
 <body>
-<div id="app"></div>
+<div id="app"><div class="boot-skel" aria-hidden="true"><div class="sk sk-h"></div><div class="sk-row"><div class="sk sk-c"></div><div class="sk sk-c"></div><div class="sk sk-c"></div></div><div class="sk sk-l"></div><div class="sk sk-c" style="height:160px"></div></div></div>
 <div id="modal"></div>
 
 <script>
@@ -324,6 +338,16 @@ function rpcRetry(fn,params,tries){
     throw e;
   });
 }
+function renderBootErr(msg){
+  document.getElementById("app").innerHTML=
+  '<div class="booterr"><svg viewBox="0 0 24 24"><path d="M4 11h16v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4v-6z"/><path d="M2 11h20"/><path d="M8 7c0-2 1.5-2 1.5-4M12 7c0-2 1.5-2 1.5-4M16 7c0-2 1.5-2 1.5-4"/></svg>'+
+  '<h2>家庭数据没连上</h2><p>'+esc(msg)+'<br>已自动重试 3 次；多为网络波动，点下面再试一次。</p>'+
+  '<button class="btn" id="bootRetry">重新连接</button></div>';
+  document.getElementById("bootRetry").addEventListener("click",function(){
+    document.getElementById("app").innerHTML='<div class="boot-skel"><div class="sk sk-h"></div><div class="sk-row"><div class="sk sk-c"></div><div class="sk sk-c"></div><div class="sk sk-c"></div></div><div class="sk sk-l"></div></div>';
+    boot();
+  });
+}
 async function boot(){
   var app=document.getElementById("app");
   if(!isAuthed()){ renderLogin(); return; }
@@ -333,7 +357,7 @@ async function boot(){
     if(cat.error) throw new Error(cat.error);
     state.name=cat.name; state.members=cat.members||[]; state.dishes=cat.dishes||[]; state.ings=cat.ings||[];
   }catch(e){
-    toast("连不上家庭数据："+e.message+"（已自动重试 3 次）"); return;
+    renderBootErr(e.message); return;
   }
   await refreshOrders();
   state.buyChecked=JSON.parse(localStorage.getItem("family_buy_checked")||"{}");
