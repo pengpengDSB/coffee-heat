@@ -1260,37 +1260,52 @@ function receiptPosterDataURL(o){
     return cv.toDataURL('image/png');
   });
 }
-/* ===== v8.27 家庭二维码：扫码进报餐端，双端生成+保存/下载 ===== */
+/* ===== v8.28 家庭二维码海报A稿·杂志封面（用户拍板）：刊头+方印+双横线+毛笔大标题+餐色胶囊+真菜拍立得+手写便签+条码 ===== */
 function qrPosterDataURL(){
   var url=location.origin+location.pathname.replace('family-admin.html','family.html')+'?h='+encodeURIComponent(state.hid);
-  return document.fonts.load('30px Maobi','家味小厨扫码报餐扫一下进报餐端喂饱每一个平凡的日子').catch(function(){}).then(function(){
+  var d=new Date(),pad=function(x){return (x<10?'0':'')+x;},ds=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+  var picks=(state.dishes||[]).filter(function(x){return DISH_IMG[x.name];}).slice(0,3);
+  var fb=['宫保鸡丁','糖醋里脊','可乐鸡翅'];
+  while(picks.length<3){picks.push({name:fb[picks.length]});}
+  var loads=picks.map(function(p){return new Promise(function(res){var im=new Image();im.crossOrigin='anonymous';im.onload=function(){res(im);};im.onerror=function(){res(null);};im.src='img/dishes/'+DISH_IMG[p.name]+'.jpg';});});
+  return Promise.all([document.fonts.load('30px Maobi','家味小厨扫一下今晚吃啥你说了算喂饱每一个平凡的日子我们家扫码报餐'+picks.map(function(p){return p.name;}).join('')).catch(function(){}),Promise.all(loads)]).then(function(rs){
+    var imgs=rs[1];
     var qr=qrcode(0,'M');qr.addData(url);qr.make();
     var n=qr.getModuleCount(),cell=8,qz=4,Q=(n+qz*2)*cell;
-    var W=640,cardW=Q+48,cx=(W-cardW)/2,cy=150,H=cy+cardW+168;
+    var W=760,H=1080;
     var cv=document.createElement('canvas');cv.width=W*2;cv.height=H*2;var c=cv.getContext('2d');c.scale(2,2);
+    var MONO='"SF Mono",Menlo,Consolas,monospace',SANS='"PingFang SC","Microsoft YaHei",sans-serif',MAO='Maobi,"PingFang SC",sans-serif';
     function rr(x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();}
-    function hardCard(x,y,w,h,r){c.fillStyle='#1D1710';rr(x+5,y+6,w,h,r);c.fill();c.fillStyle='#FFFDF8';rr(x,y,w,h,r);c.fill();c.strokeStyle='#1D1710';c.lineWidth=2.2;rr(x,y,w,h,r);c.stroke();}
+    function hard(x,y,w,h,r){c.fillStyle='#1D1710';rr(x+5,y+6,w,h,r);c.fill();c.fillStyle='#FFFDF8';rr(x,y,w,h,r);c.fill();c.strokeStyle='#1D1710';c.lineWidth=2.2;rr(x,y,w,h,r);c.stroke();}
+    function clip(im,x,y,w,h,r){c.save();rr(x,y,w,h,r);c.clip();var s=Math.max(w/im.width,h/im.height);c.drawImage(im,x+(w-im.width*s)/2,y+(h-im.height*s)/2,im.width*s,im.height*s);c.restore();}
+    function stick(x,y,t,fill,rot){c.save();c.translate(x,y);c.rotate(rot||-0.06);c.font='700 13px '+SANS;var w=c.measureText(t).width+18;c.fillStyle='#1D1710';rr(-w/2+2,-10,w,24,12);c.fill();c.fillStyle=fill;rr(-w/2,-12,w,24,12);c.fill();c.fillStyle=fill==='#FFFDF8'?'#1D1710':'#FFFDF8';c.textAlign='center';c.textBaseline='middle';c.fillText(t,0,1);c.restore();c.textAlign='left';c.textBaseline='alphabetic';}
+    function heart(x,y,s,col){c.save();c.translate(x,y);c.scale(s,s);c.fillStyle=col;c.beginPath();c.moveTo(0,4);c.bezierCurveTo(-8,-4,-4,-10,0,-5);c.bezierCurveTo(4,-10,8,-4,0,4);c.fill();c.restore();}
+    function polar(im,x,y,w,h,rot,cap){c.save();c.translate(x+w/2,y+h/2);c.rotate(rot);c.fillStyle='#1D1710';rr(-w/2+4,-h/2+5,w,h,6);c.fill();c.fillStyle='#FFFDF8';rr(-w/2,-h/2,w,h,6);c.fill();if(im)clip(im,-w/2+10,-h/2+10,w-20,h-52,4);if(cap){c.fillStyle='#3E2F23';c.font='16px '+MAO;c.textAlign='center';c.fillText(cap,0,h/2-16);c.textAlign='left';}c.restore();}
+    function bar(x,y,w,h){var xx=x;while(xx<x+w){var bw=1+Math.floor(Math.random()*3);c.fillStyle='#1D1710';c.fillRect(xx,y,bw,h);xx+=bw+2+Math.floor(Math.random()*3);}}
+    function cat(x,y,s,col){c.save();c.translate(x,y);c.scale(s,s);c.strokeStyle=col;c.lineWidth=2.4;c.lineCap='round';c.lineJoin='round';c.beginPath();c.moveTo(8,16);c.lineTo(12,8);c.lineTo(18,13);c.moveTo(40,16);c.lineTo(36,8);c.lineTo(30,13);c.stroke();c.beginPath();c.moveTo(6,18);c.lineTo(42,18);c.arc(24,18,18,0,Math.PI);c.closePath();c.stroke();c.fillStyle=col;c.beginPath();c.arc(18,24,1.6,0,7);c.fill();c.beginPath();c.arc(30,24,1.6,0,7);c.fill();c.beginPath();c.moveTo(20,29);c.quadraticCurveTo(24,32,28,29);c.stroke();c.restore();}
     c.fillStyle='#F7EFE4';c.fillRect(0,0,W,H);
-    for(var i=0;i<600;i++){c.fillStyle='rgba(90,70,50,'+(Math.random()*0.04)+')';c.fillRect(Math.random()*W,Math.random()*H,1.3,1.3);}
-    c.fillStyle='#3E2F23';c.font='30px Maobi,"PingFang SC",sans-serif';c.fillText('家味小厨',40,66);
-    c.save();c.translate(W-104,54);c.rotate(0.08);c.font='700 13px "PingFang SC",sans-serif';var sw=c.measureText('扫码报餐').width+18;
-    c.fillStyle='#1D1710';rr(-sw/2+2,-10,sw,24,12);c.fill();c.fillStyle='#C2571F';rr(-sw/2,-12,sw,24,12);c.fill();
-    c.fillStyle='#FFFDF8';c.textAlign='center';c.textBaseline='middle';c.fillText('扫码报餐',0,1);c.restore();c.textAlign='left';c.textBaseline='alphabetic';
-    c.fillStyle='#3E2F23';c.font='900 26px "PingFang SC","Microsoft YaHei",sans-serif';c.fillText('扫一下 · 进报餐端',40,116);
-    hardCard(cx,cy,cardW,cardW,18);
-    c.fillStyle='#1D1710';
-    for(var r=0;r<n;r++)for(var col=0;col<n;col++){if(qr.isDark(r,col))c.fillRect(cx+24+(qz+col)*cell,cy+24+(qz+r)*cell,cell,cell);}
-    var ty=cy+cardW+40;
-    c.textAlign='center';
-    c.fillStyle='#3E2F23';c.font='700 18px "PingFang SC",sans-serif';c.fillText((state.name||'我们的家')+' · 家庭号 '+state.hid,W/2,ty);
-    c.fillStyle='#8A6544';c.font='14px "PingFang SC",sans-serif';c.fillText('扫完选「我是谁」，就能报今晚想吃的菜',W/2,ty+30);
-    c.fillStyle='#8A6544';c.font='12px "SF Mono",Menlo,Consolas,monospace';c.fillText(url,W/2,ty+58);
-    c.fillStyle='#B09A82';c.font='16px Maobi,"PingFang SC",sans-serif';c.fillText('喂饱每一个平凡的日子',W/2,H-26);
-    c.textAlign='left';
+    for(var i=0;i<900;i++){c.fillStyle='rgba(90,70,50,'+(Math.random()*0.045)+')';c.fillRect(Math.random()*W,Math.random()*H,1.3,1.3);}
+    c.fillStyle='#3E2F23';c.font='46px '+MAO;c.fillText('家味小厨',48,88);
+    c.save();c.translate(W-84,72);c.rotate(0.06);c.fillStyle='#B3402A';rr(-32,-32,64,64,10);c.fill();c.fillStyle='#FFFDF8';c.font='20px '+MAO;c.textAlign='center';c.fillText('我',0,-10);c.fillText('们',0,10);c.fillText('家',0,30);c.restore();c.textAlign='left';
+    c.fillStyle='#8A6544';c.font='12px '+MONO;c.fillText('FAMILY MEAL WEEKLY · VOL.'+volNo()+' · '+ds,48,118);
+    c.fillStyle='#1D1710';c.fillRect(48,140,W-96,2.6);c.fillRect(48,146,W-96,1.2);
+    c.fillStyle='#3E2F23';c.font='40px '+MAO;c.fillText('扫一下，今晚吃啥你说了算',48,210);
+    c.fillStyle='#8A6544';c.font='15px '+SANS;c.fillText((state.name||'我们的家')+' · 家庭号 '+state.hid+' · 成员 '+state.members.length+' 人',48,242);
+    var cw=Q+56,cx=W/2,cy=280+cw/2;
+    c.save();c.translate(cx,cy);c.rotate(-0.02);hard(-cw/2,-cw/2,cw,cw,20);
+    c.fillStyle='#1D1710';for(var r=0;r<n;r++)for(var col=0;col<n;col++){if(qr.isDark(r,col))c.fillRect(-cw/2+28+(qz+col)*cell,-cw/2+28+(qz+r)*cell,cell,cell);}
+    c.strokeStyle='#C2571F';c.lineWidth=3;[[-1,-1],[1,-1],[-1,1],[1,1]].forEach(function(sd){var X=sd[0]*(cw/2+14),Y=sd[1]*(cw/2+14);c.beginPath();c.moveTo(X-sd[0]*16,Y);c.lineTo(X,Y);c.lineTo(X,Y-sd[1]*16);c.stroke();});
+    c.restore();
+    cat(cx+cw/2+24,cy+cw/2-40,1.25,'#C2571F');stick(cx+cw/2+60,cy+cw/2-86,'扫码报餐','#C2571F',0.08);
+    c.fillStyle='#8A6544';c.font='12px '+MONO;c.textAlign='center';c.fillText('本期封面主角 · 你家冰箱的补货入口',cx,cy+cw/2+40);c.textAlign='left';
+    var chips=[['早餐','#B9822E','#F6E7C6','暖胃'],['午餐','#C2571F','#FBE3D2','硬菜'],['晚餐','#5F7396','#E4E9F2','家常']];
+    chips.forEach(function(ch,i){var x=70+i*220,y=cy+cw/2+66;c.fillStyle=ch[2];rr(x,y,190,46,23);c.fill();c.fillStyle=ch[1];c.beginPath();c.arc(x+28,y+23,7,0,7);c.fill();c.fillStyle='#3E2F23';c.font='700 16px '+SANS;c.fillText(ch[0],x+48,y+29);c.fillStyle=ch[1];c.font='12px '+MONO;c.fillText(ch[3],x+104,y+29);});
+    polar(imgs[0],52,H-268,150,180,-0.07,picks[0].name);polar(imgs[1],222,H-252,150,180,0.04,picks[1].name);polar(imgs[2],392,H-262,150,180,-0.03,picks[2].name);
+    c.save();c.translate(640,H-190);c.rotate(0.05);c.fillStyle='#FFF9E8';rr(-70,-64,150,128,8);c.fill();c.strokeStyle='#E4D5B8';c.lineWidth=1.5;rr(-70,-64,150,128,8);c.stroke();c.fillStyle='#3E2F23';c.font='20px '+MAO;c.textAlign='center';c.fillText('喂饱每一个',5,-14);c.fillText('平凡的日子',5,16);c.restore();c.textAlign='left';heart(640,H-116,1.2,'#F07830');
+    bar(48,H-72,220,26);c.fillStyle='#8A6544';c.font='11px '+MONO;c.textAlign='right';c.fillText(url,W-48,H-52);c.fillText('家味小厨 · VOL.'+volNo()+' · 扫码报餐',W-48,H-34);c.textAlign='left';
     return {url:url,img:cv.toDataURL('image/png')};
   });
-}
-function openQrModal(){
+}function openQrModal(){
   qrPosterDataURL().then(function(o){
     var old=document.getElementById('posterMask');if(old)old.remove();
     var wx=/MicroMessenger/i.test(navigator.userAgent);
