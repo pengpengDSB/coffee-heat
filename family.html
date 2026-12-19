@@ -818,7 +818,9 @@ body{background:linear-gradient(170deg,#F6F1E8 0%,#FAF6EF 50%,#FDFBF6 100%);back
 @keyframes mcblink{50%{opacity:.25}}
 .mc.on[data-st="breakfast"] .mc-live{background:var(--meal-b)}
 .mc.on[data-st="dinner"] .mc-live{background:var(--meal-d)}
-.ctx-row{position:sticky;top:0;z-index:40;background:var(--bg);padding:10px 2px 8px;margin-top:14px}
+.ctx-row{position:sticky;top:0;z-index:40;padding:10px 2px 8px;margin-top:14px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='linear' slope='0.045'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E"),linear-gradient(170deg,#F6F1E8 0%,#FAF6EF 50%,#FDFBF6 100%);
+  background-repeat:repeat,no-repeat;background-size:240px 240px,cover;background-attachment:fixed}
 .ctx-link{margin-top:0;text-decoration:none;color:var(--ink)}
 .ctx-meal{display:inline-flex;align-items:center;gap:4px;color:#FFF7EA;border-radius:99px;padding:3px 10px;font-size:12px;font-weight:800}
 .ctx-meal svg{width:13px;height:13px;stroke:#FFF7EA;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
