@@ -1161,87 +1161,95 @@ boot().then(function(){ if(isAuthed()&&state._booted) loadPlan(); });
 
 /* ===== v8.18 小票海报D稿：首页黑板语言 + 相册保存主路径 ===== */
 function receiptPosterDataURL(o){
-  var polKeys=[];o.cats.forEach(function(bc){Object.keys(o.agg).forEach(function(k){if(o.agg[k].cat===bc&&polKeys.length<4&&o.imgOf(k))polKeys.push(k);});});
-  var loads=polKeys.map(function(k){return new Promise(function(res){var im=new Image();im.crossOrigin='anonymous';im.onload=function(){res({im:im,k:k});};im.onerror=function(){res(null);};im.src=o.imgOf(k);});});
-  return Promise.all([document.fonts.load('40px Maobi','本周采购小票采购完成我们家买菜辛苦啦晚上加个蛋想和你们一起吃饭第周家有').catch(function(){}),Promise.all(loads)]).then(function(r){
-    var pol=r[1].filter(Boolean);
-    var rows=[];var total=0,gotN=0;
-    o.cats.forEach(function(bc){
-      var items=Object.keys(o.agg).filter(function(k){return o.agg[k].cat===bc;});
-      if(!items.length)return;
-      items.sort(function(a,b){return o.agg[b].qty-o.agg[a].qty;});
-      rows.push({t:'cat',bc:bc,n:items.length});
-      items.forEach(function(k){var it=o.agg[k],got=o.checked(k);total++;if(got)gotN++;
-        rows.push({t:'item',k:k,amt:it.anyQty?'适量':(Math.round(it.qty*10)/10)+(it.unit==='适量'?'':' '+it.unit),got:got});});
-    });
-    var listH=0;rows.forEach(function(rr2){listH+=rr2.t==='cat'?30:28;});listH+=o.cats.filter(function(bc){return Object.keys(o.agg).some(function(k){return o.agg[k].cat===bc;});}).length*12;
-    var W=760,H=660+listH+150;
+  var all=[];o.cats.forEach(function(bc){
+    var items=Object.keys(o.agg).filter(function(k){return o.agg[k].cat===bc;});
+    items.sort(function(a,b){return o.agg[b].qty-o.agg[a].qty;});
+    items.forEach(function(k){var it=o.agg[k];all.push({k:k,bc:bc,amt:it.anyQty?'适量':(Math.round(it.qty*10)/10)+(it.unit==='适量'?'':' '+it.unit),got:o.checked(k),img:o.imgOf(k)});});
+  });
+  var gotN=all.filter(function(x){return x.got;}).length;
+  var SLANG={'普通含糖可乐':'快乐水','鸡蛋':'加个蛋','土豆':'万能选手','蒜':'灵魂配料','番茄':'CP·鸡蛋','鸡中翅':'CP·可乐'};
+  var loads=all.slice(0,8).map(function(it){return new Promise(function(res){if(!it.img)return res(null);var im=new Image();im.crossOrigin='anonymous';im.onload=function(){it.im=im;res(it);};im.onerror=function(){res(null);};im.src=it.img;});});
+  return Promise.all([document.fonts.load('40px Maobi','家味小厨今天也是认真干饭的一天冰箱补货计划补货任务清单买菜的人辛苦啦晚上加个蛋喂饱每一个平凡的日子干饭魂已认证冲鸭').catch(function(){}),Promise.all(loads)]).then(function(){
+    var hero=all.filter(function(x){return x.im;}).slice(0,4);
+    var rest=all.filter(function(x){return hero.indexOf(x)<0;});
+    var cats={};rest.forEach(function(it){cats[it.bc]=(cats[it.bc]||0)+1;});
+    var listH=84;Object.keys(cats).forEach(function(k){listH+=42+cats[k]*30;});if(!o.showPantry)listH+=26;
+    var heroH=hero.length?2*252+16:0;
+    var y0=490+heroH+16;
+    var W=760,H=y0+listH+300;
     var cv=document.createElement('canvas');cv.width=W*2;cv.height=H*2;var c=cv.getContext('2d');c.scale(2,2);
-    function grain(x,y,w,h,n,col){for(var i=0;i<n;i++){c.fillStyle=(col||'rgba(90,70,50,')+(Math.random()*0.05)+')';c.fillRect(x+Math.random()*w,y+Math.random()*h,1.2,1.2);}}
+    function grain(n){for(var i=0;i<n;i++){c.fillStyle='rgba(90,70,50,'+(Math.random()*0.04)+')';c.fillRect(Math.random()*W,Math.random()*H,1.3,1.3);}}
     function rr(x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();}
-    function cat(x,y,s,mood,col){c.save();c.translate(x,y);c.scale(s,s);c.strokeStyle=col;c.lineWidth=2.4;c.lineCap='round';c.lineJoin='round';
-      c.beginPath();c.moveTo(4,-8);c.lineTo(9,-17);c.lineTo(16,-11);c.moveTo(44,-8);c.lineTo(39,-17);c.lineTo(32,-11);c.stroke();
-      c.beginPath();c.moveTo(0,-6);c.lineTo(48,-6);c.arc(24,-6,24,0,Math.PI);c.closePath();c.stroke();
-      c.fillStyle=col;c.beginPath();c.arc(16,2,1.6,0,7);c.arc(32,2,1.6,0,7);c.fill();
-      c.beginPath();if(mood){c.moveTo(18,9);c.quadraticCurveTo(24,13,30,9);}else{c.moveTo(18,11);c.quadraticCurveTo(24,7,30,11);}c.stroke();c.restore();}
-    function steam(x,y,s,col){c.save();c.translate(x,y);c.scale(s,s);c.strokeStyle=col;c.lineWidth=2;c.lineCap='round';
-      c.beginPath();c.moveTo(0,0);c.bezierCurveTo(-4,-6,4,-10,0,-16);c.moveTo(10,2);c.bezierCurveTo(6,-4,14,-8,10,-14);c.stroke();c.restore();}
-    function tape(x,y,w,rot){c.save();c.translate(x,y);c.rotate(rot);c.fillStyle='rgba(246,231,198,.85)';c.fillRect(-w/2,-9,w,18);c.strokeStyle='rgba(154,52,18,.15)';c.strokeRect(-w/2,-9,w,18);c.restore();}
-    function polaroid(p,x,y,w,rot){c.save();c.translate(x,y);c.rotate(rot);c.fillStyle='#FFFDF8';c.shadowColor='rgba(20,12,6,.35)';c.shadowBlur=12;c.shadowOffsetY=5;c.fillRect(-w/2,-w/2,w,w+30);c.shadowColor='transparent';
-      c.drawImage(p.im,-w/2+6,-w/2+6,w-12,w-12);
-      c.fillStyle='#5A4632';c.font='12px Maobi,"PingFang SC",sans-serif';c.textAlign='center';c.fillText(p.k,0,w/2+18);c.textAlign='left';c.restore();}
-    function seal(x,y,rot){c.save();c.translate(x,y);c.rotate(rot);c.fillStyle='#B3402A';c.fillRect(0,0,34,86);c.strokeStyle='rgba(255,253,248,.75)';c.lineWidth=1.5;c.strokeRect(3,3,28,80);c.fillStyle='#FFFDF8';c.font='16px Maobi,"PingFang SC",sans-serif';c.textAlign='center';c.fillText('我',17,20);c.fillText('们',17,44);c.fillText('家',17,68);c.restore();c.textAlign='left';}
-    function fish(x,y,s,col){c.save();c.translate(x,y);c.scale(s,s);c.strokeStyle=col;c.lineWidth=2.2;c.lineCap='round';c.lineJoin='round';
-      c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(17,-10,34,0);c.quadraticCurveTo(17,10,0,0);c.closePath();c.moveTo(34,0);c.lineTo(44,-8);c.lineTo(44,8);c.closePath();c.stroke();
-      c.fillStyle=col;c.beginPath();c.arc(10,-2,1.6,0,7);c.fill();c.restore();}
-    c.fillStyle='#FBF6EC';c.fillRect(0,0,W,H);grain(0,0,W,H,900);
-    /* 牛皮品牌头 */
-    c.fillStyle='#E9DCC3';c.fillRect(0,0,W,96);
-    c.strokeStyle='#9A3412';c.lineWidth=2.2;c.lineCap='round';
-    c.beginPath();c.moveTo(44,52);c.lineTo(76,52);c.arc(60,52,16,0,Math.PI);c.closePath();c.stroke();
-    steam(56,30,1.1,'rgba(154,52,18,.55)');
-    c.fillStyle='#3E2F23';c.font='26px Maobi,"PingFang SC",sans-serif';c.fillText('家味小厨',92,58);
-    c.fillStyle='#8A6544';c.font='12px "PingFang SC",sans-serif';c.fillText('VOL.'+o.vol+' · '+o.date,92,80);
-    seal(W-80,14,0.08);
-    /* 黑板封面 */
-    var bx=40,by=120,bw=680,bh=310;
-    c.fillStyle='#4E3D2B';rr(bx,by,bw,bh,18);c.fill();
-    c.strokeStyle='rgba(246,239,223,.22)';c.lineWidth=2;rr(bx+8,by+8,bw-16,bh-16,12);c.stroke();
-    grain(bx,by,bw,bh,700,'rgba(246,239,223,');
-    steam(330,by+52,2,'rgba(246,239,223,.7)');steam(392,by+44,1.6,'rgba(246,239,223,.6)');
-    cat(300,by+105,2.6,true,'#F6EFDF');
-    c.fillStyle='#F6EFDF';c.font='46px Maobi,"PingFang SC",sans-serif';c.textAlign='center';c.fillText('本周采购小票',W/2,by+210);
-    c.strokeStyle='rgba(246,239,223,.8)';c.lineWidth=2.2;c.beginPath();c.moveTo(W/2-150,by+228);c.quadraticCurveTo(W/2,by+236,W/2+150,by+226);c.stroke();
-    c.font='17px Maobi,"PingFang SC",sans-serif';c.fillStyle='rgba(246,239,223,.85)';c.fillText('想和你们一起吃饭 · 第 '+o.vol+' 周',W/2,by+262);c.textAlign='left';
-    fish(bx+30,by+270,1.1,'rgba(246,239,223,.75)');
-    c.strokeStyle='rgba(246,239,223,.75)';c.lineWidth=2.2;c.beginPath();c.moveTo(bx+bw-90,by+262);c.lineTo(bx+bw-42,by+262);c.arc(bx+bw-66,by+262,24,0,Math.PI);c.closePath();c.stroke();
-    /* 拍立得 */
-    pol.forEach(function(p,i){polaroid(p,120+i*175,520+(i%2?14:0),130,(i%2?1:-1)*0.06);});
-    tape(120,452,70,-0.1);tape(640,466,70,0.12);
-    /* 牛皮撕边清单 */
-    var ry=660;
-    c.fillStyle='#E9DCC3';c.beginPath();c.moveTo(40,ry+7);for(var t=40;t<720;t+=16){c.lineTo(t+8,ry);c.lineTo(t+16,ry+7);}c.lineTo(720,H-40);c.lineTo(40,H-40);c.closePath();c.fill();
-    var y=ry+44;
-    rows.forEach(function(rw2){
-      if(rw2.t==='cat'){
-        c.fillStyle='#9A3412';c.font='700 18px "PingFang SC",sans-serif';c.fillText(rw2.bc,76,y);
-        c.fillStyle='#8A6544';c.font='12px "PingFang SC",sans-serif';c.textAlign='right';c.fillText(rw2.n+' 项',684,y);c.textAlign='left';y+=30;
-      }else{
-        c.font='16px "PingFang SC",sans-serif';c.fillStyle=rw2.got?'#A79B8B':'#3E2F23';c.fillText(rw2.k,84,y);
-        var nw=c.measureText(rw2.k).width;
-        if(rw2.got){c.strokeStyle='#A79B8B';c.lineWidth=1.2;c.beginPath();c.moveTo(84,y);c.lineTo(84+nw,y);c.stroke();c.fillStyle='#047857';c.font='12px "PingFang SC",sans-serif';c.fillText('家里有',84+nw+10,y);}
-        c.font='14px "PingFang SC",sans-serif';var qw=c.measureText(rw2.amt).width;
-        c.strokeStyle='rgba(90,70,50,.32)';c.lineWidth=1;c.setLineDash([2,4]);c.beginPath();c.moveTo(84+nw+(rw2.got?52:0)+10,y+1);c.lineTo(684-qw-10,y+1);c.stroke();c.setLineDash([]);
-        c.fillStyle=rw2.got?'#A79B8B':'#8A6544';c.textAlign='right';c.fillText(rw2.amt,684,y);c.textAlign='left';y+=28;
-      }
+    function hardCard(x,y,w,h,r){c.fillStyle='#1D1710';rr(x+5,y+6,w,h,r);c.fill();c.fillStyle='#FFFDF8';rr(x,y,w,h,r);c.fill();c.strokeStyle='#1D1710';c.lineWidth=2.2;rr(x,y,w,h,r);c.stroke();}
+    function clipImg(im,x,y,w,h,r){c.save();rr(x,y,w,h,r);c.clip();var s=Math.max(w/im.width,h/im.height);var dw=im.width*s,dh=im.height*s;c.drawImage(im,x+(w-dw)/2,y+(h-dh)/2,dw,dh);c.restore();}
+    function burst(x,y,r,txt,fill,rot){c.save();c.translate(x,y);c.rotate(rot||0);c.fillStyle=fill;c.beginPath();for(var i=0;i<24;i++){var a=i*Math.PI/12;var rad=i%2?r*0.82:r;c.lineTo(Math.cos(a)*rad,Math.sin(a)*rad);}c.closePath();c.fill();c.fillStyle='#FFFDF8';c.font='900 15px "PingFang SC",sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(txt,0,1);c.restore();c.textAlign='left';c.textBaseline='alphabetic';}
+    function sticker(x,y,txt,fill,rot){c.save();c.translate(x,y);c.rotate(rot||-0.06);c.font='700 13px "PingFang SC",sans-serif';var w=c.measureText(txt).width+18;c.fillStyle='#1D1710';rr(-w/2+2,-10,w,24,12);c.fill();c.fillStyle=fill;rr(-w/2,-12,w,24,12);c.fill();c.fillStyle=fill==='#FFFDF8'?'#1D1710':'#FFFDF8';c.textAlign='center';c.textBaseline='middle';c.fillText(txt,0,1);c.restore();c.textAlign='left';c.textBaseline='alphabetic';}
+    function sparkle(x,y,s,col){c.save();c.translate(x,y);c.scale(s,s);c.fillStyle=col;c.beginPath();c.moveTo(0,-10);c.quadraticCurveTo(2,-2,10,0);c.quadraticCurveTo(2,2,0,10);c.quadraticCurveTo(-2,2,-10,0);c.quadraticCurveTo(-2,-2,0,-10);c.fill();c.restore();}
+    function heart(x,y,s,col){c.save();c.translate(x,y);c.scale(s,s);c.fillStyle=col;c.beginPath();c.moveTo(0,4);c.bezierCurveTo(-8,-4,-4,-10,0,-5);c.bezierCurveTo(4,-10,8,-4,0,4);c.fill();c.restore();}
+    function bubble(x,y,w,h,fill,tail){c.fillStyle='#1D1710';rr(x+3,y+4,w,h,14);c.fill();c.fillStyle=fill;rr(x,y,w,h,14);c.fill();c.strokeStyle='#1D1710';c.lineWidth=2;rr(x,y,w,h,14);c.stroke();
+      c.fillStyle=fill;c.beginPath();if(tail==='l'){c.moveTo(x+18,y+h-1);c.lineTo(x+10,y+h+10);c.lineTo(x+30,y+h-1);}else{c.moveTo(x+w-30,y+h-1);c.lineTo(x+w-10,y+h+10);c.lineTo(x+w-18,y+h-1);}c.closePath();c.fill();c.strokeStyle='#1D1710';c.lineWidth=2;c.beginPath();if(tail==='l'){c.moveTo(x+18,y+h);c.lineTo(x+10,y+h+10);c.lineTo(x+30,y+h);}else{c.moveTo(x+w-30,y+h);c.lineTo(x+w-10,y+h+10);c.lineTo(x+w-18,y+h);}c.stroke();}
+    function avatar(x,y,col){c.fillStyle=col;c.beginPath();c.arc(x,y,16,0,7);c.fill();c.strokeStyle='#1D1710';c.lineWidth=2;c.beginPath();c.arc(x,y,16,0,7);c.stroke();c.fillStyle='#FFFDF8';c.beginPath();c.arc(x,y-4,5,0,7);c.fill();c.beginPath();c.arc(x,y+8,8,Math.PI,0);c.fill();}
+    function check(x,y,got){c.strokeStyle='#1D1710';c.lineWidth=1.8;c.strokeRect(x,y-12,16,16);if(got){c.strokeStyle='#C2571F';c.lineWidth=2.6;c.beginPath();c.moveTo(x+3,y-4);c.lineTo(x+7,y+1);c.lineTo(x+15,y-11);c.stroke();}}
+    function bowl(x,y,s){c.save();c.translate(x,y);c.scale(s,s);c.fillStyle='#C2571F';c.beginPath();c.moveTo(0,0);c.lineTo(52,0);c.arc(26,0,26,0,Math.PI);c.closePath();c.fill();c.strokeStyle='#8A3B12';c.lineWidth=3;c.lineCap='round';c.beginPath();c.moveTo(30,-6);c.lineTo(52,-34);c.moveTo(38,-4);c.lineTo(60,-30);c.stroke();c.restore();}
+    c.fillStyle='#F7EFE4';c.fillRect(0,0,W,H);grain(1100);
+    bowl(56,66,0.9);
+    c.fillStyle='#3E2F23';c.font='900 34px "PingFang SC","Microsoft YaHei",sans-serif';c.fillText('家味小厨',120,74);
+    burst(660,64,44,'第'+o.vol+'周','#C2571F',0.12);
+    sparkle(560,40,1,'#2F6FE4');
+    avatar(76,140,'#C2571F');bubble(102,116,150,48,'#FFFDF8','l');c.fillStyle='#3E2F23';c.font='700 17px "PingFang SC",sans-serif';c.fillText('今晚吃啥？',122,146);
+    avatar(684,196,'#2F6FE4');bubble(520,172,140,48,'#2F6FE4','r');c.fillStyle='#FFFDF8';c.fillText('随便～',560,202);
+    bubble(240,238,220,52,'#C2571F','l');c.fillStyle='#FFFDF8';c.font='900 20px "PingFang SC",sans-serif';c.fillText('那就都买！',282,271);
+    heart(480,246,1.2,'#F07830');sparkle(220,232,0.8,'#2F6FE4');
+    c.fillStyle='#3E2F23';c.font='900 52px "PingFang SC","Microsoft YaHei",sans-serif';c.fillText('冰箱补货计划',60,352);
+    c.fillStyle='#8A6544';c.font='18px Maobi,"PingFang SC",sans-serif';c.fillText('今天也是认真干饭的一天',60,388);
+    sticker(600,360,'干饭魂','#2F6FE4',0.08);
+    var hpY=406;
+    hardCard(60,hpY,640,58,16);
+    heart(92,hpY+29,1.3,'#C2571F');
+    c.fillStyle='#3E2F23';c.font='700 16px "PingFang SC",sans-serif';c.fillText('冰箱血量',112,hpY+35);
+    var cells=all.length||1,bw=300/cells;
+    for(var i=0;i<cells;i++){c.fillStyle=i<gotN?'#C2571F':'#EFE3D2';rr(210+i*bw,hpY+20,bw-3,18,4);c.fill();}
+    c.fillStyle='#9A3412';c.font='900 16px "PingFang SC",sans-serif';c.textAlign='right';c.fillText(gotN+'/'+all.length,676,hpY+35);c.textAlign='left';
+    if(o.done)sticker(560,hpY+8,'满血!','#047857',-0.08);
+    hero.forEach(function(it,i){
+      var x=60+(i%2)*340,y=490+Math.floor(i/2)*252;
+      hardCard(x,y,320,236,16);
+      clipImg(it.im,x+12,y+12,296,140,10);
+      burst(x+272,y+26,30,it.got?'家有':'必买',it.got?'#047857':'#C2571F',-0.1);
+      c.fillStyle='#3E2F23';c.font='900 21px "PingFang SC",sans-serif';c.fillText(it.k,x+16,y+182);
+      if(it.got){var nw=c.measureText(it.k).width;c.strokeStyle='#A79B8B';c.lineWidth=1.6;c.beginPath();c.moveTo(x+16,y+176);c.lineTo(x+16+nw,y+176);c.stroke();}
+      c.fillStyle='#8A6544';c.font='14px "PingFang SC",sans-serif';c.fillText(it.bc,x+16,y+208);
+      c.fillStyle='#F3E2D0';rr(x+210,y+186,94,30,15);c.fill();c.fillStyle='#9A3412';c.font='700 14px "PingFang SC",sans-serif';c.textAlign='center';c.fillText(it.amt,x+257,y+206);c.textAlign='left';
+      if(SLANG[it.k])sticker(x+110,y+204,SLANG[it.k],'#2F6FE4',-0.05);
     });
-    if(o.done){c.save();c.translate(640,y+10);c.rotate(-0.2);c.strokeStyle='#B3402A';c.lineWidth=3;c.beginPath();c.arc(0,0,34,0,7);c.stroke();c.lineWidth=1.5;c.beginPath();c.arc(0,0,29,0,7);c.stroke();c.fillStyle='#B3402A';c.font='15px Maobi,"PingFang SC",sans-serif';c.textAlign='center';c.fillText('采购',0,-8);c.fillText('完成',0,12);c.restore();c.textAlign='left';}
-    /* 黑板脚 */
-    var fy=H-104;
-    c.fillStyle='#4E3D2B';rr(40,fy,680,72,14);c.fill();grain(40,fy,680,72,220,'rgba(246,239,223,');
-    cat(64,fy+40,1.3,o.done,'#F6EFDF');
-    c.fillStyle='#F6EFDF';c.font='19px Maobi,"PingFang SC",sans-serif';
-    c.fillText(o.done?'采购完成 · 碗猫满足 · 出发吧':'买菜的人辛苦啦 · 晚上加个蛋',140,fy+42);
+    hardCard(60,y0,640,listH,16);
+    c.fillStyle='#3E2F23';c.font='22px Maobi,"PingFang SC",sans-serif';c.fillText('补货任务清单',84,y0+34);
+    sticker(600,y0+28,'冲鸭','#F07830',0.06);
+    var y=y0+64;
+    o.cats.forEach(function(bc){
+      var items=rest.filter(function(it){return it.bc===bc;});
+      if(!items.length)return;
+      c.fillStyle='#C2571F';c.font='700 17px "PingFang SC",sans-serif';c.fillText(bc,92,y);
+      c.fillStyle='#8A6544';c.font='12px "PingFang SC",sans-serif';c.fillText(items.length+' 项',92+c.measureText(bc).width+16,y);
+      y+=32;
+      items.forEach(function(it){
+        check(92,y,it.got);
+        c.font='16px "PingFang SC",sans-serif';c.fillStyle=it.got?'#A79B8B':'#3E2F23';c.fillText(it.k,120,y);
+        var nw2=c.measureText(it.k).width;
+        if(it.got){c.strokeStyle='#A79B8B';c.lineWidth=1.3;c.beginPath();c.moveTo(120,y-1);c.lineTo(120+nw2,y-1);c.stroke();}
+        if(SLANG[it.k])sticker(120+nw2+40,y-2,SLANG[it.k],it.got?'#FFFDF8':'#2F6FE4',-0.04);
+        c.fillStyle=it.got?'#A79B8B':'#8A6544';c.font='14px "PingFang SC",sans-serif';c.textAlign='right';c.fillText(it.amt,676,y);c.textAlign='left';y+=30;});
+      y+=10;});
+    if(!o.showPantry){c.fillStyle='#8A6544';c.font='13px Maobi,"PingFang SC",sans-serif';c.fillText('粮油调味家里常备未列 · 缺时在页面点「也要买」',88,y+14);}
+    var fy=y0+listH+26;
+    c.save();c.translate(120,fy+50);c.rotate(-0.14);c.strokeStyle='#B3402A';c.lineWidth=3;c.beginPath();c.arc(0,0,40,0,7);c.stroke();c.lineWidth=1.5;c.beginPath();c.arc(0,0,34,0,7);c.stroke();c.fillStyle='#B3402A';c.font='18px Maobi,"PingFang SC",sans-serif';c.textAlign='center';c.fillText('干饭魂',0,-4);c.fillText('已认证',0,18);c.restore();c.textAlign='left';
+    c.fillStyle='#3E2F23';c.font='20px Maobi,"PingFang SC",sans-serif';c.fillText('买菜的人辛苦啦',200,fy+40);c.fillText('晚上加个蛋！',200,fy+72);
+    heart(420,fy+30,1.2,'#F07830');sparkle(450,fy+66,0.8,'#2F6FE4');
+    var cy=fy+110;
+    c.fillStyle='#1D1710';rr(145,cy+5,470,62,31);c.fill();c.fillStyle='#C2571F';rr(140,cy,470,62,31);c.fill();
+    c.fillStyle='#FFFDF8';c.font='900 24px "PingFang SC",sans-serif';c.textAlign='center';c.fillText(o.done?'冰箱满血 · 采购完成 ✓':'还剩 '+(all.length-gotN)+' 项 · 一起装满碗',375,cy+40);c.textAlign='left';
+    c.fillStyle='#8A6544';c.font='16px Maobi,"PingFang SC",sans-serif';c.textAlign='center';c.fillText('喂饱每一个平凡的日子',375,cy+94);c.textAlign='left';
+    c.fillStyle='#B09A82';c.font='12px "PingFang SC",sans-serif';c.textAlign='center';c.fillText('家味小厨 · VOL.'+o.vol+' · '+o.date,375,cy+120);c.textAlign='left';
     return cv.toDataURL('image/png');
   });
 }
