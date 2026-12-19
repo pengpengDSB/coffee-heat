@@ -1,12 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<link rel="preload" as="image" href="img/dishes/kelejichi.jpg">
-<link rel="preload" as="image" href="img/dishes/tudoushaoji.jpg">
-<link rel="preload" as="image" href="img/dishes/gongbaojiding.jpg">
-<link rel="preload" as="image" href="img/dishes/ganbiancaihua.jpg">
-<link rel="preload" as="image" href="img/dishes/shousibaocai.jpg">
-<link rel="preload" as="image" href="img/dishes/qingzhengluyu.jpg">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3.5 11h17a8.5 8.5 0 0 1-17 0z' fill='%239A3412'/%3E%3Cpath d='M8.5 7c0-2 2-2 2-4M13.5 7c0-2 2-2 2-4' stroke='%239A3412' stroke-width='1.6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
@@ -1125,7 +1119,7 @@ var LS_MEMBER="family_member_id";
 function dishImg(name){ var k=DISH_IMG[name]; return k?IMG_BASE+k+".jpg":""; }
 var ING_IMG={"包菜":"baocai","土豆":"tudou","散花菜":"sanhuacai","泡发木耳":"muer","洋葱":"yangcong","生菜":"shengcai","番茄":"fanqie","胡萝卜":"huluobo","芹菜":"qincai","蒜薹":"suantai","西兰花":"xilanhua","青椒":"qingjiao","黄瓜":"huanggua","嫩豆腐":"nendoufu","老豆腐":"laodoufu","豆腐":"laodoufu","去骨鸡腿肉":"jituirou","带骨鸡腿":"jitui","鸡中翅":"jizhongchi","牛腩":"niunan","牛里脊":"niuliji","猪瘦肉":"zhushourou","猪肉":"zhushourou","猪里脊":"zhushourou","猪肉末":"zhuroumo","肉末":"zhuroumo","去壳虾仁":"xiaren","处理净带鱼":"daiyu","鲈鱼":"luyu","鲜虾":"xianxia","鸡蛋":"jidan","大葱":"dacong","姜":"jiang","小葱":"xiaocong","葱":"xiaocong","干辣椒":"ganlajiao","蒜":"suan","料酒":"liaojiu","淀粉":"dianfen","生抽":"shengchou","蒸鱼豉油":"shengchou","番茄酱":"fanqiejiang","白胡椒粉":"baihujiao","白醋":"baicu","盐":"yan","糖":"tang","老抽":"laochou","蚝油":"haoyou","豆瓣酱":"doubanjiang","面粉":"mianfen","食用油":"shiyou","油":"shiyou","香醋":"xiangcu","黑胡椒碎":"heihujiao","普通含糖可乐":"kele","熟花生":"huasheng","清水":"qingshui","热水":"qingshui"};
 function ingImg(name){ var k=ING_IMG[name]; return k?"img/ings/"+k+".jpg":""; }
-function ingThumb(name,bc){ var u=ingImg(name); return u?'<img class="ing-ph" src="'+u+'" loading="lazy" alt="">':'<span class="ing-em">'+catEmoji(bc)+'</span>'; }
+function ingThumb(name,bc){ var u=ingImg(name); return u?'<img class="ing-ph" src="'+u+'" loading="lazy" decoding="async" alt="">':'<span class="ing-em">'+catEmoji(bc)+'</span>'; }
 
 var VIEWS=["home","summary","week","buy","ings","admin"];
 var state={hid:"",name:"",members:[],dishes:[],ings:[],orders:[],
@@ -1312,7 +1306,7 @@ function statusCards(){
     var ph=null,names=[];
     os.forEach(function(o){ (o.dish_ids||[]).forEach(function(id){ var d=dishById(id); if(d){ if(!ph) ph=dishImg(d.name); if(names.indexOf(d.name)<0) names.push(d.name); } }); });
     return '<div class="mc'+(on?" on":"")+'" data-st="'+mm+'"><div class="mh">'+ic+MEALS[mm]+'<span class="ok">已报</span></div>'+
-      (ph?'<span class="phw"><img class="ph" src="'+ph+'" alt=""></span>':'<span class="phw"><div class="ph" style="background:#F3E7D2"></div></span>')+
+      (ph?'<span class="phw"><img class="ph" src="'+ph+'" decoding="async" alt=""></span>':'<span class="phw"><div class="ph" style="background:#F3E7D2"></div></span>')+
       '<div class="dn">'+esc(names.slice(0,1).join("")||(os.length+" 人已报"))+'</div>'+
       ((names[0]&&DISH_QUOTE[names[0]])?'<div class="q">'+esc(DISH_QUOTE[names[0]].split("，")[0])+'</div>':'')+
       '<div class="avs">'+avs+'</div>'+(on?'<span class="mc-live">报餐中</span>':'')+'</div>';
@@ -1355,7 +1349,7 @@ function renderHome(app,bar){
     var fav=favs.indexOf(d.id)>=0;
     var pa=(i||0)<4?' loading="eager" fetchpriority="high"':' loading="lazy"';
     return '<div class="dish'+(on?" picked":"")+'" data-d="'+d.id+'" style="--i:'+(i||0)+'">'+
-      '<div class="ph-wrap">'+(img?'<img class="ph" src="'+img+'"'+pa+' alt="'+esc(d.name)+'">':'<div class="ph ph-emoji">'+ICONS.pot+'</div>')+
+      '<div class="ph-wrap">'+(img?'<img class="ph" src="'+img+'"'+pa+' decoding="async" alt="'+esc(d.name)+'">':'<div class="ph ph-emoji">'+ICONS.pot+'</div>')+
         (d.kcal?'<span class="kcal-badge">'+Math.round(d.kcal)+' 大卡</span>':'')+'</div>'+
       '<div class="info"><b>'+esc(d.name)+'</b>'+
         '<button class="fav'+(fav?" on":"")+'" data-fav="'+d.id+'">'+M_HEART+'</button>'+
@@ -1500,7 +1494,7 @@ function renderSummary(app,bar){
           var ing=(x.ing||[]).filter(function(i){ return typeof i.qty==="number"&&i.qty!=null&&i.unit&&i.unit!=="适量"; }).slice(0,3)
             .map(function(i){ return esc(i.name)+" "+(Math.round(i.qty*10)/10)+i.unit; }).join(" · ");
           html+='<div class="who">'+
-            (img?'<span class="pola'+(di%2?' r':'')+'"><img class="who-ph" src="'+img+'" alt=""></span>':'')+
+            (img?'<span class="pola'+(di%2?' r':'')+'"><img class="who-ph" src="'+img+'" loading="lazy" decoding="async" alt=""></span>':'')+
             '<div class="who-main">'+(di===0?'<div class="who-k"><span class="av-in">'+(m?esc(m.avatar):"🙂")+'</span>'+esc(nick)+(mine?'<span class="mine-tag">（我）</span>':'')+'</div>':'')+'<b class="who-nm">'+esc(x.name)+'</b>'+
             (q?'<div class="dish-quote">“'+esc(q)+'”</div>':'')+
             '<div class="ds">'+(ing||esc(x.cat||""))+'</div></div>'+
@@ -1624,7 +1618,7 @@ function openPickDish(date,meal){
       var on=sel.indexOf(d.id)>=0;
       var img=dishImg(d.name);
       return '<div class="row" data-pkr="'+d.id+'" style="display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px dashed var(--line)">'+
-        (img?'<img src="'+img+'" style="width:44px;height:44px;object-fit:cover;border-radius:12px">':'<span class="em">'+ICONS.pot+'</span>')+
+        (img?'<img src="'+img+'" loading="lazy" decoding="async" style="width:44px;height:44px;object-fit:cover;border-radius:12px">':'<span class="em">'+ICONS.pot+'</span>')+
         '<div style="flex:1;min-width:0"><b style="font-size:14.5px">'+esc(d.name)+'</b><div style="font-size:11px;color:var(--soft)">'+esc(d.cat)+' · '+((d.ing||[]).length)+' 项食材</div></div>'+
         '<button class="mbtn '+(on?"":"ghost")+'" data-pk="'+d.id+'" style="padding:8px 14px;font-size:13px">'+(on?"已加 ✓":"加")+'</button></div>';
     }).join("");
@@ -2902,6 +2896,15 @@ function openPosterModal(url,txt,opts){
     var done=function(){toast('文字版已复制 ✓');};
     if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(done,function(){legacyCopy(txt)&&done();});}
     else legacyCopy(txt)&&done();
+  });
+}
+</script>
+<script>
+/* v8.35 图片本地缓存：GitHub Pages 只有 10 分钟缓存，这里让图片/字体命中本地，
+   load 后再注册，不与首屏抢带宽；不支持或被微信内核禁用时静默失败。 */
+if('serviceWorker' in navigator){
+  window.addEventListener('load',function(){
+    try{ navigator.serviceWorker.register('sw.js').catch(function(){}); }catch(e){}
   });
 }
 </script>
