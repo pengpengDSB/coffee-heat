@@ -2093,7 +2093,7 @@ function renderSettingsMobile(app,bar){
   var mnCur=localStorage.getItem('family_menu_style')||'ledger';
   var html=brandHead()+backLink()+'<h1 style="margin-top:12px">设置</h1>'+
     '<div class="sum-card" style="margin-top:14px">'+
-      '<div class="who"><span class="av">🏠</span><div><b>'+esc(state.name)+'</b><div class="ds">家庭号 '+esc(state.hid)+' · 成员 '+state.members.length+' 人 · 菜谱 '+state.dishes.length+' 道 · 食材 '+(state.ings||[]).length+' 种</div></div></div>'+
+      '<div class="who"><span class="av">🏠</span><div><b>'+esc(state.name)+'</b> <button class="url-copy" id="famNameEditM" aria-label="修改家庭名">'+EDIT_SVG+'</button><div class="ds">家庭号 '+esc(state.hid)+' · 成员 '+state.members.length+' 人 · 菜谱 '+state.dishes.length+' 道 · 食材 '+(state.ings||[]).length+' 种</div></div></div>'+
     '</div>'+
     '<div class="sum-card"><h2><svg class="mh" viewBox="0 0 24 24"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/></svg> 撕票样式</h2><div class="empty" style="text-align:left">买菜页「复制 / 分享」撕出来的小票海报，选一款顺眼的：</div>'+
       '<button class="ps-opt'+(psCur==='warm'?' on':'')+'" data-psk="ticket" data-ps="warm"><span class="ps-ic">🧡</span><span class="ps-tx"><b>暖阳手账</b><span>陶土暖纸 · 真菜照 · 贴纸印章 · 干饭魂认证</span></span><span class="ps-ck">✓</span></button>'+
@@ -2119,6 +2119,20 @@ function renderSettingsMobile(app,bar){
     });
   });
   var ac=document.getElementById('admCopy');if(ac)ac.addEventListener('click',function(){var u=location.origin+location.pathname.replace("family.html","family-admin.html");var done=function(){toast('链接已复制 ✓ 电脑浏览器粘贴打开');};if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(u).then(done,function(){legacyCopy(u)&&done();});}else legacyCopy(u)&&done();});
+  var fm=document.getElementById('famNameEditM');if(fm)fm.addEventListener('click',function(){
+    var box=fm.parentNode;
+    box.innerHTML='<input id="famNameInM" maxlength="20" value="'+esc(state.name)+'" style="width:140px;border:2px solid #EADFCB;border-radius:10px;padding:6px 10px;font-size:14px;background:#FFFDF8;color:var(--ink);vertical-align:middle"> <button class="mbtn" id="famNameSaveM" style="width:auto;padding:0 14px;min-height:32px;font-size:13px;vertical-align:middle">保存</button> <button class="mbtn ghost" id="famNameCancelM" style="width:auto;padding:0 12px;min-height:32px;font-size:13px;vertical-align:middle">取消</button>';
+    var inp=document.getElementById('famNameInM');inp.focus();inp.select();
+    document.getElementById('famNameCancelM').addEventListener('click',function(){render();});
+    document.getElementById('famNameSaveM').addEventListener('click',function(){
+      var v=(inp.value||'').trim();
+      if(!v){toast('家庭名不能为空');return;}
+      if(v===state.name){render();return;}
+      ensurePass().then(function(p){ if(!p)return;
+        rpc('t_family_meta_set',{p_hid:state.hid,p_pass:p,p_name:v}).then(function(){state.name=v;toast('家庭名已改 ✓');render();},function(e){toast(e.message||'改名失败');if((e.message||'').indexOf('口令')>=0)localStorage.removeItem(LS_PASS);});
+      });
+    });
+  });
   document.getElementById("lgOut").addEventListener("click",function(){
     localStorage.removeItem("family_hid"); localStorage.removeItem(LS_PASS); localStorage.removeItem(LS_MEMBER);
     location.href=location.pathname;
@@ -2578,6 +2592,7 @@ function menuDayPosterA(ds){
 }
 /* ===== v8.31 菜单海报B稿·黑板手写 / C稿·素白小票（三稿拍板后全量入库，设置可选） ===== */
 var COPY_SVG='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>';
+var EDIT_SVG='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>';
 function menuStyleCur(){ try{ return localStorage.getItem('family_menu_style')||'ledger'; }catch(e){ return 'ledger'; } }
 function menuWeekPosterDataURL(){ var s=menuStyleCur(); if(s==='board')return menuWeekPosterB(); if(s==='plain')return menuWeekPosterC(); return menuWeekPosterA(); }
 function menuDayPosterDataURL(ds){ var s=menuStyleCur(); if(s==='board')return menuDayPosterB(ds); if(s==='plain')return menuDayPosterC(ds); return menuDayPosterA(ds); }

@@ -1145,7 +1145,7 @@ function renderSettings(main){
   '<div class="grid">'+
     '<div class="card"><b style="font-size:15px">家庭信息</b>'+
       '<div class="row"><span>家庭号</span><span style="margin-left:auto"><b>'+esc(state.hid)+'</b></span></div>'+
-      '<div class="row"><span>家庭名</span><span style="margin-left:auto"><b>'+esc(state.name)+'</b></span></div>'+
+      '<div class="row"><span>家庭名</span><span style="margin-left:auto;display:flex;align-items:center;gap:8px"><b>'+esc(state.name)+'</b><button class="btn ghost" id="famNameEdit" style="min-height:30px;padding:0 12px;font-size:12px">改</button></span></div>'+
       '<div class="row"><span>成员</span><span style="margin-left:auto"><b>'+state.members.length+' 人</b></span></div>'+
       '<div class="row"><span>菜谱</span><span style="margin-left:auto"><b>'+state.dishes.length+' 道</b></span></div>'+
     '</div>'+
@@ -1175,6 +1175,18 @@ function renderSettings(main){
     state.hid=""; state.pass=""; renderLogin();
   });
   var qob=document.getElementById('qrOpenBtn'); if(qob)qob.addEventListener('click',openQrModal);
+  var fe=document.getElementById('famNameEdit');if(fe)fe.addEventListener('click',function(){
+    var box=fe.parentNode;
+    box.innerHTML='<input id="famNameIn" maxlength="20" value="'+esc(state.name)+'" style="width:170px;border:2px solid #EADFCB;border-radius:10px;padding:6px 10px;font-size:14px;background:#FFFDF8;color:var(--ink)"><button class="btn" id="famNameSave" style="min-height:32px;padding:0 14px;font-size:13px">保存</button><button class="btn ghost" id="famNameCancel" style="min-height:32px;padding:0 12px;font-size:13px">取消</button>';
+    var inp=document.getElementById('famNameIn');inp.focus();inp.select();
+    document.getElementById('famNameCancel').addEventListener('click',function(){render();});
+    document.getElementById('famNameSave').addEventListener('click',function(){
+      var v=(inp.value||'').trim();
+      if(!v){toast('家庭名不能为空');return;}
+      if(v===state.name){render();return;}
+      rpc('t_family_meta_set',{p_hid:state.hid,p_pass:state.pass,p_name:v}).then(function(){state.name=v;toast('家庭名已改 ✓');render();},function(e){toast(e.message||'改名失败');});
+    });
+  });
   main.querySelectorAll('.ps-opt').forEach(function(btn){
     btn.addEventListener('click',function(){
       var kind=btn.getAttribute('data-psk')||'qr';
