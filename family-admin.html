@@ -291,6 +291,44 @@ u,a{text-underline-offset:3px}
 .seal{position:absolute;right:12px;bottom:-10px;width:30px;height:46px;background:#B3402A;color:#FFF6E8;font-family:'Maobi','PingFang SC','MiSans','Microsoft YaHei',sans-serif;font-size:11px;letter-spacing:1px;writing-mode:vertical-rl;display:flex;align-items:center;justify-content:center;border-radius:6px;transform:rotate(4deg);box-shadow:inset 0 0 0 2px rgba(255,246,232,.45),0 2px 6px rgba(58,42,29,.25);z-index:3}
 @media (prefers-reduced-motion: reduce){.streak svg{animation:none!important}}
 .seal.pcs{position:static;margin:12px 0 0 12px;transform:rotate(-3deg)}
+
+/* ===== v8.16 周菜单+买菜专项：甲隐喻+乙进度件+缺陷修 ===== */
+@keyframes stampIn{0%{opacity:0;transform:rotate(-34deg) scale(2.2)}55%{opacity:1;transform:rotate(-9deg) scale(.93)}100%{opacity:1;transform:rotate(-12deg) scale(1)}}
+.brush{font-family:'Maobi','PingFang SC','MiSans','Microsoft YaHei',sans-serif;font-weight:400}
+.wk-ribw{display:flex;align-items:center;gap:8px;margin:0 0 12px}
+.wk-ribbon{display:flex;flex:1;height:14px;border-radius:99px;overflow:hidden;background:#F1E8D8;box-shadow:var(--sh-in)}
+.wk-ribbon i{display:block;height:100%}
+.wk-ribbon .rb-b{background:var(--meal-b)}.wk-ribbon .rb-l{background:var(--meal-l)}.wk-ribbon .rb-d{background:var(--meal-d)}
+.wk-ribw span{font-size:11.5px;color:#8A6544;font-weight:700;flex-shrink:0}
+.day{position:relative}
+.day.weekend{background:#FBF0DC}
+.seal.mini{position:absolute;right:8px;top:8px;bottom:auto;width:24px;height:38px;font-size:10px;transform:rotate(5deg)}
+.fullstamp{position:absolute;right:8px;top:8px;width:40px;height:40px;border:2.5px solid #B3402A;color:#B3402A;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Maobi','PingFang SC',sans-serif;font-size:13px;transform:rotate(-12deg);box-shadow:inset 0 0 0 1.5px rgba(179,64,42,.5);background:rgba(255,253,248,.72);animation:stampIn .4s cubic-bezier(.34,1.56,.64,1) both;z-index:2}
+.chalk{background:#4E3D2B;border-radius:12px;margin:8px 0 0;padding:8px 6px 10px;text-align:center;box-shadow:inset 0 0 0 2px rgba(246,239,223,.22),inset 0 2px 10px rgba(0,0,0,.35)}
+.chalk svg{width:70%;height:auto;display:block;margin:0 auto 4px;stroke:#F6EFDF;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;opacity:.92}
+.chalk .ck-t{font-family:'Maobi','PingFang SC',sans-serif;color:#F6EFDF;font-size:13px;line-height:1.3}
+.buy-card .cb{border:2px solid rgba(154,52,18,.5)}
+.buy-card .cb::after{content:"";position:absolute;inset:0;margin:auto;width:10px;height:6px;border-left:2px solid #fff;border-bottom:2px solid #fff;transform:rotate(-45deg);opacity:0}
+.buy-card.got .cb{border-color:transparent}
+.buy-card.got .cb::after{opacity:1}
+.buy-head{display:flex;align-items:center;gap:10px}
+.pring{position:relative;width:44px;height:44px;flex:none}
+.pring svg{width:44px;height:44px;transform:rotate(-90deg)}
+.pring .bg{stroke:#D9C7A5;stroke-width:4;fill:none}
+.pring .fg{stroke:#9A3412;stroke-width:4;fill:none;stroke-linecap:round;transition:stroke-dashoffset .5s}
+.pring b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:10.5px;color:#5A4632}
+.receipt{position:relative;background:#E9DCC3;border-radius:18px;padding:6px 12px 16px;margin-top:14px;box-shadow:var(--sh)}
+.receipt>.torn{margin:0 0 6px}
+.receipt>.torn.bot{transform:rotate(180deg);margin:10px 0 0}
+.aisle{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:6px;margin-right:6px;font-size:12px;background:var(--terra-soft)}
+.buy-cat[data-bc="蔬菜"] .aisle,.buy-cat[data-bc="豆制品"] .aisle{background:#E4F0E4}
+.buy-cat[data-bc="调料"] .aisle,.buy-cat[data-bc="粮油调味"] .aisle{background:#E4E9F2}
+.buy-done{display:flex;align-items:center;gap:12px;margin:14px 0 0;padding:12px;background:#FFFDF8;border-radius:14px;box-shadow:var(--sh)}
+.bigstamp{width:64px;height:64px;border:3px solid #B3402A;color:#B3402A;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Maobi','PingFang SC',sans-serif;font-size:16px;transform:rotate(-10deg);box-shadow:inset 0 0 0 2px rgba(179,64,42,.5);animation:stampIn .45s cubic-bezier(.34,1.56,.64,1) both;flex:none}
+.buy-enc{display:flex;align-items:center;gap:8px;margin:12px 2px 0;font-size:12.5px;color:#8A6544}
+.pickwall summary{cursor:pointer;font-size:13px;color:var(--ink-soft);padding:4px 0;font-weight:700}
+.pickwall[open] summary{margin-bottom:8px}
+@media (prefers-reduced-motion: reduce){.fullstamp,.bigstamp{animation:none!important}}
 </style>
 </head>
 <body>
@@ -487,6 +525,8 @@ function setMood(pid,pct,streak){
   var b=document.getElementById(pid+'StreakTxt'); if(b)b.textContent=streak>0?'连续报餐 '+streak+' 天':'火苗待点燃';
 }
 function moodPct(){var ids={};(state.orders||[]).forEach(function(o){ids[o.member_id]=1;});var n=Object.keys(ids).length;return state.members.length?n/state.members.length:0;}
+var CHALK={lunch:'<svg viewBox="0 0 120 56" aria-hidden="true"><path d="M14 26c10-10 26-10 34 0-8 10-24 10-34 0z"/><path d="M48 26l10-8v16z"/><circle cx="24" cy="24" r="1.6"/><path d="M70 26h34c0 12-8 18-17 18s-17-6-17-18z"/><path d="M78 18c0-3 2-3 2-6M88 18c0-3 2-3 2-6"/></svg>'};
+function pcCat(mood){return '<svg viewBox="0 0 48 40" style="width:34px;height:28px;stroke:#9A3412;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round" aria-hidden="true"><path d="M8 16l4-8 6 5M40 16l-4-8-6 5"/><path d="M6 18h36c0 12-8 18-18 18S6 30 6 18z"/><circle cx="18" cy="24" r="1.4"/><circle cx="30" cy="24" r="1.4"/><path d="'+(mood==="happy"?"M20 29c2 2 6 2 8 0":"M20 30c2-2 6-2 8 0")+'"/></svg>';}
 function ensureWk7(){
   if(state._wk7) return Promise.resolve(state._wk7);
   var ds=[]; for(var i=6;i>=0;i--){ var d=new Date(); d.setDate(d.getDate()-i); ds.push(iso(d)); }
@@ -759,15 +799,17 @@ function openIngModal(it){
 function renderWeek(main){
   var from=state.planFrom;
   var html=
-  '<div class="head"><div><h1>周菜单</h1><div class="sub">定下哪餐做哪几道；采购清单可按整周聚合</div></div>'+
+  '<div class="head"><div><h1 class="brush">本周餐桌</h1><div class="sub">定下哪餐做哪几道；采购清单可按整周聚合</div></div>'+
     '<div style="display:flex;gap:8px"><button class="btn ghost" id="wkPrev">'+GI.left+' 上周</button><button class="btn ghost" id="wkThis">本周</button><button class="btn ghost" id="wkNext">下周 '+GI.right+'</button></div></div>';
   html+='<div class="week">';
   var weekPlan={}; state.plan.forEach(function(p){ weekPlan[p.pdate+"|"+p.meal]=(p.dish_ids||[]); });
   for(var i=0;i<7;i++){
     var d=new Date(from); d.setDate(d.getDate()+i); var ds=iso(d);
     var isToday=ds===todayStr();
-    html+='<div class="day'+(isToday?" today":"")+'"><div class="dw">'+["周一","周二","周三","周四","周五","周六","周日"][i]+'</div><div class="dd">'+ds.slice(5).replace("-","/")+'</div>';
     var dayIds=[]; ["breakfast","lunch","dinner"].forEach(function(mm){ (weekPlan[ds+"|"+mm]||[]).forEach(function(id){ if(dayIds.indexOf(id)<0) dayIds.push(id); }); });
+    var full=["breakfast","lunch","dinner"].every(function(mm){return (weekPlan[ds+"|"+mm]||[]).length>0;});
+    html+='<div class="day'+(isToday?" today":"")+(i>=5?" weekend":"")+'">'+(isToday?'<span class="seal mini">今天</span>':'')+(full?'<span class="fullstamp">排满</span>':'')+'<div class="dw">'+["周一","周二","周三","周四","周五","周六","周日"][i]+'</div><div class="dd">'+ds.slice(5).replace("-","/")+'</div>';
+    if(!dayIds.length) html+='<div class="chalk">'+CHALK.lunch+'<div class="ck-t">还没排 · 点加号</div></div>';
     if(dayIds.length) html+='<div class="wstrip">'+dayIds.slice(0,5).map(function(id){ var x=dishById(id); var u=x?dishImgOf(x.name):""; return u?'<img src="'+u+'" loading="lazy" alt="'+esc(x.name)+'">':''; }).join("")+'</div>';
     ["breakfast","lunch","dinner"].forEach(function(mm){
       var ids=weekPlan[ds+"|"+mm]||[];
@@ -778,6 +820,8 @@ function renderWeek(main){
     html+='</div>';
   }
   html+='</div>';
+  (function(){var nb=0,nl=0,nd=0;Object.keys(weekPlan).forEach(function(k){var n=(weekPlan[k]||[]).length;if(!n)return;if(k.indexOf("|breakfast")>0)nb++;else if(k.indexOf("|lunch")>0)nl++;else nd++;});var t=nb+nl+nd;
+   html='<div class="wk-ribw"><div class="wk-ribbon"><i class="rb-b" style="flex:'+nb+'"></i><i class="rb-l" style="flex:'+nl+'"></i><i class="rb-d" style="flex:'+nd+'"></i><i style="flex:'+(21-t)+'"></i></div><span>已排 '+t+' / 21 餐</span></div>'+html;})();
   html+='<div class="card" style="margin-top:16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap">'+
     '<span style="font-size:13.5px;color:var(--ink-soft)">把本周计划好的菜全部聚合出采购清单：</span>'+
     '<button class="btn" id="wkBuy">🛒 生成本周采购清单</button></div>';
@@ -878,17 +922,24 @@ function openMemberModal(id){
 
 /* ---------- 采购清单 ---------- */
 function renderBuy(main){
-  var html='<div class="head"><div><h1>采购清单</h1><div class="sub">选中菜 → 食材并集 · 同食材求和 · 按商超动线分组；勾掉家里已有的</div></div>'+
-    '<div style="display:flex;gap:8px"><button class="btn ghost" id="buyCopy">💬 发微信（复制文本）</button><button class="btn ghost" id="buyPrint">🖨 打印</button></div></div>';
-  /* 选菜区 */
-  html+='<div class="card" style="margin-bottom:14px"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">'+
-    '<span style="font-size:13px;color:var(--ink-soft)">选菜：</span>'+
+  if(!state._buyTouched && !state.buyDishes.length && (state.plan||[]).length){ var u=[]; state.plan.forEach(function(p){ (p.dish_ids||[]).forEach(function(x){ if(u.indexOf(x)<0) u.push(x); }); }); state.buyDishes=u; }
+  var html='<div class="head"><div><div class="buy-head"><h1 class="brush">本周采购小票</h1><span class="pring"><svg viewBox="0 0 44 44"><circle class="bg" cx="22" cy="22" r="18"/><circle class="fg" id="pcRingFg" cx="22" cy="22" r="18" stroke-dasharray="113" stroke-dashoffset="113"/></svg><b id="pcRingTxt">0/0</b></span></div><div class="sub">选中菜 → 食材并集 · 同食材求和 · 按商超动线分组；勾掉家里已有的</div></div>'+
+    '<div style="display:flex;gap:8px"><button class="btn ghost" id="buyCopy">💬 撕下来发家人</button><button class="btn ghost" id="buyPrint">🖨 打印小票</button></div></div>';
+  /* 选菜区（折叠药丸墙） */
+  html+='<div class="card" style="margin-bottom:14px"><details class="pickwall'+(state.buyDishes.length?'':'" open="')+'"><summary>展开菜谱库加菜 / 减菜（已选 '+state.buyDishes.length+' 道）</summary><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">'+
     state.dishes.map(function(d){ return '<button class="btn sm '+(state.buyDishes.indexOf(d.id)>=0?"":"ghost")+'" data-bd="'+d.id+'">'+esc(d.name)+'</button>'; }).join("")+
-  '</div></div>';
+  '</div></details>'+
+  (state.buyDishes.length?'<button class="btn sm ghost" id="buyClear" style="margin-top:8px">清空选择</button>':'')+
+  '</div>';
   if(!state.buyDishes.length){
-    html+='<div class="card" style="text-align:center;color:var(--ink-soft);padding:40px">还没选菜<br><span style="font-size:12px">点上面菜名加入；或从「今日汇总 / 周菜单」一键带入</span></div>';
+    html+='<div class="card" style="text-align:center;color:var(--ink-soft);padding:32px">'+pcCat("hungry")+'<div style="font-size:15px;font-weight:700;color:var(--ink);margin-top:8px">碗猫等着装碗</div><span style="font-size:12px">本周还没排菜或没选菜；一键带入本周菜单，或展开菜谱库挑</span><div style="margin-top:14px"><button class="btn" id="buyBring">带入本周菜单</button></div></div>';
     main.innerHTML=html;
-    bindBuy(main); return;
+    bindBuy(main);
+    var bb=document.getElementById('buyBring');
+    if(bb) bb.addEventListener('click',function(){ var u=[]; (state.plan||[]).forEach(function(p){ (p.dish_ids||[]).forEach(function(x){ if(u.indexOf(x)<0) u.push(x); }); }); if(!u.length){ toast('本周还没排菜，先去周菜单排几餐'); return; } state.buyDishes=u; state._buyTouched=true; render(); });
+    var bc0=document.getElementById('buyClear');
+    if(bc0) bc0.addEventListener('click',function(){ state.buyDishes=[]; state._buyTouched=true; render(); });
+    return;
   }
   /* 聚合 */
   var agg={};   // name -> {qty, unit, cat, dishes[]}
@@ -905,10 +956,11 @@ function renderBuy(main){
   /* 粮油调味：默认隐藏（家里常备），开关控制；其余按商超动线直出 */
   var showPantry=state.showPantry===true;
   var cats=BUY_CATS.filter(function(bc){ return showPantry||bc!=="粮油调味"; });
+  html+='<div class="receipt"><div class="torn"></div>';
   cats.forEach(function(bc){
     var items=Object.keys(agg).filter(function(k){ return agg[k].cat===bc; });
     if(!items.length) return;
-    html+='<div class="buy-cat"><h3>'+catEmoji(bc)+' '+bc+'<span class="n">'+items.length+' 项</span></h3><div class="buy-grid">';
+    html+='<div class="buy-cat" data-bc="'+esc(bc)+'"><h3><span class="aisle">'+catEmoji(bc)+'</span>'+bc+'<span class="n">'+items.length+' 项</span></h3><div class="buy-grid">';
     items.sort(function(a,b){ return agg[b].qty-agg[a].qty; }).forEach(function(k){
       var it=agg[k];
       var ck=state.buyChecked[state.hid+"|"+k];
@@ -922,6 +974,7 @@ function renderBuy(main){
     });
     html+='</div></div>';
   });
+  html+='<div class="torn bot"></div></div><div id="pcBuyBand"></div>';
   /* 粮油调味开关条 */
   var pantryItems=Object.keys(agg).filter(function(k){ return agg[k].cat==="粮油调味"; });
   if(pantryItems.length){
@@ -930,6 +983,21 @@ function renderBuy(main){
       '<button class="btn sm '+(showPantry?"":"ghost")+'" id="pantryToggle">'+(showPantry?"收起 ✓":"家里缺，这次也要买")+'</button></div>';
   }
   main.innerHTML=html;
+  (function(){
+    var keys=[]; cats.forEach(function(bc){ Object.keys(agg).forEach(function(k){ if(agg[k].cat===bc) keys.push(k); }); });
+    function upd(){
+      var ck=keys.filter(function(k){ return state.buyChecked[state.hid+"|"+k]; }).length;
+      var pct=keys.length?ck/keys.length:0;
+      var fg=document.getElementById('pcRingFg'); if(fg) fg.setAttribute('stroke-dashoffset',Math.round(113*(1-pct)));
+      var tx=document.getElementById('pcRingTxt'); if(tx) tx.textContent=ck+'/'+keys.length;
+      var band=document.getElementById('pcBuyBand'); if(!band) return;
+      var done=keys.length&&ck===keys.length;
+      band.innerHTML=done?'<div class="buy-done"><span class="bigstamp">采购完成</span>'+pcCat("happy")+'<div><b style="font-size:14px">碗猫满足 · 出发吧</b><div style="font-size:12px;color:#8A6544;margin-top:2px">别忘带袋子 · 重的那袋提下面</div></div></div>':'<div class="buy-enc">'+pcCat("hungry")+'<span>还差 '+(keys.length-ck)+' 项 · 碗猫等你装满碗</span></div>';
+    }
+    state._buyProg=upd; upd();
+  })();
+  var bc=document.getElementById('buyClear');
+  if(bc) bc.addEventListener('click',function(){ state.buyDishes=[]; state._buyTouched=true; render(); });
   bindBuy(main);
   var pt=document.getElementById("pantryToggle");
   if(pt) pt.addEventListener("click",function(){ state.showPantry=!showPantry; render(); });
@@ -941,6 +1009,7 @@ function renderBuy(main){
       state.buyChecked[key]=!state.buyChecked[key];
       localStorage.setItem("family_buy_checked",JSON.stringify(state.buyChecked));
       row.classList.toggle("got");
+      if(state._buyProg) state._buyProg();
     });
   });
   /* 导出：微信文本 + 打印视图（都用同一份聚合 agg，勾掉项带「家里有」状态） */
@@ -997,7 +1066,9 @@ function bindBuy(main){
     b.addEventListener("click",function(){
       var i=state.buyDishes.indexOf(b.dataset.bd);
       if(i>=0) state.buyDishes.splice(i,1); else state.buyDishes.push(b.dataset.bd);
+      state._buyTouched=true;
       render();
+      if(state._buyProg) state._buyProg();
     });
   });
 }
