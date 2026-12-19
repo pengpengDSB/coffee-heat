@@ -1027,6 +1027,7 @@ input,textarea{caret-color:#9A3412}
 <div id="bar"></div>
 <div id="modal"></div>
 <div class="tabbar" id="tabbar"></div>
+<script src="qrcode.min.js"></script>
 <script>
 /* ============================================================
  * 家味小厨 · 移动端 family.html v3（小程序化壳）
@@ -1873,10 +1874,11 @@ function renderAdmin(app,bar){
       '<button class="adm-row" data-av="ings"><span class="ic svg-ic">'+ICONS.basket+'</span>配料库<span class="arrow">'+GI.chev+'</span></button>'+
       '<button class="adm-row" data-av="members"><span class="ic svg-ic">'+ICONS.people+'</span>成员<span class="arrow">'+GI.chev+'</span></button>'+
       '<button class="adm-row" data-av="history"><span class="ic svg-ic">'+ICONS.clock+'</span>历史报餐<span class="arrow">'+GI.chev+'</span></button>'+
+      '<button class="adm-row" data-av="qr"><span class="ic svg-ic"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM18 18h3v3h-3zM14 20h1M20 14h1"/></svg></span>家庭二维码<span class="arrow">'+GI.chev+'</span></button>'+
       '<button class="adm-row" data-av="settings"><span class="ic svg-ic">'+ICONS.gear+'</span>设置<span class="arrow">'+GI.chev+'</span></button>'+
     '</div>';
   app.innerHTML=html;
-  app.querySelectorAll("[data-av]").forEach(function(b){ b.addEventListener("click",function(){ state.adminView=b.dataset.av; render(); }); });
+  app.querySelectorAll("[data-av]").forEach(function(b){ b.addEventListener("click",function(){ if(b.dataset.av==="qr"){openQrModal();return;} state.adminView=b.dataset.av; render(); }); });
   bar.innerHTML="";
 }
 function backToAdmin(){ state.adminView="menu"; render(); }
@@ -2444,6 +2446,63 @@ function plainReceiptPosterDataURL(o){
   if(!o.showPantry){c.fillStyle='#8B8A85';c.font='12px '+SANS;c.textAlign='center';c.fillText('粮油调味家里常备未列 · 缺时在页面点「也要买」',W/2,H-76);c.textAlign='left';}
   c.fillStyle='#A5A49E';c.font='12px '+MONO;c.textAlign='center';c.fillText('家味小厨 · VOL.'+o.vol+' · '+o.date,W/2,H-50);c.textAlign='left';
   return Promise.resolve(cv.toDataURL('image/png'));
+}
+/* ===== v8.27 家庭二维码：扫码进报餐端，双端生成+保存/下载 ===== */
+function qrPosterDataURL(){
+  var url=location.origin+location.pathname.replace('family-admin.html','family.html')+'?h='+encodeURIComponent(state.hid);
+  return document.fonts.load('30px Maobi','家味小厨扫码报餐扫一下进报餐端喂饱每一个平凡的日子').catch(function(){}).then(function(){
+    var qr=qrcode(0,'M');qr.addData(url);qr.make();
+    var n=qr.getModuleCount(),cell=8,qz=4,Q=(n+qz*2)*cell;
+    var W=640,cardW=Q+48,cx=(W-cardW)/2,cy=150,H=cy+cardW+168;
+    var cv=document.createElement('canvas');cv.width=W*2;cv.height=H*2;var c=cv.getContext('2d');c.scale(2,2);
+    function rr(x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();}
+    function hardCard(x,y,w,h,r){c.fillStyle='#1D1710';rr(x+5,y+6,w,h,r);c.fill();c.fillStyle='#FFFDF8';rr(x,y,w,h,r);c.fill();c.strokeStyle='#1D1710';c.lineWidth=2.2;rr(x,y,w,h,r);c.stroke();}
+    c.fillStyle='#F7EFE4';c.fillRect(0,0,W,H);
+    for(var i=0;i<600;i++){c.fillStyle='rgba(90,70,50,'+(Math.random()*0.04)+')';c.fillRect(Math.random()*W,Math.random()*H,1.3,1.3);}
+    c.fillStyle='#3E2F23';c.font='30px Maobi,"PingFang SC",sans-serif';c.fillText('家味小厨',40,66);
+    c.save();c.translate(W-104,54);c.rotate(0.08);c.font='700 13px "PingFang SC",sans-serif';var sw=c.measureText('扫码报餐').width+18;
+    c.fillStyle='#1D1710';rr(-sw/2+2,-10,sw,24,12);c.fill();c.fillStyle='#C2571F';rr(-sw/2,-12,sw,24,12);c.fill();
+    c.fillStyle='#FFFDF8';c.textAlign='center';c.textBaseline='middle';c.fillText('扫码报餐',0,1);c.restore();c.textAlign='left';c.textBaseline='alphabetic';
+    c.fillStyle='#3E2F23';c.font='900 26px "PingFang SC","Microsoft YaHei",sans-serif';c.fillText('扫一下 · 进报餐端',40,116);
+    hardCard(cx,cy,cardW,cardW,18);
+    c.fillStyle='#1D1710';
+    for(var r=0;r<n;r++)for(var col=0;col<n;col++){if(qr.isDark(r,col))c.fillRect(cx+24+(qz+col)*cell,cy+24+(qz+r)*cell,cell,cell);}
+    var ty=cy+cardW+40;
+    c.textAlign='center';
+    c.fillStyle='#3E2F23';c.font='700 18px "PingFang SC",sans-serif';c.fillText((state.name||'我们的家')+' · 家庭号 '+state.hid,W/2,ty);
+    c.fillStyle='#8A6544';c.font='14px "PingFang SC",sans-serif';c.fillText('扫完选「我是谁」，就能报今晚想吃的菜',W/2,ty+30);
+    c.fillStyle='#8A6544';c.font='12px "SF Mono",Menlo,Consolas,monospace';c.fillText(url,W/2,ty+58);
+    c.fillStyle='#B09A82';c.font='16px Maobi,"PingFang SC",sans-serif';c.fillText('喂饱每一个平凡的日子',W/2,H-26);
+    c.textAlign='left';
+    return {url:url,img:cv.toDataURL('image/png')};
+  });
+}
+function openQrModal(){
+  qrPosterDataURL().then(function(o){
+    var old=document.getElementById('posterMask');if(old)old.remove();
+    var wx=/MicroMessenger/i.test(navigator.userAgent);
+    var blob=null;try{var bin=atob(o.img.split(',')[1]);var arr=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);blob=new Blob([arr],{type:'image/png'});}catch(e){}
+    var file=blob?new File([blob],'家味小厨-家庭二维码.png',{type:'image/png'}):null;
+    var canShare=!!(file&&navigator.canShare&&navigator.canShare({files:[file]}));
+    var m=document.createElement('div');m.id='posterMask';
+    m.innerHTML='<div class="pm-card"><button class="pm-x" aria-label="关闭">×</button>'+
+      '<div class="pm-t">家庭二维码</div>'+
+      '<img class="pm-img" src="'+o.img+'" alt="家庭二维码海报">'+
+      '<div class="pm-hint">'+(wx?'长按图片 → 保存到相册 / 发送给朋友':(canShare?'点「保存 / 分享」发给家人；或下载 PNG 打印贴冰箱':'长按图片可保存；或点下面下载 PNG'))+'</div>'+
+      '<div class="pm-row">'+(canShare?'<button class="mbtn pm-save">保存 / 分享</button>':'')+(wx?'':'<a class="mbtn pm-dl" download="家味小厨-家庭二维码.png" href="'+o.img+'">下载 PNG</a>')+
+      '<button class="mbtn ghost pm-link">复制链接</button></div>'+
+      '<div class="pm-note">二维码里带家庭号 · 只发家人，别发公开群</div></div>';
+    document.body.appendChild(m);
+    m.addEventListener('click',function(e){if(e.target===m)m.remove();});
+    m.querySelector('.pm-x').addEventListener('click',function(){m.remove();});
+    var sv=m.querySelector('.pm-save');
+    if(sv)sv.addEventListener('click',function(){navigator.share({files:[file],title:'家味小厨 · 家庭二维码'}).catch(function(err){if(err&&err.name!=='AbortError')toast('分享面板没打开，可长按图片保存');});});
+    m.querySelector('.pm-link').addEventListener('click',function(){
+      var done=function(){toast('链接已复制 ✓');};
+      if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(o.url).then(done,function(){legacyCopy(o.url)&&done();});}
+      else legacyCopy(o.url)&&done();
+    });
+  },function(){toast('二维码生成失败');});
 }
 function openPosterModal(url,txt){
   var old=document.getElementById('posterMask');if(old)old.remove();
