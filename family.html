@@ -1002,6 +1002,14 @@ input,textarea{caret-color:#9A3412}
 .chalk.slim .ck-t{font-size:11.5px}
 
 #posterMask{position:fixed;inset:0;z-index:99;background:rgba(40,26,16,.55);backdrop-filter:blur(2px);display:flex;align-items:center;justify-content:center;padding:20px}
+.ps-opt{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin-top:10px;padding:12px 14px;background:#FFFDF8;border:2px solid #EADFCB;border-radius:16px;box-shadow:var(--sh);cursor:pointer}
+.ps-opt .ps-ic{font-size:24px;line-height:1}
+.ps-opt .ps-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.ps-opt .ps-tx b{font-size:15px;color:var(--ink)}
+.ps-opt .ps-tx span{font-size:11.5px;color:var(--soft)}
+.ps-opt .ps-ck{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid #D8CBB4;color:transparent;font-size:13px;font-weight:900;display:flex;align-items:center;justify-content:center}
+.ps-opt.on{border-color:var(--terra);box-shadow:3px 4px 0 rgba(29,23,16,.85)}
+.ps-opt.on .ps-ck{background:var(--terra);border-color:var(--terra);color:#FFFDF8}
 .pm-card{position:relative;background:#FFFDF8;border-radius:20px;box-shadow:0 12px 40px rgba(40,26,16,.35);max-width:420px;width:100%;max-height:92vh;overflow:auto;padding:18px 18px 16px;text-align:center}
 .pm-x{position:absolute;right:10px;top:8px;width:32px;height:32px;border:none;background:transparent;font-size:22px;color:#8A6544;cursor:pointer}
 .pm-t{font-family:'Maobi','PingFang SC',sans-serif;font-size:20px;color:#3E2F23;margin-bottom:10px}
@@ -1744,7 +1752,8 @@ function renderBuyMobile(app,bar){
     var txt=exportLines();
     var keys=[];cats.forEach(function(bc){Object.keys(agg).forEach(function(k){if(agg[k].cat===bc)keys.push(k);});});
     var gotN=keys.filter(function(k){return state.buyChecked[state.hid+"|"+k];}).length;
-    receiptPosterDataURL({cats:cats,agg:agg,checked:function(k){return state.buyChecked[state.hid+"|"+k];},showPantry:showPantry,date:todayStr(),vol:volNo(),done:keys.length>0&&gotN===keys.length,imgOf:function(k){return ingImg(k);}})
+    var pstyle=localStorage.getItem('family_poster_style')||'warm';
+    (pstyle==='plain'?plainReceiptPosterDataURL:receiptPosterDataURL)({cats:cats,agg:agg,checked:function(k){return state.buyChecked[state.hid+"|"+k];},showPantry:showPantry,date:todayStr(),vol:volNo(),done:keys.length>0&&gotN===keys.length,imgOf:function(k){return ingImg(k);}})
       .then(function(url){openPosterModal(url,txt);},function(){toast('海报生成失败，已改复制文字版');legacyCopy(txt);});
       });
   document.getElementById("buyPrint").addEventListener("click",function(){
@@ -2070,14 +2079,25 @@ async function renderHistoryMobile(app,bar){
 
 /* 设置（移动） */
 function renderSettingsMobile(app,bar){
+  var psCur=localStorage.getItem('family_poster_style')||'warm';
   var html=brandHead()+backLink()+'<h1 style="margin-top:12px">设置</h1>'+
     '<div class="sum-card" style="margin-top:14px">'+
       '<div class="who"><span class="av">🏠</span><div><b>'+esc(state.name)+'</b><div class="ds">家庭号 '+esc(state.hid)+' · 成员 '+state.members.length+' 人 · 菜谱 '+state.dishes.length+' 道 · 食材 '+(state.ings||[]).length+' 种</div></div></div>'+
     '</div>'+
+    '<div class="sum-card"><h2><svg class="mh" viewBox="0 0 24 24"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/></svg> 撕票样式</h2><div class="empty" style="text-align:left">买菜页「复制 / 分享」撕出来的小票海报，选一款顺眼的：</div>'+
+      '<button class="ps-opt'+(psCur==='warm'?' on':'')+'" data-ps="warm"><span class="ps-ic">🧡</span><span class="ps-tx"><b>暖阳手账</b><span>陶土暖纸 · 真菜照 · 贴纸印章 · 干饭魂认证</span></span><span class="ps-ck">✓</span></button>'+
+      '<button class="ps-opt'+(psCur==='plain'?' on':'')+'" data-ps="plain"><span class="ps-ic">🧾</span><span class="ps-tx"><b>素白小票</b><span>灰底白纸 · 锯齿撕边 · 等宽数字 · 极简账目</span></span><span class="ps-ck">✓</span></button></div>'+
     '<div class="sum-card"><h2><svg class="mh" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg> 电脑端管理</h2><div class="empty" style="text-align:left">批量编辑菜谱、配料库表格操作、打印采购清单，用电脑更顺手：<br><span style="font-size:12px;word-break:break-all;color:var(--terra)">'+location.origin+location.pathname.replace("family.html","family-admin.html")+'</span></div></div>'+
     '<div class="sum-card"><h2><svg class="mh" viewBox="0 0 24 24"><path d="M14 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4"/><path d="M3 12h11M10 8l4 4-4 4"/></svg> 退出 / 换家庭</h2><button class="mbtn ghost" id="lgOut" style="margin-top:8px;width:100%;color:#DC2626">清掉本机登录态</button></div>';
   app.innerHTML=html;
   bindBack(app);
+  app.querySelectorAll('.ps-opt').forEach(function(btn){
+    btn.addEventListener('click',function(){
+      localStorage.setItem('family_poster_style',btn.getAttribute('data-ps'));
+      app.querySelectorAll('.ps-opt').forEach(function(b){b.classList.toggle('on',b===btn);});
+      toast('已选「'+btn.querySelector('b').textContent+'」· 下次撕票生效');
+    });
+  });
   document.getElementById("lgOut").addEventListener("click",function(){
     localStorage.removeItem("family_hid"); localStorage.removeItem(LS_PASS); localStorage.removeItem(LS_MEMBER);
     location.href=location.pathname;
@@ -2371,6 +2391,59 @@ function receiptPosterDataURL(o){
     c.fillStyle='#B09A82';c.font='12px "PingFang SC",sans-serif';c.textAlign='center';c.fillText('家味小厨 · VOL.'+o.vol+' · '+o.date,375,cy+120);c.textAlign='left';
     return cv.toDataURL('image/png');
   });
+}
+/* ===== v8.26 素白小票：灰底白纸锯齿撕边+emoji行+等宽数字+虚线分组（参考用户提供的账目小票图） ===== */
+var PS_EMO={'鸡中翅':'🍗','鸡翅':'🍗','鸡蛋':'🥚','番茄':'🍅','西红柿':'🍅','土豆':'🥔','蒜':'🧄','葱':'🧅','姜':'🫚','小米辣':'🌶️','辣椒':'🌶️','可乐':'🥤','牛奶':'🥛','酸奶':'🥛','面包':'🍞','饼干':'🍪','燕麦':'🥣','豆腐':'🍢','白菜':'🥬','包菜':'🥬','青菜':'🥬','菜花':'🥦','西兰花':'🥦','鱼':'🐟','虾':'🦐','排骨':'🍖','牛':'🥩','猪':'🥩','肉':'🥩','里脊':'🥩','米':'🍚','面':'🍜','油':'🫒','盐':'🧂','糖':'🧂','酱':'🧂'};
+var PS_CAT={'蔬菜':'🥬','肉类':'🥩','蛋类':'🥚','豆制品':'🍢','水果':'🍎','粮油调味':'🧂'};
+function psEmoji(k,bc){for(var key in PS_EMO){if(k.indexOf(key)>=0)return PS_EMO[key];}return PS_CAT[bc]||'🛒';}
+function plainReceiptPosterDataURL(o){
+  var groups=[];o.cats.forEach(function(bc){
+    var items=Object.keys(o.agg).filter(function(k){return o.agg[k].cat===bc;});
+    if(!items.length)return;
+    items.sort(function(a,b){return o.agg[b].qty-o.agg[a].qty;});
+    groups.push({bc:bc,items:items.map(function(k){var it=o.agg[k];return {k:k,amt:it.anyQty?'适量':(Math.round(it.qty*10)/10)+(it.unit==='适量'?'':' '+it.unit),got:o.checked(k)};})});
+  });
+  var allN=0,gotN=0;groups.forEach(function(g){g.items.forEach(function(it){allN++;if(it.got)gotN++;});});
+  var listH=0;groups.forEach(function(g){listH+=36+g.items.length*44+18;});
+  var W=760,H=240+listH+30+44+26+(o.showPantry?0:24)+30+44;
+  var cv=document.createElement('canvas');cv.width=W*2;cv.height=H*2;var c=cv.getContext('2d');c.scale(2,2);
+  var MONO='"SF Mono",Menlo,Consolas,"Liberation Mono",monospace';
+  var SANS='"PingFang SC","Microsoft YaHei",sans-serif';
+  var EMOF='"Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",sans-serif';
+  c.fillStyle='#D8D7D3';c.fillRect(0,0,W,H);
+  var x0=40,x1=720,yT=26,yB=H-26;
+  c.beginPath();c.moveTo(x0,yT+9);
+  for(var x=x0;x<x1;x+=16){c.lineTo(x+8,yT);c.lineTo(x+16,yT+9);}
+  c.lineTo(x1,yB-9);
+  for(var x2=x1;x2>x0;x2-=16){c.lineTo(x2-8,yB);c.lineTo(x2-16,yB-9);}
+  c.closePath();c.fillStyle='#F4F3EF';c.fill();
+  c.textAlign='center';
+  c.font='44px '+EMOF;c.fillText('🧺',W/2,110);
+  c.fillStyle='#1C1C1A';c.font='800 34px '+SANS;c.fillText('本周采购单',W/2,170);
+  c.fillRect(70,192,620,2.6);c.fillRect(70,198,620,1.4);
+  c.textAlign='left';
+  var y=240;
+  groups.forEach(function(g){
+    c.fillStyle='#8B8A85';c.font='600 15px '+MONO;c.fillText(g.bc,78,y);
+    var hw=c.measureText(g.bc).width;
+    c.strokeStyle='#BFBEB8';c.lineWidth=1.4;c.setLineDash([4,5]);c.beginPath();c.moveTo(78+hw+14,y-5);c.lineTo(682,y-5);c.stroke();c.setLineDash([]);
+    y+=36;
+    g.items.forEach(function(it){
+      c.font='20px '+EMOF;c.fillText(psEmoji(it.k,g.bc),80,y);
+      c.font='500 17px '+SANS;c.fillStyle=it.got?'#A5A49E':'#1C1C1A';c.fillText(it.k,114,y);
+      if(it.got){var nw=c.measureText(it.k).width;c.strokeStyle='#A5A49E';c.lineWidth=1.3;c.beginPath();c.moveTo(114,y-6);c.lineTo(114+nw,y-6);c.stroke();}
+      c.font='600 17px '+MONO;c.fillStyle=it.got?'#A5A49E':'#1C1C1A';c.textAlign='right';c.fillText(it.amt,682,y);c.textAlign='left';
+      y+=44;});
+    y+=18;});
+  c.strokeStyle='#BFBEB8';c.lineWidth=1.4;c.setLineDash([4,5]);c.beginPath();c.moveTo(78,y-8);c.lineTo(682,y-8);c.stroke();c.setLineDash([]);
+  y+=34;
+  c.fillStyle='#1C1C1A';c.font='800 20px '+SANS;c.fillText('共计',78,y);
+  c.font='700 30px '+MONO;c.textAlign='right';c.fillText(allN+' 项',682,y+2);c.textAlign='left';
+  y+=26;
+  c.fillStyle='#8B8A85';c.font='600 13px '+MONO;c.textAlign='right';c.fillText('已买 '+gotN+' / '+allN,682,y);c.textAlign='left';
+  if(!o.showPantry){c.fillStyle='#8B8A85';c.font='12px '+SANS;c.textAlign='center';c.fillText('粮油调味家里常备未列 · 缺时在页面点「也要买」',W/2,H-76);c.textAlign='left';}
+  c.fillStyle='#A5A49E';c.font='12px '+MONO;c.textAlign='center';c.fillText('家味小厨 · VOL.'+o.vol+' · '+o.date,W/2,H-50);c.textAlign='left';
+  return Promise.resolve(cv.toDataURL('image/png'));
 }
 function openPosterModal(url,txt){
   var old=document.getElementById('posterMask');if(old)old.remove();
