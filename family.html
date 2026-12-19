@@ -814,6 +814,7 @@ body{background:linear-gradient(170deg,#F6F1E8 0%,#FAF6EF 50%,#FDFBF6 100%);back
 .mc.on[data-st="dinner"]{border-color:var(--meal-d)}
 .mc-live{position:absolute;top:-12px;right:-4px;transform:rotate(6deg);background:#C2571F;color:#FFF7EA;font-size:10px;font-weight:800;padding:3px 9px;border-radius:99px;border:2px solid #2A1F16;box-shadow:2px 3px 0 #2A1F16;letter-spacing:1px;z-index:2}
 .mc-live::before{content:'';display:inline-block;width:5px;height:5px;border-radius:99px;background:#FFF7EA;margin-right:4px;vertical-align:1px;animation:mcblink 1.2s infinite}
+.mc.on:not(.off) .mc-live{top:auto;bottom:-10px;transform:rotate(-4deg)}
 @keyframes mcblink{50%{opacity:.25}}
 .mc.on[data-st="breakfast"] .mc-live{background:var(--meal-b)}
 .mc.on[data-st="dinner"] .mc-live{background:var(--meal-d)}
