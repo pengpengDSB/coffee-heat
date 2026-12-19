@@ -915,6 +915,24 @@ input,textarea{caret-color:#9A3412}
 .greet h1 .hrt.b{animation-delay:1.8s}
 .sum-off{background:#EFE3CB;border:1.5px dashed #B99B6B}
 @media (prefers-reduced-motion: reduce){.meal-cards>.mc,.timeline>.tl-item,.dish-grid>.dish,.ing-grid>*,.buy-grid>*,.lsteam .stm,.greet h1 .hrt{animation:none!important}}
+
+/* ===== v8.15 C火焰心情 + B刊号方印 ===== */
+@keyframes flick{0%,100%{transform:scale(1)}50%{transform:scale(1.12) translateY(-1px)}}
+.mood-row{display:flex;align-items:center;gap:10px;margin:10px 2px 0;flex-wrap:wrap}
+.streak{display:inline-flex;align-items:center;gap:6px;background:#FBE3D2;border-radius:99px;padding:6px 12px;font-size:12px;font-weight:800;color:#A03E12}
+.streak svg{width:14px;height:14px;fill:#E2794A;animation:flick 1.6s ease-in-out infinite}
+.streak.off{background:#F1E8D8;color:#8A6544}
+.streak.off svg{fill:#C9B79B;animation:none}
+.mood{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:#8A6544}
+.mood svg{width:40px;height:27px;overflow:visible}
+.mood .mb{fill:none;stroke:#9A3412;stroke-width:2}
+.mood .ml{stroke:#9A3412;stroke-width:2;stroke-linecap:round;fill:none}
+.mood .mf{fill:#E2794A;opacity:.85}
+.mood i{font-style:normal}
+.vol{font-style:normal;font-size:9px;letter-spacing:.12em;color:#8A6544;border:1px solid #D9C7A5;border-radius:4px;padding:1px 5px;margin-left:6px;vertical-align:2px;font-weight:700}
+.hero{position:relative}
+.seal{position:absolute;right:12px;bottom:-8px;width:34px;height:34px;background:#B3402A;color:#FFF6E8;font-family:'Maobi','PingFang SC','MiSans','Microsoft YaHei',sans-serif;font-size:12px;letter-spacing:2px;writing-mode:vertical-rl;display:flex;align-items:center;justify-content:center;border-radius:6px;transform:rotate(4deg);box-shadow:inset 0 0 0 2px rgba(255,246,232,.45),0 2px 6px rgba(58,42,29,.25);z-index:3}
+@media (prefers-reduced-motion: reduce){.streak svg{animation:none!important}}
 </style>
 </head>
 <body>
@@ -1075,8 +1093,8 @@ function skinNow(){var h=new Date().getHours();return h<5?"night":h<10?"morning"
 function skinQuote(){return {morning:"早上的灶台，从一顿热的开始",noon:"中午吃饱，下午才有力气",dusk:"傍晚的厨房，等一个报餐的人",night:"夜深了，先想想明天吃啥"}[skinNow()];}
 function brandHead(){
   var d=new Date(),wd="周"+"日一二三四五六".charAt(d.getDay());
-  return '<div class="hero"><div class="l"><span class="logo">'+BOWL_SVG+'<svg class="lsteam" viewBox="0 0 24 24" aria-hidden="true"><path class="stm" d="M9 7c0-2 1.5-2 1.5-4"/><path class="stm s2" d="M14 7c0-2 1.5-2 1.5-4"/></svg></span><div class="t"><b>家味小厨</b><span>家常有味 · 心里有你</span></div></div>'+
-    '<div class="weather"><span class="w-ic">'+(skinNow()==="night"?M_MOON:M_CLOUDSUN)+'</span><span>'+(d.getMonth()+1)+'/'+d.getDate()+'<small>'+wd+' · 家的味道</small></span></div></div>'+'<div class="torn"></div>';
+  return '<div class="hero"><div class="l"><span class="logo">'+BOWL_SVG+'<svg class="lsteam" viewBox="0 0 24 24" aria-hidden="true"><path class="stm" d="M9 7c0-2 1.5-2 1.5-4"/><path class="stm s2" d="M14 7c0-2 1.5-2 1.5-4"/></svg></span><div class="t"><b>家味小厨</b><i class="vol">VOL.'+volNo()+'</i><span>家常有味 · 心里有你</span></div></div>'+
+    '<div class="weather"><span class="w-ic">'+(skinNow()==="night"?M_MOON:M_CLOUDSUN)+'</span><span>'+(d.getMonth()+1)+'/'+d.getDate()+'<small>'+wd+' · 家的味道</small></span></div><span class="seal">我们家</span></div>'+'<div class="torn"></div>';
 }
 
 async function boot(){
@@ -1253,8 +1271,8 @@ function renderHome(app,bar){
   }
   /* Hero：品牌 + 天气牌（日期+小猫） */
   var wd="周"+"日一二三四五六".charAt(new Date().getDay());
-  var hero='<div class="hero"><div class="l"><span class="logo">'+BOWL_SVG+'<svg class="lsteam" viewBox="0 0 24 24" aria-hidden="true"><path class="stm" d="M9 7c0-2 1.5-2 1.5-4"/><path class="stm s2" d="M14 7c0-2 1.5-2 1.5-4"/></svg></span><div class="t"><b>家味小厨</b><span>家常有味 · 心里有你</span></div></div>'+
-    '<div class="weather"><span class="w-ic">'+M_CLOUDSUN+'</span><span>'+(dateOf(0).slice(5).replace("-","/"))+'<small>'+wd+' · 家的味道</small></span></div></div>';
+  var hero='<div class="hero"><div class="l"><span class="logo">'+BOWL_SVG+'<svg class="lsteam" viewBox="0 0 24 24" aria-hidden="true"><path class="stm" d="M9 7c0-2 1.5-2 1.5-4"/><path class="stm s2" d="M14 7c0-2 1.5-2 1.5-4"/></svg></span><div class="t"><b>家味小厨</b><i class="vol">VOL.'+volNo()+'</i><span>家常有味 · 心里有你</span></div></div>'+
+    '<div class="weather"><span class="w-ic">'+M_CLOUDSUN+'</span><span>'+(dateOf(0).slice(5).replace("-","/"))+'<small>'+wd+' · 家的味道</small></span></div><span class="seal">我们家</span></div>';
   /* 问候 + 家常话 */
   var mealQ=state.meal==="breakfast"?"早上想吃啥？":state.meal==="lunch"?"中午想吃啥？":"今晚想吃啥？";
   var greet='<div class="greet">'+mascotSVG(mascotState())+'<h1><span class="hrt a">✦</span>'+esc(state.members.filter(function(m){return m.id===state.member;})[0].nick)+'，'+mealQ+'<span class="hrt b">✦</span></h1>'+
@@ -1356,8 +1374,8 @@ function renderSummary(app,bar){
     (o.dish_ids||[]).forEach(function(id){ var d=dishById(id); if(d&&d.kcal) total+=d.kcal; });
   });
   var wd="周"+"日一二三四五六".charAt(new Date().getDay());
-  var hero='<div class="hero"><div class="l"><span class="logo">'+BOWL_SVG+'<svg class="lsteam" viewBox="0 0 24 24" aria-hidden="true"><path class="stm" d="M9 7c0-2 1.5-2 1.5-4"/><path class="stm s2" d="M14 7c0-2 1.5-2 1.5-4"/></svg></span><div class="t"><b>家味小厨</b><span>家常有味 · 心里有你</span></div></div>'+
-    '<div class="weather"><span class="w-ic">'+M_CLOUDSUN+'</span><span>'+(dateOf(0).slice(5).replace("-","/"))+'<small>'+wd+' · 家的味道</small></span></div></div>';
+  var hero='<div class="hero"><div class="l"><span class="logo">'+BOWL_SVG+'<svg class="lsteam" viewBox="0 0 24 24" aria-hidden="true"><path class="stm" d="M9 7c0-2 1.5-2 1.5-4"/><path class="stm s2" d="M14 7c0-2 1.5-2 1.5-4"/></svg></span><div class="t"><b>家味小厨</b><i class="vol">VOL.'+volNo()+'</i><span>家常有味 · 心里有你</span></div></div>'+
+    '<div class="weather"><span class="w-ic">'+M_CLOUDSUN+'</span><span>'+(dateOf(0).slice(5).replace("-","/"))+'<small>'+wd+' · 家的味道</small></span></div><span class="seal">我们家</span></div>';
   var html=hero+'<h1 class="sum-title" style="margin-top:16px">今天全家吃什么</h1>'+
     '<div class="sum-sub">好好吃饭，就是最温暖的日常。</div>'+
     '<svg class="squiggle" viewBox="0 0 220 10"><path d="M3 6c20-8 40 8 60 0s40 8 60 0 40 8 60 0"/></svg>'+
@@ -1696,6 +1714,16 @@ var M_CHAT='<svg viewBox="0 0 24 24"><path d="M4 5.5h16v10H10l-6 4.5z"/><path d=
 var M_PRINT='<svg viewBox="0 0 24 24"><path d="M7 8V4h10v4M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><rect x="7" y="14" width="10" height="6"/></svg>';
 var M_JAR='<svg viewBox="0 0 24 24"><rect x="6" y="8" width="12" height="12" rx="2"/><path d="M8 8V5h8v3M10 12v4M14 12v4"/></svg>';
 var M_CAMERA='<svg class="ic-svg" viewBox="0 0 24 24"><path d="M4 8h3l2-2.5h6L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.2"/></svg>';
+function volNo(){var d=new Date();var y=new Date(d.getFullYear(),0,1);return Math.ceil(((d-y)/86400000+y.getDay()+1)/7);}
+var FLAME='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1c1 3 4 4 4 8a4 4 0 0 1-8 0c0-2 1-3 2-4 0 1 1 2 2 2 0-2 0-4 0-6z"/></svg>';
+function moodRowHTML(pid){return '<span class="streak" id="'+pid+'Streak">'+FLAME+'<b id="'+pid+'StreakTxt">连续报餐 … 天</b></span><span class="mood"><svg viewBox="0 0 48 32" aria-hidden="true"><defs><clipPath id="'+pid+'Clip"><path d="M6 10h36c0 12-8 18-18 18S6 22 6 10z"/></clipPath></defs><g clip-path="url(#'+pid+'Clip)"><rect id="'+pid+'Fill" x="6" y="28" width="36" height="0" class="mf"/></g><path class="mb" d="M6 10h36c0 12-8 18-18 18S6 22 6 10z"/><path class="ml" d="M2 10h44"/></svg><i id="'+pid+'MoodTxt">碗猫还饿</i></span>';}
+function setMood(pid,pct,streak){
+  var f=document.getElementById(pid+'Fill'); if(f){var h=Math.round(18*Math.max(0,Math.min(1,pct)));f.setAttribute('height',h);f.setAttribute('y',28-h);}
+  var t=document.getElementById(pid+'MoodTxt'); if(t)t.textContent=pct>=1?'碗猫满足':pct>0?'碗猫半饱':'碗猫还饿';
+  var s=document.getElementById(pid+'Streak'); if(s)s.classList.toggle('off',!streak);
+  var b=document.getElementById(pid+'StreakTxt'); if(b)b.textContent=streak>0?'连续报餐 '+streak+' 天':'火苗待点燃';
+}
+function moodPct(){var ids={};(state.orders||[]).forEach(function(o){ids[o.member_id]=1;});var n=Object.keys(ids).length;return state.members.length?n/state.members.length:0;}
 var CHALK={breakfast:'<svg viewBox="0 0 120 56" aria-hidden="true"><path d="M18 26c-6-8 4-16 12-12 6-6 16 0 14 8 6 4 0 12-8 10-8 4-16 0-18-6z"/><circle cx="30" cy="24" r="5"/><path d="M70 26h34c0 12-8 18-17 18s-17-6-17-18z"/><path d="M78 18c0-3 2-3 2-6M88 18c0-3 2-3 2-6"/></svg>',lunch:'<svg viewBox="0 0 120 56" aria-hidden="true"><path d="M14 26c10-10 26-10 34 0-8 10-24 10-34 0z"/><path d="M48 26l10-8v16z"/><circle cx="24" cy="24" r="1.6"/><path d="M70 26h34c0 12-8 18-17 18s-17-6-17-18z"/><path d="M78 18c0-3 2-3 2-6M88 18c0-3 2-3 2-6"/></svg>',dinner:'<svg viewBox="0 0 120 56" aria-hidden="true"><circle cx="30" cy="30" r="13"/><path d="M30 17l-5-5M30 17l5-5M30 17v-6"/><path d="M70 26h34c0 12-8 18-17 18s-17-6-17-18z"/><path d="M78 18c0-3 2-3 2-6M88 18c0-3 2-3 2-6"/></svg>'};
 var GI={plus:'<svg class="gi" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>',chev:'<svg class="gi" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg>',left:'<svg class="gi" viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8H3M7 4L3 8l4 4"/></svg>',right:'<svg class="gi" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg>'};
 var ICONS={
@@ -2085,9 +2113,17 @@ function famHead(app){
 function _reactsRefresh(){ if(state.view==="summary"&&state.hid){ loadReacts().then(function(){ refreshReactsUI(document.getElementById("app")); }); } }
 window.addEventListener("focus",_reactsRefresh);
 document.addEventListener("visibilitychange",function(){ if(!document.hidden) _reactsRefresh(); });
+function ensureMoodRow(app){
+  if(app.querySelector('.mood-row'))return;
+  var g=app.querySelector('.greet'); if(!g)return;
+  g.insertAdjacentHTML('afterend','<div class="mood-row">'+moodRowHTML('hm')+'</div>');
+  setMood('hm',moodPct(),0);
+  weekStats().then(function(ws){setMood('hm',moodPct(),ws.streak);});
+}
 function postRender(){
   var app=document.getElementById('app'); if(!app) return;
   app.setAttribute('data-skin',skinNow());
+  if(state.view==="home") ensureMoodRow(app);
   var wic=app.querySelector('.hero .w-ic'); if(wic) wic.innerHTML=(skinNow()==="night"?M_MOON:M_CLOUDSUN);
   if(_lastView&&_lastView!==state.view){
     var a=_VORDER.indexOf(_lastView), b=_VORDER.indexOf(state.view);
