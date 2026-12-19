@@ -802,6 +802,26 @@ body{background:linear-gradient(170deg,#F6F1E8 0%,#FAF6EF 50%,#FDFBF6 100%);back
 .dice-btn{display:inline-flex;align-items:center;gap:4px;padding:8px 12px;border-radius:99px;background:#FFFDF8;box-shadow:var(--sh);font-size:12.5px;font-weight:800;color:#9C3208;flex-shrink:0}
 .dice-btn svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .dice-btn:active{transform:scale(.94)}
+/* v8.20 三餐卡选中态（A稿：餐色环+硬阴影抬起+报餐中角标）+ 语境行吸顶 */
+.meal-cards .mc{position:relative;transition:transform .18s ease,box-shadow .18s ease,opacity .18s ease}
+.meal-cards .mc:not(.on){opacity:.8;filter:saturate(.85)}
+.mc.on{border:3px solid #C2571F;background:#FFFDF8;box-shadow:5px 6px 0 #2A1F16;transform:translateY(-3px);z-index:3}
+.mc.on:active{transform:translateY(-1px) scale(.97)}
+.mc.off.on{border-style:solid}
+.mc.on .chalk{margin:8px 4px 10px;padding:10px 4px 12px}
+.mc.on .ck-t{font-size:15.5px;white-space:nowrap}
+.mc.on[data-st="breakfast"]{border-color:var(--meal-b)}
+.mc.on[data-st="dinner"]{border-color:var(--meal-d)}
+.mc-live{position:absolute;top:-12px;right:-4px;transform:rotate(6deg);background:#C2571F;color:#FFF7EA;font-size:10px;font-weight:800;padding:3px 9px;border-radius:99px;border:2px solid #2A1F16;box-shadow:2px 3px 0 #2A1F16;letter-spacing:1px;z-index:2}
+.mc-live::before{content:'';display:inline-block;width:5px;height:5px;border-radius:99px;background:#FFF7EA;margin-right:4px;vertical-align:1px;animation:mcblink 1.2s infinite}
+@keyframes mcblink{50%{opacity:.25}}
+.mc.on[data-st="breakfast"] .mc-live{background:var(--meal-b)}
+.mc.on[data-st="dinner"] .mc-live{background:var(--meal-d)}
+.ctx-row{position:sticky;top:6px;z-index:40;background:#FFFDF8;border:2px solid #2A1F16;border-radius:14px;padding:8px 10px;box-shadow:4px 5px 0 #2A1F16;margin-top:14px}
+.ctx-link{margin-top:0;text-decoration:none;color:var(--ink)}
+.ctx-meal{display:inline-flex;align-items:center;gap:4px;color:#FFF7EA;border-radius:99px;padding:3px 10px;font-size:12px;font-weight:800;box-shadow:2px 2px 0 #2A1F16}
+.ctx-meal svg{width:13px;height:13px;stroke:#FFF7EA;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media (prefers-reduced-motion: reduce){.mc-live::before{animation:none}.meal-cards .mc{transition:none}}
 .dice-modal{text-align:center}
 .dice-roll{font-family:'Maobi','PingFang SC',sans-serif;font-size:30px;line-height:1.2;min-height:42px;color:#9C3208;margin-top:8px}
 .dice-roll.land{animation:pop .45s cubic-bezier(.34,1.56,.64,1)}
@@ -1258,19 +1278,20 @@ function todayTotal(){
 function statusCards(){
   return '<div class="meal-cards">'+["breakfast","lunch","dinner"].map(function(mm){
     var os=(state.orders||[]).filter(function(o){ return o.meal===mm; });
+    var on=state.day===0&&state.meal===mm;
     var ic=mm==="breakfast"?M_SUNRISE:mm==="lunch"?M_SUN:M_MOON;
     if(!os.length){
       var q=mm==="breakfast"?"早上想吃":mm==="lunch"?"中午想吃":"今晚想吃";
-      return '<div class="mc off" data-st="'+mm+'"><div class="chalk">'+CHALK[mm]+'<div class="ck-t">'+q+'</div><div class="ck-s">来报一餐吧 ♥</div></div><span class="mc-plus">'+GI.plus+'</span></div>';
+      return '<div class="mc off'+(on?" on":"")+'" data-st="'+mm+'"><div class="chalk">'+CHALK[mm]+'<div class="ck-t">'+q+'</div><div class="ck-s">来报一餐吧 ♥</div></div><span class="mc-plus">'+GI.plus+'</span>'+(on?'<span class="mc-live">报餐中</span>':'')+'</div>';
     }
     var avs=os.map(function(o){ var m=state.members.filter(function(x){ return x.id===o.member_id; })[0]; return m?esc(m.avatar):""; }).slice(0,3).join("");
     var ph=null,names=[];
     os.forEach(function(o){ (o.dish_ids||[]).forEach(function(id){ var d=dishById(id); if(d){ if(!ph) ph=dishImg(d.name); if(names.indexOf(d.name)<0) names.push(d.name); } }); });
-    return '<div class="mc" data-st="'+mm+'"><div class="mh">'+ic+MEALS[mm]+'<span class="ok">已报</span></div>'+
+    return '<div class="mc'+(on?" on":"")+'" data-st="'+mm+'"><div class="mh">'+ic+MEALS[mm]+'<span class="ok">已报</span></div>'+
       (ph?'<span class="phw"><img class="ph" src="'+ph+'" alt=""></span>':'<span class="phw"><div class="ph" style="background:#F3E7D2"></div></span>')+
       '<div class="dn">'+esc(names.slice(0,1).join("")||(os.length+" 人已报"))+'</div>'+
       ((names[0]&&DISH_QUOTE[names[0]])?'<div class="q">'+esc(DISH_QUOTE[names[0]].split("，")[0])+'</div>':'')+
-      '<div class="avs">'+avs+'</div></div>';
+      '<div class="avs">'+avs+'</div>'+(on?'<span class="mc-live">报餐中</span>':'')+'</div>';
   }).join("")+'</div>';
 }
 function bindStatus(app){
@@ -1332,8 +1353,8 @@ function renderHome(app,bar){
     '<div class="quote">'+skinQuote()+'</div></div>';
   /* 轻量报餐语境入口：一行小字，点开抽屉里选身份+餐次 */
   var meM=state.members.filter(function(m){return m.id===state.member;})[0];
-  var mealName=dayLabel(state.day)+" · "+MEALS[state.meal];
-  var ctxRow='<div class="ctx-row"><button class="ctx-link" id="mealNow"><span class="av">'+esc(meM?meM.avatar:"🙂")+'</span>'+esc(meM?meM.nick:"家人")+' · '+mealName+' ▾</button><button class="dice-btn" id="diceBtn">'+M_DICE+' 摇一道</button></div>';
+  var mcol={breakfast:"#B9822E",lunch:"#C2571F",dinner:"#5F7396"},mic={breakfast:M_SUNRISE,lunch:M_SUN,dinner:M_MOON};
+  var ctxRow='<div class="ctx-row"><button class="ctx-link" id="mealNow"><span class="av">'+esc(meM?meM.avatar:"🙂")+'</span>'+esc(meM?meM.nick:"家人")+' · '+dayLabel(state.day)+' · <span class="ctx-meal" style="background:'+mcol[state.meal]+'">'+mic[state.meal]+MEALS[state.meal]+'</span> ▾</button><button class="dice-btn" id="diceBtn">'+M_DICE+' 摇一道</button></div>';
   /* 分类 */
   var catsRow='<div class="cats">'+cats.map(function(c){ return '<button class="'+(state.cat===c?"on":"")+'" data-c="'+esc(c)+'">'+esc(c)+'</button>'; }).join("")+'</div>';
   /* 菜卡流（v8.5 起无独立推荐卡，推荐位冗余已删） */
