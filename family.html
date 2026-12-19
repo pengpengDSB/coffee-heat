@@ -1578,9 +1578,12 @@ async function renderWeek(app,bar){
   /* v8.24 进周菜单自动定位今天：仅入口跳（tab/本周/直链），手动滚动与排菜重渲不拽回 */
   if(state._weekJump){ state._weekJump=false;
     var td=app.querySelector(".day.today");
-    if(td){ var y=td.getBoundingClientRect().top+window.scrollY-10;
+    if(td){ var ty=td.getBoundingClientRect().top+window.scrollY;
+      var below=document.documentElement.scrollHeight-ty;
+      var need=window.innerHeight-10-below;
+      if(need>0){ var sp=document.createElement("div"); sp.className="wk-tail"; sp.style.height=need+"px"; app.appendChild(sp); }
       var rm=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      window.scrollTo({top:Math.max(0,y),behavior:rm?"auto":"smooth"}); } }
+      window.scrollTo({top:Math.max(0,ty-10),behavior:rm?"auto":"smooth"}); } }
   bar.innerHTML="";
 }
 /* 排菜抽屉：预填已有菜避免整组覆盖（沿用管理端修过的坑） */
