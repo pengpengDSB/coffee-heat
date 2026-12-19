@@ -1026,7 +1026,9 @@ input,textarea{caret-color:#9A3412}
 <div id="bar"></div>
 <div id="modal"></div>
 <div class="tabbar" id="tabbar"></div>
-<script src="qrcode.min.js"></script>
+<!-- v8.35 二维码库改 defer：原来它同步挡在 body 最前面，慢网下 24KB 下载会把后面整页解析卡住
+     （实测限速 8s/20KBps 时 DCL 被拖到 9s，用户看到的就是骨架屏+白屏）。库只在点「家庭二维码」时才用，延后无碍。 -->
+<script src="qrcode.min.js" defer></script>
 <script>
 /* ============================================================
  * 家味小厨 · 移动端 family.html v3（小程序化壳）
@@ -2900,11 +2902,27 @@ function openPosterModal(url,txt,opts){
 }
 </script>
 <script>
-/* v8.35 图片本地缓存：GitHub Pages 只有 10 分钟缓存，这里让图片/字体命中本地。
-   sw.js 仅 2.3KB，立即注册；不能等 window.load（慢网下要等首屏图全下完，等于白等）。
-   不支持或被微信内核禁用时静默失败。 */
+/* v8.35 图片/页面本地缓存：GitHub Pages 回源抖（实测 0.4~32s 甚至 503），
+   由 sw.js 缓存兜底。sw.js 仅 2.4KB，立即注册，不等 window.load。
+   有新版时 SW 会 postMessage，这里弹一条轻提示，点一下清缓存重载。 */
 if('serviceWorker' in navigator){
   try{ navigator.serviceWorker.register('sw.js').catch(function(){}); }catch(e){}
+  navigator.serviceWorker.addEventListener('message',function(ev){
+    if(!ev.data||ev.data.type!=='doc-updated')return;
+    if(document.getElementById('upBar'))return;
+    var bar=document.createElement('div');bar.id='upBar';
+    bar.style.cssText='position:fixed;left:12px;right:12px;top:calc(8px + env(safe-area-inset-top));z-index:9999;'+
+      'background:#1D1710;color:#FFFDF8;border-radius:14px;padding:11px 16px;font-size:14px;'+
+      'display:flex;align-items:center;gap:8px;box-shadow:0 8px 24px rgba(29,23,16,.28)';
+    bar.innerHTML='<span style="flex:1">小厨有新版本了</span><b style="color:#F0A868">点我刷新</b>';
+    bar.addEventListener('click',function(){
+      bar.textContent='正在更新…';
+      caches.keys().then(function(ks){
+        return Promise.all(ks.filter(function(k){return k.indexOf('fwx-doc-')===0;}).map(function(k){return caches.delete(k);}));
+      }).then(function(){location.reload();}).catch(function(){location.reload();});
+    });
+    document.body.appendChild(bar);
+  });
 }
 </script>
 </body>
