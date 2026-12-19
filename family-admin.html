@@ -339,6 +339,7 @@ function rpcRetry(fn,params,tries){
   });
 }
 function renderBootErr(msg){
+  state._booted=false;
   document.getElementById("app").innerHTML=
   '<div class="booterr"><svg viewBox="0 0 24 24"><path d="M4 11h16v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4v-6z"/><path d="M2 11h20"/><path d="M8 7c0-2 1.5-2 1.5-4M12 7c0-2 1.5-2 1.5-4M16 7c0-2 1.5-2 1.5-4"/></svg>'+
   '<h2>家庭数据没连上</h2><p>'+esc(msg)+'<br>已自动重试 3 次；多为网络波动，点下面再试一次。</p>'+
@@ -361,6 +362,7 @@ async function boot(){
   }
   await refreshOrders();
   state.buyChecked=JSON.parse(localStorage.getItem("family_buy_checked")||"{}");
+  state._booted=true;
   render();
 }
 async function refreshOrders(){
@@ -755,8 +757,8 @@ function shiftWeek(n){
 async function loadPlan(){
   try{
     state.plan=await rpcRetry("t_family_plan",{p_hid:state.hid,p_from:state.planFrom,p_days:7});
-  }catch(e){ state.plan=[]; toast("周菜单加载失败："+e.message); }
-  render();
+  }catch(e){ state.plan=[]; if(state._booted) toast("周菜单加载失败："+e.message); }
+  if(state._booted) render();
 }
 function openPickDish(date,meal){
   var m=document.getElementById("modal");
@@ -1023,7 +1025,7 @@ function toast(msg){
 }
 
 /* 周菜单初始加载 */
-boot().then(function(){ if(isAuthed()) loadPlan(); });
+boot().then(function(){ if(isAuthed()&&state._booted) loadPlan(); });
 </script>
 </body>
 </html>
