@@ -149,7 +149,9 @@ h1{font-size:24px;letter-spacing:.02em;font-weight:800}
 .mrow .mbtn{flex:1}
 .hint{font-size:12px;color:var(--soft);margin-top:8px}
 /* ===== 批2：周菜单 ===== */
-.wk-nav{display:flex;gap:8px;margin-top:16px}
+.wk-nav{display:flex;gap:8px;margin-top:16px;position:sticky;top:0;z-index:40;padding:8px 0;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='linear' slope='0.045'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E"),linear-gradient(170deg,#F6F1E8 0%,#FAF6EF 50%,#FDFBF6 100%);
+  background-repeat:repeat,no-repeat;background-size:240px 240px,cover;background-attachment:fixed}
 .wk-nav button{flex:1;padding:8px;border-radius:99px;background:var(--card);font-size:13.5px;font-weight:600;color:var(--soft);box-shadow:var(--sh),var(--sh-in)}
 .wk-nav button:active{transform:scale(.95)}
 .day{background:var(--card);border-radius:var(--r-lg);padding:16px 16px;margin-top:12px;box-shadow:var(--sh),var(--sh-in)}
@@ -1580,12 +1582,13 @@ async function renderWeek(app,bar){
   /* v8.24 进周菜单自动定位今天：仅入口跳（tab/本周/直链），手动滚动与排菜重渲不拽回 */
   if(state._weekJump){ state._weekJump=false;
     var td=app.querySelector(".day.today");
-    if(td){ var ty=td.getBoundingClientRect().top+window.scrollY;
+    if(td){ var nv=app.querySelector(".wk-nav"); var navH=nv?nv.getBoundingClientRect().height:0;
+      var ty=td.getBoundingClientRect().top+window.scrollY;
       var below=document.documentElement.scrollHeight-ty;
-      var need=window.innerHeight-10-below;
+      var need=window.innerHeight-navH-10-below;
       if(need>0){ var sp=document.createElement("div"); sp.className="wk-tail"; sp.style.height=need+"px"; app.appendChild(sp); }
       var rm=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      window.scrollTo({top:Math.max(0,ty-10),behavior:rm?"auto":"smooth"}); } }
+      window.scrollTo({top:Math.max(0,ty-navH-10),behavior:rm?"auto":"smooth"}); } }
   bar.innerHTML="";
 }
 /* 排菜抽屉：预填已有菜避免整组覆盖（沿用管理端修过的坑） */
