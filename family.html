@@ -964,6 +964,7 @@ input,textarea{caret-color:#9A3412}
 .wk-ribbon i{display:block;height:100%}
 .wk-ribbon .rb-b{background:var(--meal-b)}.wk-ribbon .rb-l{background:var(--meal-l)}.wk-ribbon .rb-d{background:var(--meal-d)}
 .wk-ribw span{font-size:11.5px;color:#8A6544;font-weight:700;flex-shrink:0}
+.wk-foot{margin:26px 0 8px;text-align:center;font-family:'Maobi','PingFang SC','MiSans','Microsoft YaHei',sans-serif;color:#B08954;font-size:13.5px;transform:rotate(-1deg)}
 .day{position:relative}
 .day.weekend{background:#FBF0DC}
 .seal.mini{position:absolute;right:10px;top:10px;bottom:auto;width:26px;height:40px;font-size:10px;transform:rotate(5deg)}
@@ -1559,7 +1560,8 @@ async function renderWeek(app,bar){
     });
     html+='</div>';
   }
-  html+='<div style="margin-top:16px"><button class="mbtn" id="wkBuy" style="width:100%"><span class="ic-svg">'+M_BASKET+'</span>生成本周采购清单</button></div>';
+  html+='<div style="margin-top:16px"><button class="mbtn" id="wkBuy" style="width:100%"><span class="ic-svg">'+M_BASKET+'</span>生成本周采购清单</button></div>'+
+    '<div class="wk-foot">一天一天排 · 一顿一顿吃 ♥</div>';
   app.innerHTML=html;
   (function(){var nb=0,nl=0,nd=0;Object.keys(weekPlan).forEach(function(k){var n=(weekPlan[k]||[]).length;if(!n)return;if(k.indexOf("|breakfast")>0)nb++;else if(k.indexOf("|lunch")>0)nl++;else nd++;});
    var t=nb+nl+nd;var lead=app.querySelector('.lead');if(lead)lead.insertAdjacentHTML('afterend','<div class="wk-ribw"><div class="wk-ribbon"><i class="rb-b" style="flex:'+nb+'"></i><i class="rb-l" style="flex:'+nl+'"></i><i class="rb-d" style="flex:'+nd+'"></i><i style="flex:'+(21-t)+'"></i></div><span>已排 '+t+' / 21 餐</span></div>');})();
