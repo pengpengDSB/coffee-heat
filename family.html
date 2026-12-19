@@ -1253,7 +1253,7 @@ function renderHome(app,bar){
   }
   /* Hero：品牌 + 天气牌（日期+小猫） */
   var wd="周"+"日一二三四五六".charAt(new Date().getDay());
-  var hero='<div class="hero"><div class="l"><span class="logo">'+BOWL_SVG+'</span><div class="t"><b>家味小厨</b><span>家常有味 · 心里有你</span></div></div>'+
+  var hero='<div class="hero"><div class="l"><span class="logo">'+BOWL_SVG+'<svg class="lsteam" viewBox="0 0 24 24" aria-hidden="true"><path class="stm" d="M9 7c0-2 1.5-2 1.5-4"/><path class="stm s2" d="M14 7c0-2 1.5-2 1.5-4"/></svg></span><div class="t"><b>家味小厨</b><span>家常有味 · 心里有你</span></div></div>'+
     '<div class="weather"><span class="w-ic">'+M_CLOUDSUN+'</span><span>'+(dateOf(0).slice(5).replace("-","/"))+'<small>'+wd+' · 家的味道</small></span></div></div>';
   /* 问候 + 家常话 */
   var mealQ=state.meal==="breakfast"?"早上想吃啥？":state.meal==="lunch"?"中午想吃啥？":"今晚想吃啥？";
@@ -1356,7 +1356,7 @@ function renderSummary(app,bar){
     (o.dish_ids||[]).forEach(function(id){ var d=dishById(id); if(d&&d.kcal) total+=d.kcal; });
   });
   var wd="周"+"日一二三四五六".charAt(new Date().getDay());
-  var hero='<div class="hero"><div class="l"><span class="logo">'+BOWL_SVG+'</span><div class="t"><b>家味小厨</b><span>家常有味 · 心里有你</span></div></div>'+
+  var hero='<div class="hero"><div class="l"><span class="logo">'+BOWL_SVG+'<svg class="lsteam" viewBox="0 0 24 24" aria-hidden="true"><path class="stm" d="M9 7c0-2 1.5-2 1.5-4"/><path class="stm s2" d="M14 7c0-2 1.5-2 1.5-4"/></svg></span><div class="t"><b>家味小厨</b><span>家常有味 · 心里有你</span></div></div>'+
     '<div class="weather"><span class="w-ic">'+M_CLOUDSUN+'</span><span>'+(dateOf(0).slice(5).replace("-","/"))+'<small>'+wd+' · 家的味道</small></span></div></div>';
   var html=hero+'<h1 class="sum-title" style="margin-top:16px">今天全家吃什么</h1>'+
     '<div class="sum-sub">好好吃饭，就是最温暖的日常。</div>'+
