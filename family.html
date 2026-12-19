@@ -2082,22 +2082,28 @@ async function renderHistoryMobile(app,bar){
 /* 设置（移动） */
 function renderSettingsMobile(app,bar){
   var psCur=localStorage.getItem('family_poster_style')||'warm';
+  var qrCur=localStorage.getItem('family_qr_style')||'cover';
   var html=brandHead()+backLink()+'<h1 style="margin-top:12px">设置</h1>'+
     '<div class="sum-card" style="margin-top:14px">'+
       '<div class="who"><span class="av">🏠</span><div><b>'+esc(state.name)+'</b><div class="ds">家庭号 '+esc(state.hid)+' · 成员 '+state.members.length+' 人 · 菜谱 '+state.dishes.length+' 道 · 食材 '+(state.ings||[]).length+' 种</div></div></div>'+
     '</div>'+
     '<div class="sum-card"><h2><svg class="mh" viewBox="0 0 24 24"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/></svg> 撕票样式</h2><div class="empty" style="text-align:left">买菜页「复制 / 分享」撕出来的小票海报，选一款顺眼的：</div>'+
-      '<button class="ps-opt'+(psCur==='warm'?' on':'')+'" data-ps="warm"><span class="ps-ic">🧡</span><span class="ps-tx"><b>暖阳手账</b><span>陶土暖纸 · 真菜照 · 贴纸印章 · 干饭魂认证</span></span><span class="ps-ck">✓</span></button>'+
-      '<button class="ps-opt'+(psCur==='plain'?' on':'')+'" data-ps="plain"><span class="ps-ic">🧾</span><span class="ps-tx"><b>素白小票</b><span>灰底白纸 · 锯齿撕边 · 等宽数字 · 极简账目</span></span><span class="ps-ck">✓</span></button></div>'+
+      '<button class="ps-opt'+(psCur==='warm'?' on':'')+'" data-psk="ticket" data-ps="warm"><span class="ps-ic">🧡</span><span class="ps-tx"><b>暖阳手账</b><span>陶土暖纸 · 真菜照 · 贴纸印章 · 干饭魂认证</span></span><span class="ps-ck">✓</span></button>'+
+      '<button class="ps-opt'+(psCur==='plain'?' on':'')+'" data-psk="ticket" data-ps="plain"><span class="ps-ic">🧾</span><span class="ps-tx"><b>素白小票</b><span>灰底白纸 · 锯齿撕边 · 等宽数字 · 极简账目</span></span><span class="ps-ck">✓</span></button></div>'+
+    '<div class="sum-card"><h2><svg class="mh" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM18 18h3v3h-3z"/></svg> 二维码海报样式</h2><div class="empty" style="text-align:left">家庭二维码海报的长相，三稿都验过扫码：</div>'+
+      '<button class="ps-opt'+(qrCur==='cover'?' on':'')+'" data-psk="qr" data-ps="cover"><span class="ps-ic">📔</span><span class="ps-tx"><b>杂志封面</b><span>刊头方印 · 毛笔大标题 · 真菜拍立得 · 餐色胶囊</span></span><span class="ps-ck">✓</span></button>'+
+      '<button class="ps-opt'+(qrCur==='pass'?' on':'')+'" data-psk="qr" data-ps="pass"><span class="ps-ic">🎫</span><span class="ps-tx"><b>报餐通行证</b><span>横版票券 · 撕线副券 · 干饭魂印章 · 适合打印</span></span><span class="ps-ck">✓</span></button>'+
+      '<button class="ps-opt'+(qrCur==='collage'?' on':'')+'" data-psk="qr" data-ps="collage"><span class="ps-ic">🧲</span><span class="ps-tx"><b>冰箱贴拼贴</b><span>牛皮纸底 · 和纸胶带 · 图钉便签 · 手绘箭头</span></span><span class="ps-ck">✓</span></button></div>'+
     '<div class="sum-card"><h2><svg class="mh" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg> 电脑端管理</h2><div class="empty" style="text-align:left">批量编辑菜谱、配料库表格操作、打印采购清单，用电脑更顺手：<br><span style="font-size:12px;word-break:break-all;color:var(--terra)">'+location.origin+location.pathname.replace("family.html","family-admin.html")+'</span></div></div>'+
     '<div class="sum-card"><h2><svg class="mh" viewBox="0 0 24 24"><path d="M14 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4"/><path d="M3 12h11M10 8l4 4-4 4"/></svg> 退出 / 换家庭</h2><button class="mbtn ghost" id="lgOut" style="margin-top:8px;width:100%;color:#DC2626">清掉本机登录态</button></div>';
   app.innerHTML=html;
   bindBack(app);
   app.querySelectorAll('.ps-opt').forEach(function(btn){
     btn.addEventListener('click',function(){
-      localStorage.setItem('family_poster_style',btn.getAttribute('data-ps'));
-      app.querySelectorAll('.ps-opt').forEach(function(b){b.classList.toggle('on',b===btn);});
-      toast('已选「'+btn.querySelector('b').textContent+'」· 下次撕票生效');
+      var kind=btn.getAttribute('data-psk')||'ticket';
+      localStorage.setItem(kind==='qr'?'family_qr_style':'family_poster_style',btn.getAttribute('data-ps'));
+      app.querySelectorAll('.ps-opt[data-psk="'+kind+'"]').forEach(function(b){b.classList.toggle('on',b===btn);});
+      toast('已选「'+btn.querySelector('b').textContent+'」· '+(kind==='qr'?'下次生成二维码生效':'下次撕票生效'));
     });
   });
   document.getElementById("lgOut").addEventListener("click",function(){
@@ -2448,7 +2454,7 @@ function plainReceiptPosterDataURL(o){
   return Promise.resolve(cv.toDataURL('image/png'));
 }
 /* ===== v8.28 家庭二维码海报A稿·杂志封面（用户拍板）：刊头+方印+双横线+毛笔大标题+餐色胶囊+真菜拍立得+手写便签+条码 ===== */
-function qrPosterDataURL(){
+function qrCoverPosterDataURL(){
   var url=location.origin+location.pathname.replace('family-admin.html','family.html')+'?h='+encodeURIComponent(state.hid);
   var d=new Date(),pad=function(x){return (x<10?'0':'')+x;},ds=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
   var picks=(state.dishes||[]).filter(function(x){return DISH_IMG[x.name];}).slice(0,3);
@@ -2492,6 +2498,86 @@ function qrPosterDataURL(){
     bar(48,H-72,220,26);c.fillStyle='#8A6544';c.font='11px '+MONO;c.textAlign='right';c.fillText(url,W-48,H-52);c.fillText('家味小厨 · VOL.'+volNo()+' · 扫码报餐',W-48,H-34);c.textAlign='left';
     return {url:url,img:cv.toDataURL('image/png')};
   });
+}/* ===== v8.29 二维码海报B稿·报餐通行证 / C稿·冰箱贴拼贴（三稿拍板后全量入库，设置可选） ===== */
+function qrPassPosterDataURL(){
+  var url=location.origin+location.pathname.replace('family-admin.html','family.html')+'?h='+encodeURIComponent(state.hid);
+  var d=new Date(),pad=function(x){return (x<10?'0':'')+x;},ds=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+  return document.fonts.load('30px Maobi','报餐通行证扫一下进报餐端干饭魂已认证').catch(function(){}).then(function(){
+    var qr=qrcode(0,'M');qr.addData(url);qr.make();
+    var n=qr.getModuleCount(),cl=6,qz=4,QB=(n+qz*2)*cl;
+    var W=760,H=470;
+    var cv=document.createElement('canvas');cv.width=W*2;cv.height=H*2;var c=cv.getContext('2d');c.scale(2,2);
+    var MONO='"SF Mono",Menlo,Consolas,monospace',SANS='"PingFang SC","Microsoft YaHei",sans-serif',MAO='Maobi,"PingFang SC",sans-serif';
+    function rr(x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();}
+    function hard(x,y,w,h,r){c.fillStyle='#1D1710';rr(x+5,y+6,w,h,r);c.fill();c.fillStyle='#FFFDF8';rr(x,y,w,h,r);c.fill();c.strokeStyle='#1D1710';c.lineWidth=2.2;rr(x,y,w,h,r);c.stroke();}
+    function stick(x,y,t,fill,rot){c.save();c.translate(x,y);c.rotate(rot||-0.06);c.font='700 13px '+SANS;var w=c.measureText(t).width+18;c.fillStyle='#1D1710';rr(-w/2+2,-10,w,24,12);c.fill();c.fillStyle=fill;rr(-w/2,-12,w,24,12);c.fill();c.fillStyle=fill==='#FFFDF8'?'#1D1710':'#FFFDF8';c.textAlign='center';c.textBaseline='middle';c.fillText(t,0,1);c.restore();c.textAlign='left';c.textBaseline='alphabetic';}
+    function heart(x,y,s,col){c.save();c.translate(x,y);c.scale(s,s);c.fillStyle=col;c.beginPath();c.moveTo(0,4);c.bezierCurveTo(-8,-4,-4,-10,0,-5);c.bezierCurveTo(4,-10,8,-4,0,4);c.fill();c.restore();}
+    function spark(x,y,s,col){c.save();c.translate(x,y);c.scale(s,s);c.fillStyle=col;c.beginPath();c.moveTo(0,-10);c.quadraticCurveTo(2,-2,10,0);c.quadraticCurveTo(2,2,0,10);c.quadraticCurveTo(-2,2,-10,0);c.quadraticCurveTo(-2,-2,0,-10);c.fill();c.restore();}
+    function bar(x,y,w,h){var xx=x;while(xx<x+w){var bw=1+Math.floor(Math.random()*3);c.fillStyle='#1D1710';c.fillRect(xx,y,bw,h);xx+=bw+2+Math.floor(Math.random()*3);}}
+    c.fillStyle='#F7EFE4';c.fillRect(0,0,W,H);
+    for(var i=0;i<500;i++){c.fillStyle='rgba(90,70,50,'+(Math.random()*0.045)+')';c.fillRect(Math.random()*W,Math.random()*H,1.3,1.3);}
+    hard(40,40,680,380,20);
+    c.fillStyle='#F7EFE4';c.beginPath();c.arc(240,40,14,0,7);c.fill();c.beginPath();c.arc(240,420,14,0,7);c.fill();
+    c.strokeStyle='#C9BBA4';c.lineWidth=2;c.setLineDash([6,6]);c.beginPath();c.moveTo(240,58);c.lineTo(240,402);c.stroke();c.setLineDash([]);
+    c.fillStyle='#8A6544';c.font='11px '+MONO;c.fillText('MEAL PASS · NO.'+volNo(),64,80);
+    c.fillStyle='#3E2F23';c.font='28px '+MAO;c.fillText('报餐通行证',64,120);
+    c.font='12px '+MONO;
+    [['家庭号',state.hid],['成员',state.members.length+' 人'],['登机口','厨房'],['座位','餐桌'],['日期',ds]].forEach(function(r,i){c.fillStyle='#8A6544';c.fillText(r[0],64,164+i*26);c.fillStyle='#1D1710';c.fillText(r[1],124,164+i*26);});
+    c.save();c.translate(140,330);c.rotate(-0.2);c.strokeStyle='#B3402A';c.lineWidth=3;c.beginPath();c.arc(0,0,40,0,7);c.stroke();c.lineWidth=1.5;c.beginPath();c.arc(0,0,34,0,7);c.stroke();c.fillStyle='#B3402A';c.font='17px '+MAO;c.textAlign='center';c.fillText('干饭魂',0,-4);c.fillText('已认证',0,16);c.restore();c.textAlign='left';
+    bar(64,382,150,20);
+    c.fillStyle='#8A6544';c.font='11px '+MONO;c.fillText('家味小厨 · VOL.'+volNo(),268,80);
+    c.fillStyle='#3E2F23';c.font='26px '+MAO;c.fillText('扫一下',268,120);c.fillText('进报餐端',268,152);
+    c.fillStyle='#5C4B37';c.font='12px '+SANS;c.fillText('扫完选「我是谁」',268,190);c.fillText('就能报今晚想吃的菜',268,210);
+    stick(316,248,'扫码报餐','#C2571F',-0.08);heart(280,292,1.2,'#F07830');spark(330,306,0.9,'#2F6FE4');
+    c.fillStyle='#8A6544';c.font='11px '+MONO;c.fillText(state.name||'我们的家',268,392);
+    var qx=720-QB-24,qy=70;hard(qx-14,qy-14,QB+28,QB+28,14);
+    c.fillStyle='#1D1710';for(var r=0;r<n;r++)for(var col=0;col<n;col++){if(qr.isDark(r,col))c.fillRect(qx+(qz+col)*cl,qy+(qz+r)*cl,cl,cl);}
+    c.fillStyle='#8A6544';c.font='11px '+MONO;c.textAlign='center';c.fillText(url,W/2,H-16);c.textAlign='left';
+    return {url:url,img:cv.toDataURL('image/png')};
+  });
+}
+function qrCollagePosterDataURL(){
+  var url=location.origin+location.pathname.replace('family-admin.html','family.html')+'?h='+encodeURIComponent(state.hid);
+  var p=(state.dishes||[]).filter(function(x){return DISH_IMG[x.name];})[0]||{name:'宫保鸡丁'};
+  var load=new Promise(function(res){var im=new Image();im.crossOrigin='anonymous';im.onload=function(){res(im);};im.onerror=function(){res(null);};im.src='img/dishes/'+DISH_IMG[p.name]+'.jpg';});
+  return Promise.all([document.fonts.load('30px Maobi','今晚吃啥你说了算扫我报今晚的菜喂饱每一个平凡的日子今晚翻牌').catch(function(){}),load]).then(function(rs){
+    var img=rs[1];
+    var qr=qrcode(0,'M');qr.addData(url);qr.make();
+    var n=qr.getModuleCount(),cell=8,qz=4,Q=(n+qz*2)*cell;
+    var W=760,H=1010;
+    var cv=document.createElement('canvas');cv.width=W*2;cv.height=H*2;var c=cv.getContext('2d');c.scale(2,2);
+    var MONO='"SF Mono",Menlo,Consolas,monospace',SANS='"PingFang SC","Microsoft YaHei",sans-serif',MAO='Maobi,"PingFang SC",sans-serif',EMO='"Noto Color Emoji","Apple Color Emoji",sans-serif';
+    function rr(x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();}
+    function clip(im,x,y,w,h,r){c.save();rr(x,y,w,h,r);c.clip();var s=Math.max(w/im.width,h/im.height);c.drawImage(im,x+(w-im.width*s)/2,y+(h-im.height*s)/2,im.width*s,im.height*s);c.restore();}
+    function burst(x,y,r,t,fill,rot){c.save();c.translate(x,y);c.rotate(rot||0);c.fillStyle=fill;c.beginPath();for(var i=0;i<24;i++){var a=i*Math.PI/12,rad=i%2?r*0.82:r;c.lineTo(Math.cos(a)*rad,Math.sin(a)*rad);}c.closePath();c.fill();c.fillStyle='#FFFDF8';c.font='900 14px '+SANS;c.textAlign='center';c.textBaseline='middle';c.fillText(t,0,1);c.restore();c.textAlign='left';c.textBaseline='alphabetic';}
+    function spark(x,y,s,col){c.save();c.translate(x,y);c.scale(s,s);c.fillStyle=col;c.beginPath();c.moveTo(0,-10);c.quadraticCurveTo(2,-2,10,0);c.quadraticCurveTo(2,2,0,10);c.quadraticCurveTo(-2,2,-10,0);c.quadraticCurveTo(-2,-2,0,-10);c.fill();c.restore();}
+    function heart(x,y,s,col){c.save();c.translate(x,y);c.scale(s,s);c.fillStyle=col;c.beginPath();c.moveTo(0,4);c.bezierCurveTo(-8,-4,-4,-10,0,-5);c.bezierCurveTo(4,-10,8,-4,0,4);c.fill();c.restore();}
+    function tape(x,y,w,rot,col){c.save();c.translate(x,y);c.rotate(rot);c.fillStyle=col;c.fillRect(-w/2,-16,w,32);c.fillStyle='rgba(255,255,255,.25)';c.fillRect(-w/2,-16,w,4);c.restore();}
+    function polar(im,x,y,w,h,rot,cap){c.save();c.translate(x+w/2,y+h/2);c.rotate(rot);c.fillStyle='#1D1710';rr(-w/2+4,-h/2+5,w,h,6);c.fill();c.fillStyle='#FFFDF8';rr(-w/2,-h/2,w,h,6);c.fill();if(im)clip(im,-w/2+10,-h/2+10,w-20,h-52,4);if(cap){c.fillStyle='#3E2F23';c.font='16px '+MAO;c.textAlign='center';c.fillText(cap,0,h/2-16);c.textAlign='left';}c.restore();}
+    c.fillStyle='#E9DAC1';c.fillRect(0,0,W,H);
+    for(var i=0;i<1400;i++){c.fillStyle='rgba(90,70,50,'+(Math.random()*0.045)+')';c.fillRect(Math.random()*W,Math.random()*H,1.3,1.3);}
+    c.save();c.translate(190,120);c.rotate(-0.06);c.fillStyle='rgba(29,23,16,.18)';rr(-125+4,-55+5,250,110,8);c.fill();c.fillStyle='#FFF6D8';rr(-125,-55,250,110,8);c.fill();c.fillStyle='#C2571F';c.beginPath();c.arc(0,-55,7,0,7);c.fill();c.fillStyle='#3E2F23';c.font='26px '+MAO;c.textAlign='center';c.fillText('今晚吃啥？',0,-6);c.font='18px '+MAO;c.fillText('你说了算！',0,26);c.restore();c.textAlign='left';
+    c.fillStyle='#3E2F23';c.font='42px '+EMO;c.fillText('🍅',600,110);c.fillText('🥬',664,190);c.fillText('🍗',76,300);
+    burst(648,300,40,'必扫','#C2571F',0.1);spark(560,240,1,'#2F6FE4');heart(120,220,1.3,'#F07830');
+    var fw=Q+64,fh=Q+112,fx=(W-fw)/2,fy=330;
+    c.save();c.translate(W/2,fy+fh/2);c.rotate(0.035);
+    c.fillStyle='rgba(29,23,16,.22)';rr(-fw/2+6,-fh/2+8,fw,fh,6);c.fill();c.fillStyle='#FFFDF8';rr(-fw/2,-fh/2,fw,fh,6);c.fill();
+    c.fillStyle='#1D1710';for(var r=0;r<n;r++)for(var col=0;col<n;col++){if(qr.isDark(r,col))c.fillRect(-fw/2+32+(qz+col)*cell,-fh/2+32+(qz+r)*cell,cell,cell);}
+    c.fillStyle='#3E2F23';c.font='24px '+MAO;c.textAlign='center';c.fillText('扫我 · 报今晚的菜',0,fh/2-30);c.textAlign='left';c.restore();
+    tape(fx+30,fy+6,120,-0.7,'rgba(194,87,31,.4)');tape(fx+fw-30,fy+10,120,0.6,'rgba(95,115,150,.35)');
+    c.strokeStyle='#3E2F23';c.lineWidth=2.5;c.lineCap='round';c.beginPath();c.moveTo(640,470);c.quadraticCurveTo(660,540,600,560);c.stroke();c.beginPath();c.moveTo(600,560);c.lineTo(616,556);c.moveTo(600,560);c.lineTo(610,546);c.stroke();
+    c.save();c.translate(652,440);c.rotate(0.1);c.fillStyle='#3E2F23';c.font='13px '+MONO;c.fillText('scan me',0,0);c.restore();
+    polar(img,64,760,150,176,-0.09,'今晚翻牌');
+    c.save();c.translate(480,850);c.rotate(-0.03);c.fillStyle='rgba(29,23,16,.18)';rr(-190+4,-45+5,380,90,6);c.fill();c.fillStyle='#FFFDF8';rr(-190,-45,380,90,6);c.fill();c.fillStyle='#5C4B37';c.font='12px '+MONO;c.textAlign='center';c.fillText((state.name||'我们的家')+' · 家庭号 '+state.hid,0,-14);c.fillStyle='#8A6544';c.font='10px '+MONO;c.fillText(url,0,8);c.fillStyle='#B09A82';c.font='15px '+MAO;c.fillText('喂饱每一个平凡的日子',0,32);c.restore();c.textAlign='left';
+    spark(300,760,1,'#C2571F');heart(700,720,1.2,'#F07830');
+    return {url:url,img:cv.toDataURL('image/png')};
+  });
+}
+function qrPosterDataURL(){
+  var st=localStorage.getItem('family_qr_style')||'cover';
+  if(st==='pass')return qrPassPosterDataURL();
+  if(st==='collage')return qrCollagePosterDataURL();
+  return qrCoverPosterDataURL();
 }function openQrModal(){
   qrPosterDataURL().then(function(o){
     var old=document.getElementById('posterMask');if(old)old.remove();
