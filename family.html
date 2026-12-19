@@ -885,6 +885,36 @@ input,textarea{caret-color:#9A3412}
 .booterr h2{font-size:18px;margin:12px 0 6px}
 .booterr p{font-size:13px;color:var(--ink-soft);line-height:1.6}
 .booterr .btn{margin-top:16px;width:100%;justify-content:center;padding:12px}
+
+/* ===== v8.14 方向A：活首屏 ===== */
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+.meal-cards>.mc{animation:cardIn .5s cubic-bezier(.2,.7,.3,1) both}
+.meal-cards>.mc:nth-child(2){animation-delay:.08s}
+.meal-cards>.mc:nth-child(3){animation-delay:.16s}
+.timeline>.tl-item{animation:cardIn .5s cubic-bezier(.2,.7,.3,1) both}
+.timeline>.tl-item:nth-child(2){animation-delay:.08s}
+.timeline>.tl-item:nth-child(3){animation-delay:.16s}
+.dish-grid>.dish{animation:cardIn .45s cubic-bezier(.2,.7,.3,1) both;animation-delay:calc(var(--i,0)*.05s)}
+.ing-grid>*,.buy-grid>*{animation:cardIn .45s cubic-bezier(.2,.7,.3,1) both}
+.ing-grid>*:nth-child(2),.buy-grid>*:nth-child(2){animation-delay:.06s}
+.ing-grid>*:nth-child(3),.buy-grid>*:nth-child(3){animation-delay:.12s}
+.ing-grid>*:nth-child(4),.buy-grid>*:nth-child(4){animation-delay:.18s}
+.mc.off{background:#E9DCC3;border:1.5px solid #D9C7A5}
+.chalk{background:#4E3D2B;border-radius:12px;margin:8px 8px 10px;padding:10px 6px 12px;text-align:center;box-shadow:inset 0 0 0 2px rgba(246,239,223,.22),inset 0 2px 10px rgba(0,0,0,.35)}
+.chalk svg{width:82%;height:auto;display:block;margin:0 auto 6px;stroke:#F6EFDF;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;opacity:.92}
+.ck-t{font-family:'Maobi','PingFang SC','MiSans','Microsoft YaHei',sans-serif;color:#F6EFDF;font-size:17px;line-height:1.3}
+.ck-s{color:rgba(246,239,223,.72);font-size:10.5px;margin-top:2px}
+.phw{position:relative;display:block;margin-top:8px}
+.phw::before{content:"";position:absolute;top:-7px;left:50%;width:46px;height:13px;transform:translateX(-50%) rotate(-3deg);background:rgba(233,215,175,.92);box-shadow:0 1px 3px rgba(58,42,29,.18);z-index:2}
+.mc .ph{margin-top:0;transform:rotate(-1.6deg);border:4px solid #fff;border-radius:6px;box-shadow:0 4px 12px rgba(58,42,29,.18)}
+.hero .logo{position:relative}
+.lsteam{position:absolute;left:6px;top:-8px;width:34px;height:16px;stroke:var(--terra);fill:none;stroke-width:1.6;stroke-linecap:round;opacity:.8;pointer-events:none}
+.lsteam .stm{opacity:0;animation:steamUp 2.6s ease-in-out infinite}
+.lsteam .stm.s2{animation-delay:1.3s}
+.greet h1 .hrt{animation:bob 3.6s ease-in-out infinite}
+.greet h1 .hrt.b{animation-delay:1.8s}
+.sum-off{background:#EFE3CB;border:1.5px dashed #B99B6B}
+@media (prefers-reduced-motion: reduce){.meal-cards>.mc,.timeline>.tl-item,.dish-grid>.dish,.ing-grid>*,.buy-grid>*,.lsteam .stm,.greet h1 .hrt{animation:none!important}}
 </style>
 </head>
 <body>
@@ -1045,7 +1075,7 @@ function skinNow(){var h=new Date().getHours();return h<5?"night":h<10?"morning"
 function skinQuote(){return {morning:"早上的灶台，从一顿热的开始",noon:"中午吃饱，下午才有力气",dusk:"傍晚的厨房，等一个报餐的人",night:"夜深了，先想想明天吃啥"}[skinNow()];}
 function brandHead(){
   var d=new Date(),wd="周"+"日一二三四五六".charAt(d.getDay());
-  return '<div class="hero"><div class="l"><span class="logo">'+BOWL_SVG+'</span><div class="t"><b>家味小厨</b><span>家常有味 · 心里有你</span></div></div>'+
+  return '<div class="hero"><div class="l"><span class="logo">'+BOWL_SVG+'<svg class="lsteam" viewBox="0 0 24 24" aria-hidden="true"><path class="stm" d="M9 7c0-2 1.5-2 1.5-4"/><path class="stm s2" d="M14 7c0-2 1.5-2 1.5-4"/></svg></span><div class="t"><b>家味小厨</b><span>家常有味 · 心里有你</span></div></div>'+
     '<div class="weather"><span class="w-ic">'+(skinNow()==="night"?M_MOON:M_CLOUDSUN)+'</span><span>'+(d.getMonth()+1)+'/'+d.getDate()+'<small>'+wd+' · 家的味道</small></span></div></div>'+'<div class="torn"></div>';
 }
 
@@ -1160,13 +1190,13 @@ function statusCards(){
     var ic=mm==="breakfast"?M_SUNRISE:mm==="lunch"?M_SUN:M_MOON;
     if(!os.length){
       var q=mm==="breakfast"?"早上想吃":mm==="lunch"?"中午想吃":"今晚想吃";
-      return '<div class="mc off" data-st="'+mm+'"><div class="mc-cta">'+q+'</div><div class="mc-sub">来报一餐吧 ♥</div><span class="mc-plus">'+GI.plus+'</span></div>';
+      return '<div class="mc off" data-st="'+mm+'"><div class="chalk">'+CHALK[mm]+'<div class="ck-t">'+q+'</div><div class="ck-s">来报一餐吧 ♥</div></div><span class="mc-plus">'+GI.plus+'</span></div>';
     }
     var avs=os.map(function(o){ var m=state.members.filter(function(x){ return x.id===o.member_id; })[0]; return m?esc(m.avatar):""; }).slice(0,3).join("");
     var ph=null,names=[];
     os.forEach(function(o){ (o.dish_ids||[]).forEach(function(id){ var d=dishById(id); if(d){ if(!ph) ph=dishImg(d.name); if(names.indexOf(d.name)<0) names.push(d.name); } }); });
     return '<div class="mc" data-st="'+mm+'"><div class="mh">'+ic+MEALS[mm]+'<span class="ok">已报</span></div>'+
-      (ph?'<img class="ph" src="'+ph+'" alt="">':'<div class="ph" style="background:#F3E7D2"></div>')+
+      (ph?'<span class="phw"><img class="ph" src="'+ph+'" alt=""></span>':'<span class="phw"><div class="ph" style="background:#F3E7D2"></div></span>')+
       '<div class="dn">'+esc(names.slice(0,1).join("")||(os.length+" 人已报"))+'</div>'+
       ((names[0]&&DISH_QUOTE[names[0]])?'<div class="q">'+esc(DISH_QUOTE[names[0]].split("，")[0])+'</div>':'')+
       '<div class="avs">'+avs+'</div></div>';
@@ -1666,6 +1696,7 @@ var M_CHAT='<svg viewBox="0 0 24 24"><path d="M4 5.5h16v10H10l-6 4.5z"/><path d=
 var M_PRINT='<svg viewBox="0 0 24 24"><path d="M7 8V4h10v4M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><rect x="7" y="14" width="10" height="6"/></svg>';
 var M_JAR='<svg viewBox="0 0 24 24"><rect x="6" y="8" width="12" height="12" rx="2"/><path d="M8 8V5h8v3M10 12v4M14 12v4"/></svg>';
 var M_CAMERA='<svg class="ic-svg" viewBox="0 0 24 24"><path d="M4 8h3l2-2.5h6L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.2"/></svg>';
+var CHALK={breakfast:'<svg viewBox="0 0 120 56" aria-hidden="true"><path d="M18 26c-6-8 4-16 12-12 6-6 16 0 14 8 6 4 0 12-8 10-8 4-16 0-18-6z"/><circle cx="30" cy="24" r="5"/><path d="M70 26h34c0 12-8 18-17 18s-17-6-17-18z"/><path d="M78 18c0-3 2-3 2-6M88 18c0-3 2-3 2-6"/></svg>',lunch:'<svg viewBox="0 0 120 56" aria-hidden="true"><path d="M14 26c10-10 26-10 34 0-8 10-24 10-34 0z"/><path d="M48 26l10-8v16z"/><circle cx="24" cy="24" r="1.6"/><path d="M70 26h34c0 12-8 18-17 18s-17-6-17-18z"/><path d="M78 18c0-3 2-3 2-6M88 18c0-3 2-3 2-6"/></svg>',dinner:'<svg viewBox="0 0 120 56" aria-hidden="true"><circle cx="30" cy="30" r="13"/><path d="M30 17l-5-5M30 17l5-5M30 17v-6"/><path d="M70 26h34c0 12-8 18-17 18s-17-6-17-18z"/><path d="M78 18c0-3 2-3 2-6M88 18c0-3 2-3 2-6"/></svg>'};
 var GI={plus:'<svg class="gi" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>',chev:'<svg class="gi" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg>',left:'<svg class="gi" viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8H3M7 4L3 8l4 4"/></svg>',right:'<svg class="gi" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg>'};
 var ICONS={
   pot:'<svg viewBox="0 0 24 24"><path d="M4 11h16v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4v-6z"/><path d="M2 11h20"/><path d="M8 7c0-2 1.5-2 1.5-4M13 7c0-2 1.5-2 1.5-4"/></svg>',

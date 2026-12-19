@@ -257,6 +257,21 @@ u,a{text-underline-offset:3px}
 .booterr h2{font-size:18px;margin:12px 0 6px}
 .booterr p{font-size:13px;color:var(--ink-soft);line-height:1.6}
 .booterr .btn{margin-top:16px;width:100%;justify-content:center;padding:12px}
+
+/* ===== v8.14 方向A：PC 入场节奏 ===== */
+@keyframes cardIn{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
+.main>*{animation:cardIn .4s cubic-bezier(.2,.7,.3,1) both}
+.main>*:nth-child(2){animation-delay:.06s}
+.main>*:nth-child(3){animation-delay:.12s}
+.main>*:nth-child(4){animation-delay:.18s}
+.week>*{animation:cardIn .45s cubic-bezier(.2,.7,.3,1) both}
+.week>*:nth-child(2){animation-delay:.05s}
+.week>*:nth-child(3){animation-delay:.1s}
+.week>*:nth-child(4){animation-delay:.15s}
+.week>*:nth-child(5){animation-delay:.2s}
+.week>*:nth-child(6){animation-delay:.25s}
+.week>*:nth-child(7){animation-delay:.3s}
+@media (prefers-reduced-motion: reduce){.main>*,.week>*{animation:none!important}}
 </style>
 </head>
 <body>
