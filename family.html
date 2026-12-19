@@ -2754,7 +2754,7 @@ function qrCoverPosterDataURL(){
     c.fillStyle='#8A6544';c.font='12px '+MONO;c.fillText('FAMILY MEAL WEEKLY · VOL.'+volNo()+' · '+ds,48,118);
     c.fillStyle='#1D1710';c.fillRect(48,140,W-96,2.6);c.fillRect(48,146,W-96,1.2);
     c.fillStyle='#3E2F23';c.font='40px '+MAO;c.fillText('扫一下，今晚吃啥你说了算',48,210);
-    c.fillStyle='#8A6544';c.font='15px '+SANS;c.fillText((state.name||'我们的家')+' · 家庭号 '+state.hid+' · 成员 '+state.members.length+' 人',48,242);
+    c.fillStyle='#8A6544';c.font='15px '+SANS;c.fillText((state.name||'我们的家')+' · 成员 '+state.members.length+' 人',48,242);
     var cw=Q+56,cx=W/2,cy=280+cw/2;
     c.save();c.translate(cx,cy);c.rotate(-0.02);hard(-cw/2,-cw/2,cw,cw,20);
     c.fillStyle='#1D1710';for(var r=0;r<n;r++)for(var col=0;col<n;col++){if(qr.isDark(r,col))c.fillRect(-cw/2+28+(qz+col)*cell,-cw/2+28+(qz+r)*cell,cell,cell);}
@@ -2766,7 +2766,7 @@ function qrCoverPosterDataURL(){
     chips.forEach(function(ch,i){var x=70+i*220,y=cy+cw/2+66;c.fillStyle=ch[2];rr(x,y,190,46,23);c.fill();c.fillStyle=ch[1];c.beginPath();c.arc(x+28,y+23,7,0,7);c.fill();c.fillStyle='#3E2F23';c.font='700 16px '+SANS;c.fillText(ch[0],x+48,y+29);c.fillStyle=ch[1];c.font='12px '+MONO;c.fillText(ch[3],x+104,y+29);});
     polar(imgs[0],52,H-268,150,180,-0.07,picks[0].name);polar(imgs[1],222,H-252,150,180,0.04,picks[1].name);polar(imgs[2],392,H-262,150,180,-0.03,picks[2].name);
     c.save();c.translate(640,H-190);c.rotate(0.05);c.fillStyle='#FFF9E8';rr(-70,-64,150,128,8);c.fill();c.strokeStyle='#E4D5B8';c.lineWidth=1.5;rr(-70,-64,150,128,8);c.stroke();c.fillStyle='#3E2F23';c.font='20px '+MAO;c.textAlign='center';c.fillText('喂饱每一个',5,-14);c.fillText('平凡的日子',5,16);c.restore();c.textAlign='left';heart(640,H-116,1.2,'#F07830');
-    bar(48,H-72,220,26);c.fillStyle='#8A6544';c.font='11px '+MONO;c.textAlign='right';c.fillText(url,W-48,H-52);c.fillText('家味小厨 · VOL.'+volNo()+' · 扫码报餐',W-48,H-34);c.textAlign='left';
+    bar(48,H-72,220,26);c.fillStyle='#8A6544';c.font='11px '+SANS;c.textAlign='right';c.fillText('扫不上？微信找家人要入口链接',W-48,H-52);c.font='11px '+MONO;c.fillText('家味小厨 · VOL.'+volNo()+' · 扫码报餐',W-48,H-34);c.textAlign='left';
     return {url:url,img:cv.toDataURL('image/png')};
   });
 }/* ===== v8.29 二维码海报B稿·报餐通行证 / C稿·冰箱贴拼贴（三稿拍板后全量入库，设置可选） ===== */
@@ -2793,7 +2793,7 @@ function qrPassPosterDataURL(){
     c.fillStyle='#8A6544';c.font='11px '+MONO;c.fillText('MEAL PASS · NO.'+volNo(),64,80);
     c.fillStyle='#3E2F23';c.font='28px '+MAO;c.fillText('报餐通行证',64,120);
     c.font='12px '+MONO;
-    [['家庭号',state.hid],['成员',state.members.length+' 人'],['登机口','厨房'],['座位','餐桌'],['日期',ds]].forEach(function(r,i){c.fillStyle='#8A6544';c.fillText(r[0],64,164+i*26);c.fillStyle='#1D1710';c.fillText(r[1],124,164+i*26);});
+    [['成员',state.members.length+' 人'],['登机口','厨房'],['座位','餐桌'],['日期',ds]].forEach(function(r,i){c.fillStyle='#8A6544';c.fillText(r[0],64,164+i*26);c.fillStyle='#1D1710';c.fillText(r[1],124,164+i*26);});
     c.save();c.translate(140,330);c.rotate(-0.2);c.strokeStyle='#B3402A';c.lineWidth=3;c.beginPath();c.arc(0,0,40,0,7);c.stroke();c.lineWidth=1.5;c.beginPath();c.arc(0,0,34,0,7);c.stroke();c.fillStyle='#B3402A';c.font='17px '+MAO;c.textAlign='center';c.fillText('干饭魂',0,-4);c.fillText('已认证',0,16);c.restore();c.textAlign='left';
     bar(64,382,150,20);
     c.fillStyle='#8A6544';c.font='11px '+MONO;c.fillText('家味小厨 · VOL.'+volNo(),268,80);
@@ -2803,7 +2803,7 @@ function qrPassPosterDataURL(){
     c.fillStyle='#8A6544';c.font='11px '+MONO;c.fillText(state.name||'我们的家',268,392);
     var qx=720-QB-24,qy=70;hard(qx-14,qy-14,QB+28,QB+28,14);
     c.fillStyle='#1D1710';for(var r=0;r<n;r++)for(var col=0;col<n;col++){if(qr.isDark(r,col))c.fillRect(qx+(qz+col)*cl,qy+(qz+r)*cl,cl,cl);}
-    c.fillStyle='#8A6544';c.font='11px '+MONO;c.textAlign='center';c.fillText(url,W/2,H-16);c.textAlign='left';
+    c.fillStyle='#8A6544';c.font='11px '+SANS;c.textAlign='center';c.fillText('扫不上？微信找家人要入口链接',W/2,H-16);c.textAlign='left';
     return {url:url,img:cv.toDataURL('image/png')};
   });
 }
@@ -2839,7 +2839,7 @@ function qrCollagePosterDataURL(){
     c.strokeStyle='#3E2F23';c.lineWidth=2.5;c.lineCap='round';c.beginPath();c.moveTo(640,470);c.quadraticCurveTo(660,540,600,560);c.stroke();c.beginPath();c.moveTo(600,560);c.lineTo(616,556);c.moveTo(600,560);c.lineTo(610,546);c.stroke();
     c.save();c.translate(652,440);c.rotate(0.1);c.fillStyle='#3E2F23';c.font='13px '+MONO;c.fillText('scan me',0,0);c.restore();
     polar(img,64,760,150,176,-0.09,'今晚翻牌');
-    c.save();c.translate(480,850);c.rotate(-0.03);c.fillStyle='rgba(29,23,16,.18)';rr(-190+4,-45+5,380,90,6);c.fill();c.fillStyle='#FFFDF8';rr(-190,-45,380,90,6);c.fill();c.fillStyle='#5C4B37';c.font='12px '+MONO;c.textAlign='center';c.fillText((state.name||'我们的家')+' · 家庭号 '+state.hid,0,-14);c.fillStyle='#8A6544';c.font='10px '+MONO;c.fillText(url,0,8);c.fillStyle='#B09A82';c.font='15px '+MAO;c.fillText('喂饱每一个平凡的日子',0,32);c.restore();c.textAlign='left';
+    c.save();c.translate(480,850);c.rotate(-0.03);c.fillStyle='rgba(29,23,16,.18)';rr(-190+4,-45+5,380,90,6);c.fill();c.fillStyle='#FFFDF8';rr(-190,-45,380,90,6);c.fill();c.fillStyle='#5C4B37';c.font='12px '+MONO;c.textAlign='center';c.fillText(state.name||'我们的家',0,-14);c.fillStyle='#8A6544';c.font='11px '+SANS;c.fillText('扫不上？微信找家人要入口链接',0,8);c.fillStyle='#B09A82';c.font='15px '+MAO;c.fillText('喂饱每一个平凡的日子',0,32);c.restore();c.textAlign='left';
     spark(300,760,1,'#C2571F');heart(700,720,1.2,'#F07830');
     return {url:url,img:cv.toDataURL('image/png')};
   });
