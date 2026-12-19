@@ -223,6 +223,8 @@ h1{font-family:'Maobi','PingFang SC','Microsoft YaHei',sans-serif;font-weight:40
 .ps-opt .ps-ck{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid #D8CBB4;color:transparent;font-size:13px;font-weight:900;display:flex;align-items:center;justify-content:center}
 .ps-opt.on{border-color:var(--terra);box-shadow:3px 4px 0 rgba(29,23,16,.85)}
 .ps-opt.on .ps-ck{background:var(--terra);border-color:var(--terra);color:#FFFDF8}
+.day-share{margin-left:6px;width:24px;height:24px;border-radius:7px;background:#F6E7C6;color:var(--terra);display:inline-flex;align-items:center;justify-content:center;border:none;flex:none;vertical-align:middle}
+.day-share:active{transform:translateY(1px)}
 .side-qr{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:14px 0 0;padding:11px 12px;border:none;border-radius:14px;background:linear-gradient(145deg,#C2410C,#9A3412);color:#FFFDF8;font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 6px 16px rgba(154,52,18,.28)}
 .side-qr svg{width:18px;height:18px;stroke:#FFFDF8;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .brand b{font-family:'Maobi','PingFang SC',sans-serif;font-weight:400;font-size:19px}
@@ -830,7 +832,7 @@ function renderWeek(main){
   var from=state.planFrom;
   var html=
   '<div class="head"><div><h1 class="brush">本周餐桌</h1><div class="sub">定下哪餐做哪几道；采购清单可按整周聚合</div></div>'+
-    '<div style="display:flex;gap:8px"><button class="btn ghost" id="wkPrev">'+GI.left+' 上周</button><button class="btn ghost" id="wkThis">本周</button><button class="btn ghost" id="wkNext">下周 '+GI.right+'</button></div></div>';
+    '<div style="display:flex;gap:8px"><button class="btn ghost" id="wkPrev">'+GI.left+' 上周</button><button class="btn ghost" id="wkThis">本周</button><button class="btn ghost" id="wkNext">下周 '+GI.right+'</button><button class="btn ghost" id="wkShare">'+SHARE_SVG+' 本周海报</button></div></div>';
   html+='<div class="week">';
   var weekPlan={}; state.plan.forEach(function(p){ weekPlan[p.pdate+"|"+p.meal]=(p.dish_ids||[]); });
   for(var i=0;i<7;i++){
@@ -838,7 +840,7 @@ function renderWeek(main){
     var isToday=ds===todayStr();
     var dayIds=[]; ["breakfast","lunch","dinner"].forEach(function(mm){ (weekPlan[ds+"|"+mm]||[]).forEach(function(id){ if(dayIds.indexOf(id)<0) dayIds.push(id); }); });
     var full=["breakfast","lunch","dinner"].every(function(mm){return (weekPlan[ds+"|"+mm]||[]).length>0;});
-    html+='<div class="day'+(isToday?" today":"")+(i>=5?" weekend":"")+'">'+(isToday?'<span class="seal mini">今天</span>':'')+(full?'<span class="fullstamp">排满</span>':'')+'<div class="dw">'+["周一","周二","周三","周四","周五","周六","周日"][i]+'</div><div class="dd">'+ds.slice(5).replace("-","/")+'</div>';
+    html+='<div class="day'+(isToday?" today":"")+(i>=5?" weekend":"")+'">'+(isToday?'<span class="seal mini">今天</span>':'')+(full?'<span class="fullstamp">排满</span>':'')+'<div class="dw">'+["周一","周二","周三","周四","周五","周六","周日"][i]+'<button class="day-share" data-ds="'+ds+'" aria-label="分享当日菜单">'+SHARE_SVG+'</button></div><div class="dd">'+ds.slice(5).replace("-","/")+'</div>';
     if(!dayIds.length) html+='<div class="chalk">'+CHALK.lunch+'<div class="ck-t">还没排 · 点加号</div></div>';
     if(dayIds.length) html+='<div class="wstrip">'+dayIds.slice(0,5).map(function(id){ var x=dishById(id); var u=x?dishImgOf(x.name):""; return u?'<img src="'+u+'" loading="lazy" alt="'+esc(x.name)+'">':''; }).join("")+'</div>';
     ["breakfast","lunch","dinner"].forEach(function(mm){
@@ -868,6 +870,8 @@ function renderWeek(main){
   main.querySelectorAll(".addslot").forEach(function(b){
     b.addEventListener("click",function(){ openPickDish(b.dataset.p,b.dataset.pm); });
   });
+  var wsb=document.getElementById("wkShare");if(wsb)wsb.addEventListener("click",function(){toast("海报生成中…");menuWeekPosterDataURL().then(function(url){openMenuPosterModal(url,menuWeekText(),"本周菜单");});});
+  main.querySelectorAll(".day-share").forEach(function(b){b.addEventListener("click",function(ev){ev.stopPropagation();var ds=b.dataset.ds;toast("海报生成中…");menuDayPosterDataURL(ds).then(function(url){openMenuPosterModal(url,menuDayText(ds),ds.slice(5).replace("-","/")+" 菜单");});});});
 }
 function shiftWeek(n){
   var d=new Date(state.planFrom+"T00:00:00"); d.setDate(d.getDate()+n);
@@ -1284,6 +1288,118 @@ function receiptPosterDataURL(o){
   });
 }
 /* ===== v8.28 家庭二维码海报A稿·杂志封面（用户拍板）：刊头+方印+双横线+毛笔大标题+餐色胶囊+真菜拍立得+手写便签+条码 ===== */
+/* ===== v8.30 菜单分享海报 · A 杂志账目：周=七天账目表，单日=餐色胶囊+真菜拍立得 ===== */
+var SHARE_SVG='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 8 5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>';
+var MENU_MC={breakfast:'#B9822E',lunch:'#C2571F',dinner:'#5F7396'};
+var MENU_MCS={breakfast:['#B9822E','#F6E7C6'],lunch:['#C2571F','#FBE3D2'],dinner:['#5F7396','#E4E9F2']};
+function menuDishImg(x){ return x?(typeof dishImgOf==='function'?dishImgOf(x.name):dishImg(x.name)):''; }
+function menuWeekDays(){
+  var WD=['周一','周二','周三','周四','周五','周六','周日'];
+  var from=new Date(state.planFrom+'T00:00:00'); var days=[]; var filled=0;
+  for(var i=0;i<7;i++){ var d=new Date(from); d.setDate(d.getDate()+i); var ds=iso(d);
+    var meals=['breakfast','lunch','dinner'].map(function(mm){
+      var row=null;(state.plan||[]).forEach(function(p){if(p.pdate===ds&&p.meal===mm)row=p;});
+      var ids=row?(row.dish_ids||[]):[]; if(ids.length)filled++;
+      return {mm:mm,ids:ids,names:ids.map(function(id){var x=dishById(id);return x?x.name:'';}).filter(Boolean)};
+    });
+    days.push({ds:ds,wd:WD[i],today:ds===todayStr(),meals:meals}); }
+  return {days:days,filled:filled};
+}
+function menuWeekText(){
+  var info=menuWeekDays(),days=info.days;
+  return '🍚 本周菜单 '+days[0].ds.slice(5).replace('-','/')+'–'+days[6].ds.slice(5).replace('-','/')+'\n'+days.map(function(d){
+    return d.ds.slice(5).replace('-','/')+' '+d.wd+(d.today?'（今天）':'')+'\n'+d.meals.map(function(mm){return '　'+MEALS[mm.mm]+'：'+(mm.names.join('、')||'还没排');}).join('\n');
+  }).join('\n')+'\n共已排 '+info.filled+'/21 餐 · 家味小厨';
+}
+function menuDayText(ds){
+  var info=menuWeekDays(),d=null;info.days.forEach(function(x){if(x.ds===ds)d=x;});if(!d)return '';
+  return '🍚 '+d.ds.slice(5).replace('-','/')+' '+d.wd+' 菜单\n'+d.meals.map(function(mm){return MEALS[mm.mm]+'：'+(mm.names.join('、')||'还没排');}).join('\n')+'\n· 家味小厨';
+}
+function menuMast(c,W,MAO,MONO,sub){
+  c.fillStyle='#3E2F23';c.font='46px '+MAO;c.fillText('家味小厨',48,88);
+  c.save();c.translate(W-84,72);c.rotate(0.06);c.fillStyle='#B3402A';
+  c.beginPath();c.moveTo(-22,-32);c.arcTo(32,-32,32,32,10);c.arcTo(32,32,-32,32,10);c.arcTo(-32,32,-32,-32,10);c.arcTo(-32,-32,32,-32,10);c.closePath();c.fill();
+  c.fillStyle='#FFFDF8';c.font='20px '+MAO;c.textAlign='center';c.fillText('我',0,-10);c.fillText('们',0,10);c.fillText('家',0,30);c.restore();c.textAlign='left';
+  c.fillStyle='#8A6544';c.font='12px '+MONO;c.fillText(sub,48,118);
+  c.fillStyle='#1D1710';c.fillRect(48,140,W-96,2.6);c.fillRect(48,146,W-96,1.2);
+}
+function menuWeekPosterDataURL(){
+  var info=menuWeekDays(),days=info.days,filled=info.filled;
+  return document.fonts.load('30px Maobi','本周餐桌周一周二周三周四周五周六周日把一周的期待先写在纸上').catch(function(){}).then(function(){
+    var W=760,H=1060;
+    var cv=document.createElement('canvas');cv.width=W*2;cv.height=H*2;var c=cv.getContext('2d');c.scale(2,2);
+    var MONO='"SF Mono",Menlo,Consolas,monospace',SANS='"PingFang SC","Microsoft YaHei",sans-serif',MAO='Maobi,"PingFang SC",sans-serif';
+    function rr(x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();}
+    c.fillStyle='#F7EFE4';c.fillRect(0,0,W,H);
+    for(var i=0;i<900;i++){c.fillStyle='rgba(90,70,50,'+(Math.random()*0.045)+')';c.fillRect(Math.random()*W,Math.random()*H,1.3,1.3);}
+    menuMast(c,W,MAO,MONO,'WEEK MENU · VOL.'+volNo()+' · '+days[0].ds+' – '+days[6].ds);
+    c.fillStyle='#3E2F23';c.font='40px '+MAO;c.fillText('本周餐桌',48,210);
+    c.fillStyle='#B3402A';rr(48,228,200,30,15);c.fill();
+    c.fillStyle='#FFFDF8';c.font='800 14px '+SANS;c.fillText('已排 '+filled+' / 21 餐',64,249);
+    var y=292;
+    days.forEach(function(d){
+      if(d.today){c.fillStyle='rgba(246,233,210,.95)';rr(40,y-24,W-80,80,14);c.fill();}
+      c.fillStyle=d.today?'#B3402A':'#3E2F23';c.font='26px '+MAO;c.fillText(d.wd,56,y+6);
+      c.fillStyle='#9C8B77';c.font='12px '+MONO;c.fillText(d.ds.slice(5).replace('-','/'),56,y+26);
+      var yy=y-14;
+      d.meals.forEach(function(mm){
+        c.fillStyle=MENU_MC[mm.mm];c.font='800 13px '+SANS;c.fillText(MEALS[mm.mm],150,yy+12);
+        c.fillStyle=mm.names.length?'#4A3B2C':'#C0B29E';c.font=(mm.names.length?'600 ':'')+'15px '+SANS;
+        c.fillText(mm.names.length?mm.names.join(' · '):'—',196,yy+12); yy+=24; });
+      c.strokeStyle='rgba(185,169,145,.5)';c.lineWidth=1;c.beginPath();c.moveTo(48,y+62);c.lineTo(W-48,y+62);c.stroke();
+      y+=86; });
+    c.fillStyle='#B9A991';c.font='14px '+MAO;c.textAlign='center';c.fillText('把一周的期待，先写在纸上 ♥',W/2,H-60);c.textAlign='left';
+    return cv.toDataURL('image/png');
+  });
+}
+function menuDayPosterDataURL(ds){
+  var info=menuWeekDays(),d=null;info.days.forEach(function(x){if(x.ds===ds)d=x;});if(!d)d=info.days[0];
+  var urls=[];d.meals.forEach(function(mm){mm.ids.forEach(function(id){var u=menuDishImg(dishById(id));if(u&&urls.indexOf(u)<0)urls.push(u);});});
+  var loads=urls.map(function(u){return new Promise(function(res){var im=new Image();im.crossOrigin='anonymous';im.onload=function(){res(im);};im.onerror=function(){res(null);};im.src=u;});});
+  var names='';d.meals.forEach(function(mm){mm.names.forEach(function(n){names+=n;});});
+  return Promise.all([document.fonts.load('30px Maobi','周一周二周三周四周五周六周日今天还没排去周菜单点喂饱每一个平凡的日子'+names).catch(function(){}),Promise.all(loads)]).then(function(rs){
+    var imgs={};urls.forEach(function(u,i){imgs[u]=rs[1][i];});
+    var W=760,HH=252;d.meals.forEach(function(mm){HH+=mm.ids.length?326:180;});var H=HH+80;
+    var cv=document.createElement('canvas');cv.width=W*2;cv.height=H*2;var c=cv.getContext('2d');c.scale(2,2);
+    var MONO='"SF Mono",Menlo,Consolas,monospace',SANS='"PingFang SC","Microsoft YaHei",sans-serif',MAO='Maobi,"PingFang SC",sans-serif';
+    function rr(x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();}
+    function hard(x,y,w,h,r){c.fillStyle='#1D1710';rr(x+5,y+6,w,h,r);c.fill();c.fillStyle='#FFFDF8';rr(x,y,w,h,r);c.fill();c.strokeStyle='#1D1710';c.lineWidth=2.2;rr(x,y,w,h,r);c.stroke();}
+    function clip(im,x,y,w,h,r){c.save();rr(x,y,w,h,r);c.clip();var s=Math.max(w/im.width,h/im.height);c.drawImage(im,x+(w-im.width*s)/2,y+(h-im.height*s)/2,im.width*s,im.height*s);c.restore();}
+    c.fillStyle='#F7EFE4';c.fillRect(0,0,W,H);
+    for(var i=0;i<900;i++){c.fillStyle='rgba(90,70,50,'+(Math.random()*0.045)+')';c.fillRect(Math.random()*W,Math.random()*H,1.3,1.3);}
+    menuMast(c,W,MAO,MONO,'DAY MENU · VOL.'+volNo()+' · '+d.ds);
+    c.fillStyle='#3E2F23';c.font='40px '+MAO;c.fillText(d.wd+' · '+d.ds.slice(5).replace('-','/'),48,210);
+    if(d.today){c.save();c.translate(W-90,190);c.rotate(0.06);c.fillStyle='#B3402A';rr(-30,-30,60,60,9);c.fill();c.fillStyle='#FFFDF8';c.font='17px '+MAO;c.textAlign='center';c.fillText('今',0,-6);c.fillText('天',0,14);c.restore();c.textAlign='left';}
+    var y=252;
+    d.meals.forEach(function(mm){
+      var col=MENU_MCS[mm.mm];
+      c.fillStyle=col[1];rr(48,y,120,36,18);c.fill();
+      c.fillStyle=col[0];c.font='800 17px '+SANS;c.fillText(MEALS[mm.mm],74,y+25);
+      c.fillStyle='#9C8B77';c.font='12px '+MONO;c.fillText(mm.ids.length?mm.ids.length+' 道':'还没排',186,y+24);
+      y+=56;
+      if(mm.ids.length){
+        var n=mm.ids.length,pw=n>=3?200:220,ph=232,gap=n>=3?20:24,px=48;
+        mm.ids.forEach(function(id,i){
+          var x=dishById(id);var u=menuDishImg(x);var im=u?imgs[u]:null;
+          c.save();c.translate(px+pw/2,y+ph/2);c.rotate((i%2?-1:1)*0.02);
+          hard(-pw/2,-ph/2,pw,ph,12);
+          if(im)clip(im,-pw/2+10,-ph/2+10,pw-20,150,8);
+          else{c.fillStyle='#F1E6D2';rr(-pw/2+10,-ph/2+10,pw-20,150,8);c.fill();}
+          c.fillStyle='#3E2F23';c.font='700 15px '+SANS;c.textAlign='center';c.fillText(x?x.name:'',0,ph/2-44);
+          c.fillStyle='#B9A991';c.font='12px '+MONO;c.fillText('约 '+((x&&x.kcal)||0)+' 千卡',0,ph/2-20);c.textAlign='left';
+          c.restore(); px+=pw+gap; });
+        y+=ph+18;
+      }else{
+        c.fillStyle='#453626';rr(48,y-8,300,86,12);c.fill();
+        c.fillStyle='rgba(244,233,216,.55)';c.font='16px '+MAO;c.fillText('还没排 · 去周菜单点＋',72,y+42); y+=106;
+      } });
+    c.fillStyle='#B9A991';c.font='14px '+MAO;c.textAlign='center';c.fillText('喂饱每一个平凡的日子',W/2,H-40);c.textAlign='left';
+    return cv.toDataURL('image/png');
+  });
+}
+function openMenuPosterModal(url,txt,title){
+  openPosterModal(url,txt,{title:title,fname:'家味小厨-菜单海报.png',alt:title+'海报',shareTitle:title,note:'文字版可在微信里继续编辑、勾划；海报适合直接甩群里'});
+}
 function qrCoverPosterDataURL(){
   var url=location.origin+location.pathname.replace('family-admin.html','family.html')+'?h='+encodeURIComponent(state.hid);
   var d=new Date(),pad=function(x){return (x<10?'0':'')+x;},ds=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
@@ -1435,26 +1551,27 @@ function qrPosterDataURL(){
     });
   },function(){toast('二维码生成失败');});
 }
-function openPosterModal(url,txt){
+function openPosterModal(url,txt,opts){
+  opts=opts||{};var oTitle=opts.title||'小票撕好了',oFile=opts.fname||'家味小厨-采购小票.png',oAlt=opts.alt||'本周采购小票海报',oShare=opts.shareTitle||'本周采购小票',oNote=opts.note||'文字版可在微信里继续编辑、勾划；海报适合直接甩群里';
   var old=document.getElementById('posterMask');if(old)old.remove();
   var wx=/MicroMessenger/i.test(navigator.userAgent);
   var blob=null;try{var bin=atob(url.split(',')[1]);var arr=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);blob=new Blob([arr],{type:'image/png'});}catch(e){}
-  var file=blob?new File([blob],'家味小厨-采购小票.png',{type:'image/png'}):null;
+  var file=blob?new File([blob],oFile,{type:'image/png'}):null;
   var canShare=!!(file&&navigator.canShare&&navigator.canShare({files:[file]}));
   var m=document.createElement('div');m.id='posterMask';
   m.innerHTML='<div class="pm-card"><button class="pm-x" aria-label="关闭">×</button>'+
-    '<div class="pm-t">小票撕好了</div>'+
-    '<img class="pm-img" src="'+url+'" alt="本周采购小票海报">'+
+    '<div class="pm-t">'+oTitle+'</div>'+
+    '<img class="pm-img" src="'+url+'" alt="'+oAlt+'">'+
     '<div class="pm-hint">'+(wx?'长按图片 → 发送给朋友 / 保存到相册':(canShare?'点「保存 / 分享」→ 面板里选存储图像或直接发微信':'长按图片可保存；或点下面下载 PNG'))+'</div>'+
-    '<div class="pm-row">'+(canShare?'<button class="mbtn pm-save">保存 / 分享</button>':'')+(wx?'':'<a class="mbtn pm-dl" download="家味小厨-采购小票.png" href="'+url+'">下载 PNG</a>')+
+    '<div class="pm-row">'+(canShare?'<button class="mbtn pm-save">保存 / 分享</button>':'')+(wx?'':'<a class="mbtn pm-dl" download="'+oFile+'" href="'+url+'">下载 PNG</a>')+
     '<button class="mbtn ghost pm-copy">复制文字版</button></div>'+
-    '<div class="pm-note">文字版可在微信里继续编辑、勾划；海报适合直接甩群里</div></div>';
+    '<div class="pm-note">'+oNote+'</div></div>';
   document.body.appendChild(m);
   m.addEventListener('click',function(e){if(e.target===m)m.remove();});
   m.querySelector('.pm-x').addEventListener('click',function(){m.remove();});
   var sv=m.querySelector('.pm-save');
   if(sv)sv.addEventListener('click',function(){
-    navigator.share({files:[file],title:'本周采购小票'}).catch(function(err){if(err&&err.name!=='AbortError')toast('分享面板没打开，可长按图片保存');});
+    navigator.share({files:[file],title:oShare}).catch(function(err){if(err&&err.name!=='AbortError')toast('分享面板没打开，可长按图片保存');});
   });
   m.querySelector('.pm-copy').addEventListener('click',function(){
     var done=function(){toast('文字版已复制 ✓');};
