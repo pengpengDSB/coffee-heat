@@ -1196,10 +1196,11 @@ function err(msg){
   document.getElementById("app").innerHTML='<div class="err"><div class="e">'+BOWL_SVG+'</div><p>'+esc(msg)+'</p><p style="margin-top:14px"><a href="javascript:location.reload()" style="color:#D97D3E">重试</a></p></div>';
 }
 /* ---------- 路由 ---------- */
-function go(v){ if(("#/"+v)===location.hash){ route(); } else location.hash="#/"+v; }
+function go(v){ if(v==="week") state._weekJump=true; if(("#/"+v)===location.hash){ route(); } else location.hash="#/"+v; }
 function route(){
   var v=(location.hash||"").replace(/^#\//,"")||"home";
   if(VIEWS.indexOf(v)<0) v="home";
+  if(v==="week"&&state.view!=="week") state._weekJump=true;
   state.view=v;
   if(v==="summary"){ refreshSummary().then(render); } else render();
 }
@@ -1564,7 +1565,7 @@ async function renderWeek(app,bar){
    var t=nb+nl+nd;var lead=app.querySelector('.lead');if(lead)lead.insertAdjacentHTML('afterend','<div class="wk-ribw"><div class="wk-ribbon"><i class="rb-b" style="flex:'+nb+'"></i><i class="rb-l" style="flex:'+nl+'"></i><i class="rb-d" style="flex:'+nd+'"></i><i style="flex:'+(21-t)+'"></i></div><span>已排 '+t+' / 21 餐</span></div>');})();
   document.getElementById("wkPrev").addEventListener("click",function(){ shiftWeek(-7); });
   document.getElementById("wkNext").addEventListener("click",function(){ shiftWeek(7); });
-  document.getElementById("wkThis").addEventListener("click",function(){ state.planFrom=mondayOf(new Date()); loadPlan().then(render); });
+  document.getElementById("wkThis").addEventListener("click",function(){ state._weekJump=true; state.planFrom=mondayOf(new Date()); loadPlan().then(render); });
   document.getElementById("wkBuy").addEventListener("click",function(){
     var all=[];
     (state.plan||[]).forEach(function(p){ (p.dish_ids||[]).forEach(function(x){ if(all.indexOf(x)<0) all.push(x); }); });
@@ -1574,6 +1575,12 @@ async function renderWeek(app,bar){
   app.querySelectorAll(".addslot").forEach(function(b){
     b.addEventListener("click",function(){ openPickDish(b.dataset.p,b.dataset.pm); });
   });
+  /* v8.24 进周菜单自动定位今天：仅入口跳（tab/本周/直链），手动滚动与排菜重渲不拽回 */
+  if(state._weekJump){ state._weekJump=false;
+    var td=app.querySelector(".day.today");
+    if(td){ var y=td.getBoundingClientRect().top+window.scrollY-10;
+      var rm=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      window.scrollTo({top:Math.max(0,y),behavior:rm?"auto":"smooth"}); } }
   bar.innerHTML="";
 }
 /* 排菜抽屉：预填已有菜避免整组覆盖（沿用管理端修过的坑） */
