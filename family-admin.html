@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3.5 11h17a8.5 8.5 0 0 1-17 0z' fill='%239A3412'/%3E%3Cpath d='M8.5 7c0-2 2-2 2-4M13.5 7c0-2 2-2 2-4' stroke='%239A3412' stroke-width='1.6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
 <title>家味小厨 · 家庭管理端</title>
 <style>
 /* ===== 家味小厨管理端 v2 · 方向A「暖陶土·软圆角」Claymorphism =====
@@ -227,6 +228,10 @@ h1{font-family:'Maobi','PingFang SC','Microsoft YaHei',sans-serif;font-weight:40
 .spark .b span{font-size:10px;color:var(--ink-soft)}
 .mthumbs{display:flex;gap:6px;margin-top:8px}
 .mthumbs img{width:38px;height:38px;object-fit:cover;border-radius:10px;border:2px solid #fff;box-shadow:var(--sh)}
+
+/* ===== v8.10 评审整改：PC 周菜单照片条 ===== */
+.wstrip{display:flex;gap:6px;margin:8px 0 2px}
+.wstrip img{width:34px;height:34px;object-fit:cover;border-radius:9px;border:2px solid #fff;box-shadow:var(--sh)}
 </style>
 </head>
 <body>
@@ -323,6 +328,7 @@ async function boot(){
   render();
 }
 async function refreshOrders(){
+  state._wk7=null;
   try{
     state.orders=await rpcRetry("t_family_orders",{p_hid:state.hid,p_date:state.date});
   }catch(e){ state.orders=[]; }
@@ -678,6 +684,8 @@ function renderWeek(main){
     var d=new Date(from); d.setDate(d.getDate()+i); var ds=iso(d);
     var isToday=ds===todayStr();
     html+='<div class="day'+(isToday?" today":"")+'"><div class="dw">'+["周一","周二","周三","周四","周五","周六","周日"][i]+'</div><div class="dd">'+ds.slice(5).replace("-","/")+'</div>';
+    var dayIds=[]; ["breakfast","lunch","dinner"].forEach(function(mm){ (weekPlan[ds+"|"+mm]||[]).forEach(function(id){ if(dayIds.indexOf(id)<0) dayIds.push(id); }); });
+    if(dayIds.length) html+='<div class="wstrip">'+dayIds.slice(0,5).map(function(id){ var x=dishById(id); var u=x?dishImgOf(x.name):""; return u?'<img src="'+u+'" loading="lazy" alt="'+esc(x.name)+'">':''; }).join("")+'</div>';
     ["breakfast","lunch","dinner"].forEach(function(mm){
       var ids=weekPlan[ds+"|"+mm]||[];
       html+='<div class="slot"><span class="st">'+MEALS[mm]+'</span>';

@@ -9,6 +9,7 @@
 <link rel="preload" as="image" href="img/dishes/qingzhengluyu.jpg">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3.5 11h17a8.5 8.5 0 0 1-17 0z' fill='%239A3412'/%3E%3Cpath d='M8.5 7c0-2 2-2 2-4M13.5 7c0-2 2-2 2-4' stroke='%239A3412' stroke-width='1.6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
 <title>家味小厨 · 报餐</title>
 <style>
 @font-face{font-family:'Maobi';src:url('fonts/maobi.woff2') format('woff2');font-weight:400;font-display:swap}
@@ -841,6 +842,22 @@ body{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/20
 .slot .st[data-mm="breakfast"]{color:var(--meal-b);background:var(--meal-b-soft)}
 .slot .st[data-mm="lunch"]{color:var(--meal-l);background:var(--meal-l-soft)}
 .slot .st[data-mm="dinner"]{color:var(--meal-d);background:var(--meal-d-soft)}
+
+/* ===== v8.10 评审整改批 ===== */
+:root{--meal-b:#8F6420}
+.buy-card .cb{background:rgba(41,37,36,.34);border:2px solid rgba(255,253,248,.95);box-shadow:0 2px 8px rgba(40,25,10,.28)}
+.buy-card .cb::after{content:"";position:absolute;inset:0;margin:auto;width:10px;height:6px;border-left:2px solid rgba(255,253,248,.85);border-bottom:2px solid rgba(255,253,248,.85);transform:rotate(-45deg) translate(1px,-1px);opacity:.55}
+.buy-card.got .cb{background:var(--green);border-color:#fff}
+.buy-card.got .cb::after{opacity:1;width:11px;height:6px}
+.adm-list{background:var(--card);border-radius:18px;box-shadow:var(--sh),var(--sh-in);padding:4px 14px;margin-top:14px}
+.adm-list .adm-row{background:none;box-shadow:none;border-radius:0;margin-top:0;padding:15px 2px;border-bottom:1px dashed var(--line)}
+.adm-list .adm-row:last-child{border-bottom:none}
+.adm-list .adm-row .svg-ic{width:34px;height:34px}
+.adm-list .adm-row[data-av="dishes"] .svg-ic{background:var(--terra-soft)}
+.adm-list .adm-row[data-av="ings"] .svg-ic{background:#E4E9F2}
+.adm-list .adm-row[data-av="members"] .svg-ic{background:#F6E7C6}
+.adm-list .adm-row[data-av="history"] .svg-ic{background:#ECFDF5}
+.adm-list .adm-row[data-av="settings"] .svg-ic{background:#F3E7D2}
 </style>
 </head>
 <body>
@@ -957,6 +974,10 @@ function rpc(fn,params){
     return j;
   }); });
 }
+document.addEventListener("error",function(e){
+  var t=e.target;
+  if(t&&t.tagName==="IMG"&&!t.dataset.retried){ t.dataset.retried="1"; var u=t.src.split("?")[0]; t.src=u+"?r="+Date.now(); }
+},true);
 function rpcRetry(fn,params){
   var attempt=0;
   function go(){ return rpc(fn,params).catch(function(e){ attempt++; if(attempt>=3) throw e; return new Promise(function(r){ setTimeout(r,600*attempt); }).then(go); }); }
@@ -1971,7 +1992,7 @@ function injectReacts(app){
 function weekStats(){
   if(state._ws) return Promise.resolve(state._ws);
   var dates=[]; for(var i=6;i>=0;i--) dates.push(dateOf(-i));
-  return Promise.all(dates.map(function(d){return rpc("t_family_orders",{p_hid:state.hid,p_date:d}).catch(function(){return [];});}))
+  return Promise.all(dates.map(function(d){return rpcRetry("t_family_orders",{p_hid:state.hid,p_date:d}).catch(function(){return [];});}))
     .then(function(all){
       var days=0,streak=0,weekCount=0,mode={};
       all.forEach(function(os,i){
@@ -2002,6 +2023,9 @@ function famHead(app){
     var b=document.getElementById('fw3'); if(b) b.textContent=ws.top;
   });
 }
+function _reactsRefresh(){ if(state.view==="summary"&&state.hid){ loadReacts().then(function(){ refreshReactsUI(document.getElementById("app")); }); } }
+window.addEventListener("focus",_reactsRefresh);
+document.addEventListener("visibilitychange",function(){ if(!document.hidden) _reactsRefresh(); });
 function postRender(){
   var app=document.getElementById('app'); if(!app) return;
   app.setAttribute('data-skin',skinNow());
@@ -2010,10 +2034,11 @@ function postRender(){
     var a=_VORDER.indexOf(_lastView), b=_VORDER.indexOf(state.view);
     if(a>=0&&b>=0&&a!==b){ app.classList.remove('dir-l','dir-r'); void app.offsetWidth; app.classList.add(b>a?'dir-l':'dir-r'); }
   }
+  var enteredSummary=(state.view==="summary"&&_lastView!==state.view);
   _lastView=state.view;
   if(state.view==="summary"){
     injectReacts(app);
-    if(state._reactsOnline===undefined) loadReacts().then(function(){ refreshReactsUI(app); });
+    if(state._reactsOnline===undefined||enteredSummary) loadReacts().then(function(){ refreshReactsUI(app); });
     if(state._ceremony&&state._ceremony.date===dateOf(0)){
       app.querySelectorAll('.sum-card').forEach(function(c){
         var h=c.querySelector('.tl-h')||c.querySelector('h2'); if(h&&h.textContent.indexOf(MEALS[state._ceremony.meal])>=0) stampCard(c,state._ceremony.meal);
